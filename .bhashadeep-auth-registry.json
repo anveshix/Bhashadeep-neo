@@ -1,0 +1,40 @@
+[
+  {
+    "uid": "admin-super-uid-001",
+    "evvId": "999999",
+    "email": "pranav19.inteal5@gmail.com",
+    "fullName": "Sri Paras Pranav (Super Admin)",
+    "udiseCode": "20202020201",
+    "role": "admin",
+    "status": "approved",
+    "tokensUsed": 12450,
+    "tokenQuota": 500000,
+    "costInRs": 12.45,
+    "monthlyLimitRs": 10000,
+    "lastResetTimestamp": 1794916830690,
+    "createdAt": 1794916830690,
+    "failedAttempts": 0,
+    "linkedGoogleUid": "QegOYbMSuEUng5XWFkqSNEwE2Uo2",
+    "updatedAt": 1794916877732
+  },
+  {
+    "lastResetTimestamp": 1793290146710,
+    "email": "evv871964@bhashadeep.gov.in",
+    "tokensUsed": 0,
+    "failedAttempts": 0,
+    "mobile": "",
+    "udiseCode": "20110810201",
+    "evvId": "871964",
+    "role": "user",
+    "mpinHash": "1828049f97aaca7c82dbb030011b095f027a62b21a23923c804970df0be37620",
+    "schoolName": "UMS Paharpur Purana",
+    "tokenQuota": 100000,
+    "uid": "user-evv-871964",
+    "createdAt": 1793290146710,
+    "monthlyLimitRs": 100,
+    "fullName": "DILIP KUMAR KISKU",
+    "costInRs": 0,
+    "status": "approved",
+    "updatedAt": 1794916877918
+  }
+]

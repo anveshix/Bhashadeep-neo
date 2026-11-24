@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="BHASHA DEEP-Neo (भाषा दीप) — The Santali-Hindi-English Language Intelligence Engine: Translator, Offline Semantic Dictionary, Voice Bridge, Textbook OCR & NEP 2020 Education Portal." />
+    <meta property="og:title" content="BHASHA DEEP-Neo" />
+    <meta property="og:description" content="BHASHA DEEP-Neo (भाषा दीप) — Santali-Hindi-English Translator, Offline Dictionary, Voice Bridge & NEP 2020 Educational Platform by Dumka District Administration (DEEP)." />
+    <meta name="keywords" content="BHASHA DEEP-Neo, Santali translation, Hindi to Santali, संथाली अनुवाद, संथाली ट्यूटर, Bhasha Deep, भाषा दीप, NEP 2020 Santali, NCERT Santali, Bhashini" />
+    <meta name="author" content="BHASHA DEEP-Neo — Dumka District Administration (DEEP)" />
+    <meta name="theme-color" content="#0891b2" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
+    <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
+    <title>BHASHA DEEP-Neo</title>
+    <script>
+      (function() {
+        try {
+          var stored = localStorage.getItem('bhasha_deep_theme_mode') || 'system';
+          var resolved = 'day';
+          if (stored === 'system') {
+            resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+          } else if (stored === 'dark') {
+            resolved = 'night';
+          }
+          document.documentElement.setAttribute('data-theme', resolved);
+          if (resolved === 'night') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch(e) {}
+      })();
+    </script>
+    <style>
+      .app-pre-skeleton {
+        min-height: 100vh;
+        background: #071217;
+        color: #E2E8F0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+      .app-pre-nav {
+        height: 64px;
+        border-bottom: 1px solid rgba(16, 185, 129, 0.25);
+        background: rgba(11, 22, 29, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 1.5rem;
+      }
+      .app-pre-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .app-pre-logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #F59E0B, #10B981);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        color: #020617;
+        font-size: 18px;
+      }
+      .app-pre-title {
+        font-weight: 800;
+        font-size: 1.1rem;
+        letter-spacing: -0.02em;
+        color: #FFFFFF;
+      }
+      .app-pre-body {
+        max-width: 960px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 2rem 1.25rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+      .app-pre-card {
+        background: #0F1C24;
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        border-radius: 1.25rem;
+        padding: 1.75rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      }
+      .app-pre-link {
+        color: #34D399;
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+      .app-pre-link:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body class="antialiased">
+    <div id="root">
+      <div class="app-pre-skeleton">
+        <header class="app-pre-nav">
+          <div class="app-pre-brand">
+            <div class="app-pre-logo">ᱫ</div>
+            <div>
+              <div class="app-pre-title">BHASHA DEEP-Neo</div>
+              <div style="font-size: 10px; color: #94A3B8; font-weight: 600;">भाषा दीप • Dumka District Administration (DEEP)</div>
+            </div>
+          </div>
+          <nav style="display: flex; align-items: center; gap: 1rem;">
+            <a class="app-pre-link" href="/privacy-policy">Privacy Policy</a>
+            <a class="app-pre-link" href="/terms-of-service">Terms of Service</a>
+          </nav>
+        </header>
+        <main class="app-pre-body">
+          <div class="app-pre-card">
+            <h1 style="margin: 0 0 0.5rem 0; font-size: 1.85rem; color: #FFFFFF;">BHASHA DEEP-Neo</h1>
+            <p style="margin: 0 0 1rem 0; color: #CBD5E1; line-height: 1.65;">
+              <strong>BHASHA DEEP-Neo (भाषा दीप)</strong> is a Santali–Hindi–English Language Intelligence &amp; NEP 2020 educational platform developed under the Dumka District Administration DEEP initiative. It provides dual-script Hindi ↔ Santali (Devanagari &amp; Ol Chiki) translation adhering to Pandit Doman Sahu 'Sameer' Utrahi grammar rules, a 16,600+ word offline semantic dictionary, voice translation bridge, textbook OCR, and optional Google Sheets teacher onboarding sync.
+            </p>
+            <p style="margin: 0; font-size: 0.875rem; color: #94A3B8;">
+              Contact: <a class="app-pre-link" href="mailto:pranav19.inteal5@gmail.com">pranav19.inteal5@gmail.com</a> &bull;
+              <a class="app-pre-link" href="/privacy-policy">Privacy Policy</a> &bull;
+              <a class="app-pre-link" href="/terms-of-service">Terms of Service</a>
+            </p>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

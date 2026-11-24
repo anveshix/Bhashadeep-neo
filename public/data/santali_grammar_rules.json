@@ -1,0 +1,402 @@
+{
+  "metadata": {
+    "title": "Bhasha Deep Santali Grammatical Rule Engine Specification",
+    "version": "3.0.0",
+    "author": "Bhasha Deep Linguistic AI Architecture",
+    "sources": [
+      "L.O. Skrefsrud (1873) - A Grammar of the Santhal Language",
+      "P.O. Bodding (1950) - Materials for a Santali Grammar",
+      "Dr. K.C. Tudu - An Introduction to the Santali Language"
+    ],
+    "description": "Production-grade morphological and syntactic rule definitions for Santali NLP engines, rule-based machine translation (RBMT), and hybrid neural translation pipelines."
+  },
+  "phonetics_vowel_harmony": {
+    "vowels_devanagari": [
+      "अ",
+      "आ",
+      "इ",
+      "ई",
+      "उ",
+      "ऊ",
+      "ए",
+      "ओ"
+    ],
+    "vowels_roman": [
+      "a",
+      "a' / ā",
+      "i",
+      "i",
+      "u",
+      "u",
+      "e",
+      "o"
+    ],
+    "checked_consonants": {
+      "devanagari": [
+        "क्",
+        "च्",
+        "त्",
+        "प्"
+      ],
+      "roman": [
+        "k'",
+        "c'",
+        "t'",
+        "p'"
+      ],
+      "note": "Semi-consonants/unreleased stops that modify preceding vowel length and pitch in affixation."
+    }
+  },
+  "infix_rules": [
+    {
+      "infix_id": "INFIX_RECIPROCAL_P",
+      "name": "Reciprocal Infix (-p-)",
+      "type": "morphological_infix",
+      "target": "transitive_and_intransitive_verb_roots",
+      "function": "Transforms a simple verb into a reciprocal action (action performed mutually / on each other).",
+      "rule_formula": "C1 + V1 -> C1 + V1 + 'p' + V1 + C2...",
+      "examples": [
+        {
+          "root_dev": "दाल",
+          "root_rom": "dal",
+          "meaning_hi": "मारना",
+          "reciprocal_dev": "दापाल",
+          "reciprocal_rom": "dapal",
+          "meaning_reciprocal_hi": "एक-दूसरे को मारना / लड़ाई करना"
+        },
+        {
+          "root_dev": "ञेल",
+          "root_rom": "nel",
+          "meaning_hi": "देखना",
+          "reciprocal_dev": "ञेपेल",
+          "reciprocal_rom": "nepel",
+          "meaning_reciprocal_hi": "एक-दूसरे को देखना / मुलाकात करना"
+        },
+        {
+          "root_dev": "एम",
+          "root_rom": "em",
+          "meaning_hi": "देना",
+          "reciprocal_dev": "एपेम",
+          "reciprocal_rom": "epem",
+          "meaning_reciprocal_hi": "एक-दूसरे को देना / आपस में बांटना"
+        },
+        {
+          "root_dev": "रोड़",
+          "root_rom": "ror",
+          "meaning_hi": "बोलना",
+          "reciprocal_dev": "रोपोड़",
+          "reciprocal_rom": "ropor",
+          "meaning_reciprocal_hi": "एक-दूसरे से बात करना / बातचीत करना"
+        },
+        {
+          "root_dev": "गेर",
+          "root_rom": "ger",
+          "meaning_hi": "काटना/काटना (दंत से)",
+          "reciprocal_dev": "गेपेर",
+          "reciprocal_rom": "geper",
+          "meaning_reciprocal_hi": "एक-दूसरे को काटना"
+        },
+        {
+          "root_dev": "जोम",
+          "root_rom": "jom",
+          "meaning_hi": "खाना",
+          "reciprocal_dev": "जोपोम",
+          "reciprocal_rom": "jopom",
+          "meaning_reciprocal_hi": "एक-दूसरे को खिलाना / परस्पर खाना"
+        },
+        {
+          "root_dev": "नाम",
+          "root_rom": "nam",
+          "meaning_hi": "पाना/खोजना",
+          "reciprocal_dev": "ञापाम",
+          "reciprocal_rom": "napam",
+          "meaning_reciprocal_hi": "आपस में मिलना/प्राप्त होना"
+        }
+      ]
+    },
+    {
+      "infix_id": "INFIX_INSTRUMENT_N",
+      "name": "Instrumental / Nominal Infix (-n-)",
+      "type": "nominalization_infix",
+      "target": "verb_roots",
+      "function": "Converts an action/verb root into an instrument, noun, or state designation.",
+      "rule_formula": "C1 + V1 -> C1 + V1 + 'n' + (V1) + C2...",
+      "examples": [
+        {
+          "root_dev": "जोक्",
+          "root_rom": "jok'",
+          "meaning_hi": "झाड़ू लगाना/बुहारना",
+          "noun_dev": "जोनोक्",
+          "noun_rom": "jonok'",
+          "meaning_noun_hi": "झाड़ू (बुहारने का साधन)"
+        },
+        {
+          "root_dev": "रोड़",
+          "root_rom": "ror",
+          "meaning_hi": "बोलना",
+          "noun_dev": "रोनोड़",
+          "noun_rom": "ronor",
+          "meaning_noun_hi": "व्याकरण / भाषा की शैली (बोलने का नियम)"
+        },
+        {
+          "root_dev": "उम",
+          "root_rom": "um",
+          "meaning_hi": "नहाना",
+          "noun_dev": "उनुम",
+          "noun_rom": "unum",
+          "meaning_noun_hi": "डुबकी / स्नान"
+        }
+      ]
+    }
+  ],
+  "voice_and_aspect_suffixes": {
+    "reflexive_passive": {
+      "suffix_dev": "ओक्",
+      "suffix_rom": "ok'",
+      "function": "Reflexive (action done to oneself) or Passive voice (action performed upon subject).",
+      "example_dev": "दालोकाञ (Dal-ok'-a-n)",
+      "example_hi": "मैं पीटा जाऊंगा / मैं खुद को मारूंगा"
+    },
+    "reservative_aspect": {
+      "suffix_dev": "का",
+      "suffix_rom": "ka",
+      "function": "Action done for future use or completed and left in a permanent state.",
+      "example_dev": "दालकाञ (Dal-ka-n)",
+      "example_hi": "मैं मारकर छोड़ दूंगा"
+    },
+    "preliminary_aspect": {
+      "suffix_dev": "ले",
+      "suffix_rom": "le",
+      "function": "Action done first as a prerequisite before another action.",
+      "example_dev": "दुरुप्लेनमे (Durup'-len-me)",
+      "example_hi": "पहले बैठ जाओ (फिर जाना)"
+    }
+  },
+  "verb_agglutination_slots": {
+    "formula_canonical": "[Verb Root / Reciprocal Root] + [Aspect/Tense Suffix] + [Object Infix] + [Indicative Marker 'a'] + [Subject Suffix]",
+    "tense_suffixes": [
+      {
+        "key": "future",
+        "dev": "",
+        "rom": "",
+        "description": "Future / General Indefinite"
+      },
+      {
+        "key": "present_indefinite",
+        "dev": "एत्",
+        "rom": "et'",
+        "description": "General Present"
+      },
+      {
+        "key": "present_continuous",
+        "dev": "एत्कान",
+        "rom": "et'-kan",
+        "description": "Present Continuous"
+      },
+      {
+        "key": "recent_past",
+        "dev": "केत्",
+        "rom": "ket'",
+        "description": "Recent Past (Inanimate / Intransitive)"
+      },
+      {
+        "key": "recent_past_anim_obj",
+        "dev": "केद्",
+        "rom": "ked",
+        "description": "Recent Past with Animate Object"
+      },
+      {
+        "key": "anterior_past",
+        "dev": "लेत्",
+        "rom": "let'",
+        "description": "Anterior / Remote Past"
+      },
+      {
+        "key": "past_continuous",
+        "dev": "एत्कानताहेकान",
+        "rom": "et'-kan-tahekan",
+        "description": "Past Continuous"
+      },
+      {
+        "key": "reflexive_past",
+        "dev": "एन्",
+        "rom": "en",
+        "description": "Reflexive / Intransitive Past"
+      }
+    ],
+    "object_infixes": {
+      "1sg": {
+        "dev": "इञ",
+        "rom": "iń",
+        "hi": "मुझे"
+      },
+      "2sg": {
+        "dev": "मे",
+        "rom": "me",
+        "hi": "तुम्हें"
+      },
+      "3sg_anim": {
+        "dev": "ए",
+        "rom": "e",
+        "hi": "उसे (सजीव)"
+      },
+      "1du_excl": {
+        "dev": "लीञ",
+        "rom": "liń",
+        "hi": "हम दोनों को (श्रोता बिना)"
+      },
+      "1du_incl": {
+        "dev": "लाङ",
+        "rom": "lań",
+        "hi": "हम दोनों को (श्रोता सहित)"
+      },
+      "2du": {
+        "dev": "बेन",
+        "rom": "ben",
+        "hi": "तुम दोनों को"
+      },
+      "3du": {
+        "dev": "किन",
+        "rom": "kin",
+        "hi": "उन दोनों को"
+      },
+      "1pl_excl": {
+        "dev": "ले",
+        "rom": "le",
+        "hi": "हम सब को (श्रोता बिना)"
+      },
+      "1pl_incl": {
+        "dev": "बोन",
+        "rom": "bon",
+        "hi": "हम सब को (श्रोता सहित)"
+      },
+      "2pl": {
+        "dev": "पे",
+        "rom": "pe",
+        "hi": "तुम सब को"
+      },
+      "3pl": {
+        "dev": "को",
+        "rom": "ko",
+        "hi": "उन सब को"
+      }
+    },
+    "subject_suffixes": {
+      "1sg": {
+        "dev": "ञ",
+        "rom": "ń",
+        "hi": "मैंने / मैं"
+      },
+      "2sg": {
+        "dev": "म",
+        "rom": "m",
+        "hi": "तुमने / तुम"
+      },
+      "3sg_anim": {
+        "dev": "ए",
+        "rom": "e",
+        "hi": "उसने / वह"
+      },
+      "1du_excl": {
+        "dev": "लीन",
+        "rom": "lin",
+        "hi": "हम दोनों (श्रोता बिना)"
+      },
+      "1du_incl": {
+        "dev": "लाङ",
+        "rom": "lan",
+        "hi": "हम दोनों (श्रोता सहित)"
+      },
+      "2du": {
+        "dev": "बेन",
+        "rom": "ben",
+        "hi": "तुम दोनों"
+      },
+      "3du": {
+        "dev": "किन",
+        "rom": "kin",
+        "hi": "वे दोनों"
+      },
+      "1pl_excl": {
+        "dev": "ले",
+        "rom": "le",
+        "hi": "हम सब (श्रोता बिना)"
+      },
+      "1pl_incl": {
+        "dev": "बोन",
+        "rom": "bon",
+        "hi": "हम सब (श्रोता सहित)"
+      },
+      "2pl": {
+        "dev": "पे",
+        "rom": "pe",
+        "hi": "तुम सब"
+      },
+      "3pl": {
+        "dev": "को",
+        "rom": "ko",
+        "hi": "उन्होंने / वे सब"
+      }
+    }
+  },
+  "noun_case_markers": [
+    {
+      "case_name": "Locative (में / पर)",
+      "suffix_dev": "रे",
+      "suffix_rom": "re",
+      "example_dev": "ओड़ाक्रे",
+      "meaning_hi": "घर में"
+    },
+    {
+      "case_name": "Ablative (से / अलगाव)",
+      "suffix_dev": "खोन",
+      "suffix_rom": "khon",
+      "example_dev": "बीरखोन",
+      "meaning_hi": "जंगल से"
+    },
+    {
+      "case_name": "Instrumental (द्वारा / साधन)",
+      "suffix_dev": "ते",
+      "suffix_rom": "te",
+      "example_dev": "टांगीते",
+      "meaning_hi": "कुल्हाड़ी से"
+    },
+    {
+      "case_name": "Dative / Allative (के पास / की ओर)",
+      "suffix_dev": "ठेन",
+      "suffix_rom": "then",
+      "example_dev": "मांझीठेन",
+      "meaning_hi": "मुखिया के पास"
+    },
+    {
+      "case_name": "Genitive Animate (का / के / की - सजीव)",
+      "suffix_dev": "रेन",
+      "suffix_rom": "ren",
+      "example_dev": "कोड़ारेन",
+      "meaning_hi": "लड़के का"
+    },
+    {
+      "case_name": "Genitive Inanimate (का / के / की - निर्जीव)",
+      "suffix_dev": "रेआक्",
+      "suffix_rom": "reak'",
+      "example_dev": "ओड़ाकरेआक्",
+      "meaning_hi": "घर का"
+    }
+  ],
+  "number_markers": [
+    {
+      "number_class": "Dual (द्विवचन)",
+      "suffix_dev": "किन",
+      "suffix_rom": "kin",
+      "example_dev": "सेताकिन",
+      "meaning_hi": "दो कुत्ते"
+    },
+    {
+      "number_class": "Plural (बहुवचन)",
+      "suffix_dev": "को",
+      "suffix_rom": "ko",
+      "example_dev": "सेताको",
+      "meaning_hi": "कई कुत्ते"
+    }
+  ]
+}

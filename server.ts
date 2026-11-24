@@ -1,0 +1,4471 @@
+import express from 'express';
+import compression from 'compression';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { createServer as createViteServer } from 'vite';
+import { WebSocketServer, WebSocket } from 'ws';
+import { createServer } from 'http';
+import crypto from 'crypto';
+import * as cheerio from 'cheerio';
+import dotenv from 'dotenv';
+import { GoogleGenAI, Type } from '@google/genai';
+import { SantaliZeroErrorEngine } from './src/utils/santaliZeroErrorEngine';
+import {
+  enforceHolisticSantaliGrammar,
+  isPureSantaliOutput,
+  AUTHENTIC_HINDI_TO_SANTALI_ROOTS,
+  SANTALI_MANDATORY_PHRASE_GLOSSARY
+} from './src/lib/santaliHolisticGrammarEngine';
+import {
+  enforceHolisticSantaliToHindiGrammar,
+  isPureHindiOutput,
+  registerBidirectionalRuntimePair
+} from './src/lib/santaliReverseEngine';
+import {
+  devanagariToOlChiki,
+  olChikiToDevanagari
+} from './src/lib/santaliScriptBridge';
+import {
+  santaliMind,
+  buildMindContextForPrompt,
+  auditTranslationFidelity,
+  translateViaReverseEngineeredMind
+} from './src/lib/santaliReverseEngineeredMind';
+import {
+  applyDomanSahuSameerStandard,
+  getDomanSahuSameerPromptDirectives
+} from './src/lib/domanSahuSameerUtrahiRules';
+
+dotenv.config();
+
+const getDirname = () => {
+  try {
+    if (typeof __dirname !== 'undefined') return __dirname;
+  } catch {}
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta && import.meta.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {}
+  return process.cwd();
+};
+
+
+const currentDirname = getDirname();
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  const PORT = 3000;
+  const server = createServer(app);
+
+  // High-performance gzip/deflate compression for all HTTP responses (except SSE streams)
+  app.use(compression({
+    level: 6,
+    threshold: 1024,
+    filter: (req, res) => {
+      if (req.path === '/api/gemini/stream') return false;
+      return compression.filter(req, res);
+    },
+  }));
+
+  // CORS Middleware for Admin Browser Extension and Web Clients
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, x-custom-gemini-key, x-sarvam-key, x-admin-key, x-admin-session, x-user-uid, x-user-email, x-udyat-key, x-inference-key, x-bhashini-udyat-key, x-bhashini-inference-key');
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(200);
+    }
+    next();
+  });
+
+  const fetchWithTimeout = async (url: string, options: RequestInit = {}, timeoutMs = 12000): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  app.use(express.json({ limit: '25mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+  // OWASP Enterprise Security Headers Middleware
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+    next();
+  });
+
+  // In-Memory Sliding Window Rate Limiter
+  const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [ip, rec] of rateLimitMap.entries()) {
+      if (rec.resetTime < now) rateLimitMap.delete(ip);
+    }
+  }, 5 * 60 * 1000);
+
+  const apiRateLimiter = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const ip = req.ip || (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const windowMs = 60 * 1000;
+    const maxRequests = 100;
+
+    let record = rateLimitMap.get(ip);
+    if (!record || record.resetTime < now) {
+      record = { count: 1, resetTime: now + windowMs };
+      rateLimitMap.set(ip, record);
+    } else {
+      record.count++;
+    }
+
+    if (record.count > maxRequests) {
+      const retryAfter = Math.ceil((record.resetTime - now) / 1000);
+      res.setHeader('Retry-After', retryAfter);
+      return res.status(429).json({
+        error: 'Too Many Requests. Rate limit exceeded. Please wait a moment.',
+        retryAfterSeconds: retryAfter
+      });
+    }
+    next();
+  };
+
+  app.use('/api/', apiRateLimiter);
+
+  // API Endpoints
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', engine: 'Santali Pro Max Real-Time' });
+  });
+
+  // Gemini Configuration Check
+  app.get('/api/gemini/config', (req, res) => {
+    const hasKey = !!(process.env.GEMINI_API_KEY || process.env.API_KEY);
+    res.json({ available: hasKey });
+  });
+
+  // Helper to normalize and sanitize model name
+  const resolveModelName = (model?: string): string => {
+    if (!model) return 'gemini-3.8-flash';
+    if (model.includes('pro') && !model.includes('gemini-pro')) {
+      return 'gemini-3.7-pro';
+    }
+    if (
+      model.includes('3.6') ||
+      model.includes('3.5-flash-lite') ||
+      model.includes('2.5') ||
+      model.includes('1.5') ||
+      model.includes('2.0') ||
+      model.includes('gemini-pro')
+    ) {
+      return 'gemini-3.8-flash';
+    }
+    return model;
+  };
+
+  // Helper to sanitize Gemini configuration per @google/genai gemini-3.8-flash / gemini-3.7-pro spec
+  const sanitizeConfig = (config?: any, modelName?: string): any => {
+    const cleanConfig = config && typeof config === 'object' ? { ...config } : {};
+    // Remove deprecated sampling parameters on Gemini 3.7 / 3.8 reasoning models
+    if (!modelName || modelName === 'gemini-3.8-flash' || modelName === 'gemini-3.7-pro') {
+      delete cleanConfig.temperature;
+      delete cleanConfig.topP;
+      delete cleanConfig.topK;
+      delete cleanConfig.candidateCount;
+    }
+    if (cleanConfig.thinkingConfig) {
+      const tc = cleanConfig.thinkingConfig;
+      if (!tc || 'thinkingBudget' in tc || !('thinkingLevel' in tc)) {
+        delete cleanConfig.thinkingConfig;
+      } else if (tc.thinkingLevel === 'MINIMAL') {
+        cleanConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+      }
+    }
+    if (modelName === 'gemini-3.8-flash' && !cleanConfig.thinkingConfig) {
+      cleanConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+    } else if (modelName && modelName !== 'gemini-3.8-flash' && modelName !== 'gemini-3.7-pro' && cleanConfig.thinkingConfig) {
+      delete cleanConfig.thinkingConfig;
+    }
+    return Object.keys(cleanConfig).length > 0 ? cleanConfig : undefined;
+  };
+
+  // Helper to get GoogleGenAI client with fallback
+  const getAI = (customKey?: string) => {
+    const key = (customKey && customKey.trim()) || process.env.GEMINI_API_KEY || process.env.API_KEY;
+    if (!key) {
+      throw new Error('GEMINI_API_KEY is not configured on server.');
+    }
+    return new GoogleGenAI({
+      apiKey: key,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  };
+
+  // Helper to detect if an error is due to an invalid/revoked/malformed API key
+  const isApiKeyInvalidError = (err: any): boolean => {
+    if (!err) return false;
+    const msg = typeof err === 'string' ? err : (err?.message || JSON.stringify(err) || String(err));
+    return (
+      msg.includes('API key not valid') ||
+      msg.includes('API_KEY_INVALID') ||
+      msg.includes('API_KEY_EXPIRED')
+    );
+  };
+
+  // Determine whether Gemini can be called
+  const canUseGemini = (customKey?: string): boolean => {
+    if (customKey && customKey.trim().length > 0) return true;
+    return !!(process.env.GEMINI_API_KEY || process.env.API_KEY);
+  };
+
+  // ==========================================
+  // BHASHA DEEP - SANTALI HIGH-PRECISION KNOWLEDGE BASE
+  // ==========================================
+  const serverTranslationCache = new Map<string, { translated_text: string; source: string; timestamp: number }>();
+  let localVocabCache: Record<string, string> = {};
+  let localVocabReverseCache: Record<string, string> = {};
+  interface MasterCorpusItem {
+    id: string;
+    hindi: string;
+    santhali_devanagari: string;
+    english?: string;
+    sa_rom?: string;
+    pos?: string;
+    category?: string;
+  }
+  let masterCorpusEntries: MasterCorpusItem[] = [];
+  const masterHindiMap = new Map<string, MasterCorpusItem>();
+  const masterSantaliMap = new Map<string, MasterCorpusItem>();
+  const masterEnglishMap = new Map<string, MasterCorpusItem>();
+
+  const normalizeServerText = (s: string): string => {
+    if (!s) return '';
+    return s.trim().toLowerCase().replace(/[।.,!?:;"'“”‘’\(\)\[\]{}—–-]+$/g, '').replace(/\s+/g, ' ').trim();
+  };
+
+  const stripServerPrefix = (text: string): string => {
+    if (!text) return '';
+    return text.replace(/^(?:पदबंध|वाक्यांश|क्रमांक|Phrase|Item|Variant|वेरिएंट)\s*\d+\s*[:\-–—]\s*/i, '').trim();
+  };
+
+  const stripServerParens = (text: string): string => {
+    if (!text) return '';
+    return text.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  };
+
+  const extractServerVariants = (raw: string): string[] => {
+    if (!raw || !raw.trim()) return [];
+    const variants = new Set<string>();
+    const addClean = (s: string) => {
+      const c = s.trim().replace(/^[।.,!?:;"'“”‘’—–-]+|[।.,!?:;"'“”‘’—–-]+$/g, '').replace(/\s+/g, ' ').trim();
+      if (c) variants.add(c);
+    };
+    addClean(raw);
+    const noPrefix = stripServerPrefix(raw);
+    addClean(noPrefix);
+    const noParens = stripServerParens(raw);
+    addClean(noParens);
+    const noPrefixNoParens = stripServerParens(noPrefix);
+    addClean(noPrefixNoParens);
+
+    const parenMatches = raw.matchAll(/\(([^)]+)\)/g);
+    for (const m of parenMatches) {
+      const inside = m[1].trim();
+      if (inside && !/^(?:वेरिएंट|variant|क्रमांक|item|phrase|वाक्यांश|पदबंध)\s*\d*$/i.test(inside) && inside.length >= 2) {
+        addClean(inside);
+      }
+    }
+
+    for (const candidate of [noPrefixNoParens, noParens, noPrefix, raw]) {
+      if (candidate.includes('/') || candidate.includes(';')) {
+        for (const part of candidate.split(/[\/;]/)) {
+          addClean(part);
+          addClean(stripServerParens(part));
+        }
+      }
+    }
+    return Array.from(variants);
+  };
+
+  const cleanServerTarget = (raw: string): string => {
+    if (!raw) return '';
+    const cleaned = stripServerParens(stripServerPrefix(raw));
+    const first = cleaned.split('/')[0].trim();
+    return first || cleaned || raw.trim();
+  };
+
+  const registerMasterItem = (item: MasterCorpusItem) => {
+    masterCorpusEntries.push(item);
+    const h = (item.hindi || '').trim();
+    const s = (item.santhali_devanagari || '').trim();
+    const e = (item.english || '').trim();
+
+    const cleanS = cleanServerTarget(s);
+    const cleanH = cleanServerTarget(h);
+
+    if (h && s) {
+      const hVariants = extractServerVariants(h);
+      const sVariants = extractServerVariants(s);
+
+      for (const hv of hVariants) {
+        const normH = normalizeServerText(hv);
+        if (!localVocabCache[hv]) localVocabCache[hv] = cleanS;
+        if (!localVocabCache[hv.toLowerCase()]) localVocabCache[hv.toLowerCase()] = cleanS;
+        if (normH && !localVocabCache[normH]) localVocabCache[normH] = cleanS;
+        if (normH && !masterHindiMap.has(normH)) masterHindiMap.set(normH, item);
+      }
+
+      for (const sv of sVariants) {
+        const normS = normalizeServerText(sv);
+        if (!localVocabReverseCache[sv]) localVocabReverseCache[sv] = cleanH;
+        if (normS && !localVocabReverseCache[normS]) localVocabReverseCache[normS] = cleanH;
+        if (normS && !masterSantaliMap.has(normS)) masterSantaliMap.set(normS, item);
+      }
+    }
+
+    if (e && s) {
+      const eVariants = extractServerVariants(e);
+      for (const ev of eVariants) {
+        const normE = normalizeServerText(ev);
+        if (!localVocabCache[ev.toLowerCase()]) localVocabCache[ev.toLowerCase()] = cleanS;
+        if (normE && !localVocabCache[normE]) localVocabCache[normE] = cleanS;
+        if (normE && !masterEnglishMap.has(normE)) masterEnglishMap.set(normE, item);
+      }
+    }
+  };
+
+  setImmediate(() => {
+    try {
+      // 0. Preload V3 optimized dictionary (100 core entries)
+      const v3Path = path.join(process.cwd(), 'src', 'data', 'santali_vocab_optimized_v3.json');
+      if (fs.existsSync(v3Path)) {
+        const rawV3 = JSON.parse(fs.readFileSync(v3Path, 'utf-8'));
+        const v3Dict = Array.isArray(rawV3?.dictionary) ? rawV3.dictionary : [];
+        v3Dict.forEach((item: any) => {
+          registerMasterItem({
+            id: item.id || `V3_${Math.random()}`,
+            hindi: item.hi || '',
+            santhali_devanagari: item.sa_dev || '',
+            english: item.en || '',
+            sa_rom: item.sa_rom || '',
+            pos: item.pos || 'Core Noun',
+            category: item.category || 'Core V3'
+          });
+        });
+      }
+
+      // 1. Preload modern vocabulary dataset (2,000 entries)
+      const vocabPath = path.join(process.cwd(), 'public', 'data', 'santali_modern_vocab_2000.json');
+      if (fs.existsSync(vocabPath)) {
+        const rawVocab = JSON.parse(fs.readFileSync(vocabPath, 'utf-8'));
+        const dict = Array.isArray(rawVocab?.dictionary) ? rawVocab.dictionary : (rawVocab?.dictionary ? Object.values(rawVocab.dictionary) : []);
+        dict.forEach((item: any) => {
+          registerMasterItem({
+            id: item.id || `MOD_${Math.random()}`,
+            hindi: item.hi || '',
+            santhali_devanagari: item.sa_dev || '',
+            english: item.en || '',
+            sa_rom: item.sa_rom || '',
+            pos: item.pos || 'Modern Noun',
+            category: item.category || 'Modern Vocabulary'
+          });
+        });
+        console.log(`[BhashaDeep] Preloaded modern vocab dataset.`);
+      }
+
+      // 2. Preload master offline corpus (5,616 entries)
+      const corpusPath = path.join(process.cwd(), 'public', 'bhashadeep_master_corpus.json');
+      if (fs.existsSync(corpusPath)) {
+        const rawCorpus = JSON.parse(fs.readFileSync(corpusPath, 'utf-8'));
+        if (rawCorpus?.entries && Array.isArray(rawCorpus.entries)) {
+          rawCorpus.entries.forEach((item: any) => {
+            registerMasterItem({
+              id: item.id,
+              hindi: item.hindi || '',
+              santhali_devanagari: item.santhali_devanagari || '',
+              english: item.english || '',
+              sa_rom: item.sa_rom || '',
+              pos: item.pos || 'General',
+              category: item.category || 'Master Corpus'
+            });
+          });
+          console.log(`[BhashaDeep] Preloaded master corpus.`);
+        }
+      }
+
+      // 3. Preload expansion corpus (8,745 entries - NEW CSV, WORDS AND SENTENCES!)
+      const expansionPath = fs.existsSync(path.join(process.cwd(), 'public', 'data', 'bhashadeep_expansion_2000.json'))
+        ? path.join(process.cwd(), 'public', 'data', 'bhashadeep_expansion_2000.json')
+        : path.join(process.cwd(), 'src', 'data', 'bhashadeep_expansion_2000.json');
+
+      if (fs.existsSync(expansionPath)) {
+        const rawExpansion = JSON.parse(fs.readFileSync(expansionPath, 'utf-8'));
+        if (rawExpansion?.entries && Array.isArray(rawExpansion.entries)) {
+          rawExpansion.entries.forEach((item: any) => {
+            registerMasterItem({
+              id: item.id,
+              hindi: item.hindi || '',
+              santhali_devanagari: item.santhali_devanagari || '',
+              english: item.english || '',
+              sa_rom: item.sa_rom || '',
+              pos: item.pos || 'Expansion Phrase',
+              category: item.category || 'Expansion Corpus'
+            });
+          });
+          console.log(`[BhashaDeep] Preloaded expansion corpus (${rawExpansion.entries.length} items).`);
+        }
+      }
+
+      // 4. Preload Santali numbers, months, dates CSV dataset
+      const numbersCsvPath = path.join(process.cwd(), 'public', 'assets', 'aistudio', 'santali_numbers_months_dates_7397a2e3.csv');
+      if (fs.existsSync(numbersCsvPath)) {
+        const csvContent = fs.readFileSync(numbersCsvPath, 'utf-8');
+        const lines = csvContent.split(/\r?\n/);
+        if (lines.length > 1) {
+          const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+          const catIdx = headers.indexOf('category');
+          const subCatIdx = headers.indexOf('sub_category');
+          const devaIdx = headers.indexOf('santali_deva');
+          const romIdx = headers.indexOf('sa_rom');
+          const hiIdx = headers.indexOf('hindi');
+          const enIdx = headers.indexOf('english');
+
+          for (let i = 1; i < lines.length; i++) {
+            const rowStr = lines[i].trim();
+            if (!rowStr) continue;
+            const parts = rowStr.split(',');
+            if (parts.length >= 8) {
+              const category = parts[catIdx >= 0 ? catIdx : 0]?.trim() || 'Numbers & Calendar';
+              const subCategory = parts[subCatIdx >= 0 ? subCatIdx : 1]?.trim() || 'Time & Vocabulary';
+              const santaliDeva = applyDomanSahuSameerStandard(parts[devaIdx >= 0 ? devaIdx : 5]?.trim() || '');
+              const saRom = parts[romIdx >= 0 ? romIdx : 6]?.trim() || '';
+              const hindi = parts[hiIdx >= 0 ? hiIdx : 7]?.trim() || '';
+              const english = parts[enIdx >= 0 ? enIdx : 8]?.trim() || '';
+
+              if (santaliDeva && hindi) {
+                registerMasterItem({
+                  id: `NUM_DATE_${i}`,
+                  hindi,
+                  santhali_devanagari: santaliDeva,
+                  english,
+                  sa_rom: saRom,
+                  pos: subCategory,
+                  category
+                });
+              }
+            }
+          }
+          console.log(`[BhashaDeep] Preloaded numbers, months & dates CSV dataset.`);
+        }
+      }
+
+      santaliMind.ingestEntries(masterCorpusEntries);
+      console.log(`[BhashaDeep] Ingested total ${masterCorpusEntries.length} items (${Object.keys(localVocabCache).length} vocab mappings) into server memory & Reverse-Engineered Mind.`);
+    } catch (err) {
+      console.warn('[BhashaDeep] Error preloading datasets:', err);
+    }
+  });
+
+  // Helper to invoke Sarvam AI Chat completion (sarvam-105b-conversations)
+  const callSarvamChat = async (
+    systemPrompt: string,
+    userMessage: string,
+    history: any[] = [],
+    customSarvamKey?: string,
+    model: string = 'sarvam-105b-conversations'
+  ): Promise<{ text: string; model: string } | null> => {
+    const key = customSarvamKey || process.env.SARVAM_API_KEY;
+    if (!key) return null;
+
+    try {
+      const messages: any[] = [];
+      if (systemPrompt && systemPrompt.trim()) {
+        messages.push({ role: 'system', content: systemPrompt.trim() });
+      }
+
+      if (Array.isArray(history) && history.length > 0) {
+        const slice = history.slice(-6);
+        for (const h of slice) {
+          const role = h.role === 'user' ? 'user' : 'assistant';
+          const content = h.content || h.text || '';
+          if (content) {
+            messages.push({ role, content });
+          }
+        }
+      }
+
+      messages.push({ role: 'user', content: userMessage });
+
+      const resp = await fetchWithTimeout('https://api.sarvam.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-subscription-key': key.trim(),
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          max_tokens: 1000,
+          temperature: 0.65,
+        }),
+      }, 14000);
+
+      if (!resp.ok) {
+        console.warn(`Sarvam Chat returned HTTP ${resp.status}`);
+        return null;
+      }
+
+      const data: any = await resp.json();
+      const choice = data?.choices?.[0];
+      const reply = choice?.message?.content || choice?.message?.reasoning_content;
+      if (reply && typeof reply === 'string' && reply.trim()) {
+        return { text: reply.trim(), model };
+      }
+    } catch (err: any) {
+      console.warn('Sarvam chat call error:', err.message);
+    }
+    return null;
+  };
+
+  // Intelligent Offline Knowledge Synthesizer for Santali
+  // Answers questions accurately from local corpus & grammar rules instead of any generic error
+  const generateIntelligentLocalAnswer = (
+    query: string,
+    dialect = 'Standard',
+    mode = 'General'
+  ): { text: string; followUps: string[] } => {
+    const cleanQuery = query.trim();
+
+    // 1. Greeting & Welcoming Intent
+    if (/^(जोहार|नमस्ते|नमस्कार|प्रणाम|hello|hi|hey|सुप्रभात|शुभ संध्या|शुभ रात्रि)/i.test(cleanQuery)) {
+      return {
+        text: `### 🙏 जोहार! (Johar)\n\nसंथाली संस्कृति में **'जोहार'** केवल एक अभिवादन नहीं, बल्कि प्रकृति, पूर्वजों और संपूर्ण मानव जाति के प्रति गहरा आदर और कृतज्ञता का प्रतीक है।\n\n- **सर्वव्यापी अभिवादन:** दिन के किसी भी समय आप आदरपूर्वक **'जोहार'** कह सकते हैं।\n- **समय अनुसार विशिष्ट रूप:**\n  - **सेताः जोहार** (*सुप्रभात / Good Morning*) — विसर्ग (ः) कंठ्य रोक ध्वनि दर्शाता है।\n  - **आयुब् जोहार** (*शुभ संध्या / Good Evening*) — ब् पर हलंत अवरुद्ध ध्वनि (Checked Stop) है।\n  - **ञिंदा जोहार** (*शुभ रात्रि / Good Night*)\n\nमैं भाषा दीप का संथाली व बहुभाषी AI मार्गदर्शक हूँ। आप मुझसे किसी भी शब्द का अनुवाद, वाक्य रचना, संथाली व्याकरण के नियम या लोक-संस्कृति के बारे में पूछ सकते हैं!`,
+        followUps: [
+          'संथाली में अपना नाम कैसे बताएं?',
+          'संथाली में "आप कैसे हैं?" कैसे पूछें?',
+          'रोज़मर्रा के 5 सबसे उपयोगी संथाली वाक्य बताएं'
+        ]
+      };
+    }
+
+    // 2. Numbers / Counting Intent
+    if (/(गिनती|संख्या|नंबर|गिनना|1 से 10|count|numbers)/i.test(cleanQuery)) {
+      return {
+        text: `### 🔢 संथाली में 1 से 10 तक संख्याएँ (Numbers in Santali)\n\nसंथाली में संख्याओं का उच्चारण अत्यंत लयबद्ध और व्यवस्थित होता है:\n\n| अंक | संथाली (देवनागरी) | ओल चिकी | हिंदी अर्थ | उच्चारण टिप्पणी |\n| :--- | :--- | :--- | :--- | :--- |\n| **1** | **मित्** | ᱑ (ᱢᱤᱫ) | एक | 'त्' पर हलंत (Checked stop) |\n| **2** | **बार** | ᱒ (ᱵᱟᱨ) | दो | सरल स्वर |\n| **3** | **पे** | ᱓ (ᱯᱮ) | तीन | 'ए' कार |\n| **4** | **पोन** | ᱔ (ᱯᱳᱱ) | चार | 'ओ' कार |\n| **5** | **मोंड़े** | ᱕ (ᱢᱚᱬᱮ) | पाँच | नासिक्य ध्वनि (ँ) |\n| **6** | **तुरुय** | ᱖ (ᱛᱩᱨᱩᱭ) | छह | अंत्य य् |\n| **7** | **एयाय** | ᱗ (ᱮᱭᱟᱭ) | सात | संयुक्त स्वर |\n| **8** | **इरल** | ᱘ (ᱤᱨᱟᱹᱞ) | आठ | र और ल ध्वनि |\n| **9** | **आरे** | ᱙ (ᱟᱨᱮ) | नौ | दीर्घ आ |\n| **10** | **गेल** | ᱑᱐ (ᱜᱮᱞ) | दस | 'ए' कार |\n\n<action type="quiz" />`,
+        followUps: [
+          'संथाली में 11 से 20 तक गिनती कैसे होती है?',
+          'संख्याओं से जुड़े कुछ वाक्य बनाएं',
+          'फ्लैशकार्ड क्विज़ में अभ्यास करें'
+        ]
+      };
+    }
+
+    // 3. Grammar / Rules Intent (हलंत, विसर्ग, SOV, Clitics)
+    if (/(व्याकरण|नियम|हलंत|विसर्ग|stop|nasal|glottal|clitic|कारक|सर्वनाम|sov)/i.test(cleanQuery)) {
+      return {
+        text: `### 📖 संथाली भाषा के प्रमुख व्याकरणिक नियम (Santali Grammar Architecture)\n\nसंथाली (ऑस्ट्रो-एशियाटिक मुंडा भाषा परिवार) का व्याकरण विश्व की सबसे तार्किक और समृद्ध प्रणालियों में से एक है:\n\n#### 1. वाक्य विन्यास (SOV Order):\nसंथाली में वाक्य का क्रम हमेशा **कर्ता (Subject) + कर्म (Object) + क्रिया (Verb)** होता है।\n- *उदाहरण:* **इञ् दाः ञूँएदाञ्** (मैं पानी पी रहा हूँ)।\n\n#### 2. चार अवरुद्ध व्यंजन (Checked Consonants - क्, च्, त्, प्):\nउच्चारण के समय जब हवा को अचानक रोक दिया जाता है, तो देवनागरी में हलंत (्) लगाया जाता है:\n- **चेत्** (*क्या*), **मित्** (*एक*), **माचेत्** (*शिक्षक*), **दुब्** (*बैठना*), **आयुब्** (*शाम*)।\n\n#### 3. विसर्ग ध्वनि (Glottal Stop - ः):\nयह गले (कंठ) से हवा को हल्का रोककर उत्पन्न होती है:\n- **दाः** (*जल/पानी*), **ओड़ाः** (*घर*), **सेताः** (*सुबह*), **मेनाः** (*उपस्थित होना*)।\n\n#### 4. सर्वनामिक प्रत्यय (Pronominal Clitics):\nक्रिया के साथ कर्ता का प्रत्यय जुड़ जाता है:\n- **-ञ्** = मैं (उदा. *चाला-का-ना-**ञ्*** = मैं जा रहा हूँ)\n- **-म** = तुम (उदा. *चाला-का-ना-**म*** = तुम जा रहे हो)\n- **-ए** = वह (उदा. *चाला-का-ना-**ए*** = वह जा रहा है)\n\n<nav>grammar</nav>`,
+        followUps: [
+          'वर्तमान काल के 3 संथाली वाक्य बनाकर दिखाएं',
+          'दाः और ओड़ाः का वाक्य में प्रयोग बताएं',
+          'व्याकरण टैब पर जाकर अधिक नियम देखें'
+        ]
+      };
+    }
+
+    // 4. Culture / Festivals Intent (सोहराय, बाहा, सरहुल, करम, सिदो-कान्हू)
+    if (/(सोहराय|बाहा|करम|सरहुल|पर्व|त्योहार|संस्कृति|हूल|सिदो|कान्हू|sohrai|baha|karam)/i.test(cleanQuery)) {
+      return {
+        text: `### 🌿 संथाली संस्कृति एवं प्रमुख पारंपरिक पर्व\n\nसंथाली जीवन-दर्शन प्रकृति और सामाजिक सहअस्तित्व पर आधारित है:\n\n1. **सोहराय (Sohrai):**\n   - यह संथालों का सबसे बड़ा कृषि एवं फसल कटाई का 5-दिवसीय महापर्व है (पौष माह में)।\n   - इसमें गो-धन (गायों/बैलों) की पूजा, सोहराय भित्ति-चित्र (दीवारों पर सुंदर प्राकृतिक चित्रकला) और पारंपरिक मांदर-नगाड़ा नृत्य किया जाता है।\n\n2. **बाहा परब (Baha Parab - पुष्प पर्व):**\n   - वसंत ऋतु में जब साल (सखुआ) और महुआ के पेड़ों पर नए फूल आते हैं, तब 'बाहा' मनाया जाता है।\n   - ग्राम-पुरोहित (नाइके) 'जाहेर थान' में मरांग बुरु और जाहेर एरा को सखुआ फूल अर्पित करते हैं।\n\n3. **संताल हूल (Santhal Hul - 30 जून 1855):**\n   - अमर शहीद **सिदो-कान्हू, चांद-भैरव, और फूलो-झानो** के नेतृत्व में ब्रिटिश औपनिवेशिक शोषण और महाजनों के विरुद्ध हुआ ऐतिहासिक जनक्रांति आंदोलन।\n\n<action type="search_dict" query="सोहराय" />`,
+        followUps: [
+          'सोहराय पर्व के 5 दिनों की क्या रस्में हैं?',
+          'बाहा पर्व में गाये जाने वाले गीतों के बारे में बताएं',
+          'संथाली संस्कृति से जुड़े शब्द शब्दकोश में खोजें'
+        ]
+      };
+    }
+
+    // 5. Vocabulary / Translation Search across Master Corpus & Vocab Cache
+    const tokens = cleanQuery.replace(/[?,!।;:\"\']/g, '').split(/\s+/).filter(t => t.length > 1);
+    const matches: Array<{ term: string; santali: string; category?: string }> = [];
+
+    // Direct check of full query first against master and expansion corpora
+    const normQ = normalizeServerText(cleanQuery);
+    const masterHit = masterHindiMap.get(normQ) || masterSantaliMap.get(normQ) || masterEnglishMap.get(normQ);
+    if (masterHit) {
+      return {
+        text: `### 📖 संथाली भाषा ज्ञानकोश (Master Lexicon Match)\n\n- **संथाली (देवनागरी):** **${masterHit.santhali_devanagari}**\n${masterHit.sa_rom ? `- **रोमन उच्चारण:** *${masterHit.sa_rom}*\n` : ''}- **हिंदी अर्थ:** ${masterHit.hindi}\n${masterHit.english ? `- **अंग्रेजी अर्थ:** ${masterHit.english}\n` : ''}${masterHit.pos ? `- **शब्द भेद (POS):** \`${masterHit.pos}\`\n` : ''}${masterHit.category ? `- **श्रेणी (Domain):** *${masterHit.category}*\n` : ''}\n💡 **व्याकरणिक शुद्धता:** संथाली देवनागरी में हलंत (्) अवरुद्ध व्यंजनों पर और विसर्ग (ः) कंठ्य रोक ध्वनि (Ohod ʔ) को दर्शाता है।\n\n<action type="translate" text="${masterHit.hindi || masterHit.santhali_devanagari}" />\n<action type="search_dict" query="${masterHit.santhali_devanagari}" />`,
+        followUps: [
+          `"${masterHit.santhali_devanagari}" का वाक्य में प्रयोग बताएं`,
+          `इस श्रेणी (${masterHit.category || 'संथाली'}) के 3 और शब्द बताएं`,
+          `अनुवादक में इसका पूरा वाक्य देखें`
+        ]
+      };
+    }
+
+    const directHit = localVocabCache[cleanQuery] || localVocabReverseCache[cleanQuery] || localVocabCache[normQ] || localVocabReverseCache[normQ];
+    if (directHit) {
+      const isReverse = !!localVocabReverseCache[cleanQuery] || !!localVocabReverseCache[normQ];
+      const santaliVal = isReverse ? cleanQuery : directHit;
+      const hindiVal = isReverse ? directHit : cleanQuery;
+      return {
+        text: `### 📖 शब्दकोश प्रविष्टि (Santali Vocabulary Match)\n\n- **हिंदी / स्रोत:** ${hindiVal}\n- **संथाली (देवनागरी):** **${santaliVal}**\n- **ध्वनि रचना:** शुद्ध संथाली उच्चारण नियमानुसार (हलंत/विसर्ग सहित)।\n\n<action type="translate" text="${cleanQuery}" />\n<action type="search_dict" query="${santaliVal}" />`,
+        followUps: [
+          `"${santaliVal}" का वाक्य में प्रयोग बताएं`,
+          `इस जैसे 3 और संथाली शब्द बताएं`,
+          `अनुवादक में इसका पूरा वाक्य देखें`
+        ]
+      };
+    }
+
+    // Token-level search
+    for (const token of tokens) {
+      const tokenLower = token.toLowerCase();
+      if (localVocabCache[tokenLower]) {
+        matches.push({ term: token, santali: localVocabCache[tokenLower] });
+      } else if (localVocabReverseCache[token]) {
+        matches.push({ term: localVocabReverseCache[token], santali: token });
+      }
+    }
+
+    // Also check masterCorpusEntries if tokens matched
+    if (masterCorpusEntries.length > 0) {
+      for (const entry of masterCorpusEntries) {
+        if (matches.length >= 6) break;
+        for (const token of tokens) {
+          if (entry.hindi && entry.hindi.includes(token) && !matches.some(m => m.santali === entry.santhali_devanagari)) {
+            matches.push({ term: entry.hindi, santali: entry.santhali_devanagari, category: entry.category });
+            break;
+          }
+        }
+      }
+    }
+
+    if (matches.length > 0) {
+      let text = `### 🔍 आपकी खोज से संबंधित संथाली शब्द एवं अर्थ:\n\n`;
+      matches.slice(0, 5).forEach(m => {
+        text += `- **${m.term}:** संथाली में इसे **"${m.santali}"** कहते हैं।${m.category ? ` *(${m.category})*` : ''}\n`;
+      });
+      text += `\n💡 **उच्चारण संकेत:** संथाली में हलंत (**्**) अवरुद्ध व्यंजन ध्वनि को और विसर्ग (**ः**) कंठ्य रोक ध्वनि (Glottal Stop) को दर्शाता है।\n\n<action type="translate" text="${cleanQuery}" />`;
+
+      return {
+        text,
+        followUps: [
+          `संथाली में इस वाक्य का पूरा अनुवाद देखें`,
+          `इन शब्दों के साथ संथाली वाक्य रचना सिखाएं`,
+          `शब्दकोश टैब में विस्तृत विवरण देखें`
+        ]
+      };
+    }
+
+    // Default Informative Synthesizer
+    return {
+      text: `### 🌟 जोहार! भाषा दीप भाषाई मार्गदर्शक\n\nआपने पूछा: **"${cleanQuery}"**\n\nसंथाली (देवनागरी लिपि) में वाक्य रचना के लिए:\n1. **कर्ता (Subject):** जैसे **इञ्** (मैं), **आम** (आप/तुम), **उनी** (वह)।\n2. **कर्म (Object):** जैसे **दाः** (पानी), **ओड़ाः** (घर), **माचेत्** (शिक्षक)।\n3. **क्रिया (Verb):** जैसे **चालाः** (जाना), **हिजुः** (आना), **ञूँ** (पीना), **जोम्** (खाना)।\n\nआप इस वाक्य का सटीक संथाली अनुवाद हमारे मुख्य अनुवादक इंजन में भी एक क्लिक से देख सकते हैं:\n\n<action type="translate" text="${cleanQuery}" />\n<nav>translate</nav>`,
+      followUps: [
+        `संथाली में "${cleanQuery.slice(0, 20)}" का अनुवाद करें`,
+        'संथाली में रोज़मर्रा के वाक्य बताएं',
+        'संथाली व्याकरण के नियम देखें'
+      ]
+    };
+  };
+
+  // Gemini Generate Content Endpoint
+  app.post('/api/gemini/generate', async (req, res) => {
+    const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
+    const { model, contents, config } = req.body;
+
+    if (!contents) {
+      return res.status(400).json({ error: 'contents is required in request body.' });
+    }
+
+    const targetModel = resolveModelName(model);
+    const targetConfig = sanitizeConfig(config, targetModel);
+
+    const cleanGenResponse = (rawText: string) => {
+      if (!rawText) return rawText;
+      // Preserve structured JSON responses untouched so Ol Chiki & schema fields are never altered
+      if (targetConfig?.responseMimeType === 'application/json' || rawText.trim().startsWith('{')) {
+        return rawText;
+      }
+      const sysInstr = typeof targetConfig?.systemInstruction === 'string'
+        ? targetConfig.systemInstruction
+        : (targetConfig?.systemInstruction?.parts?.map((p: any) => p.text).join('\n') || '');
+      if (sysInstr.includes('संथाली') || sysInstr.includes('Santali')) {
+        return SantaliZeroErrorEngine.repairTranslation(rawText, 'Santali (Devanagari)');
+      }
+      return rawText;
+    };
+
+    const extractUsageMetadata = (resp: any, inputStr: string, outputStr: string) => {
+      const rawUsage = resp?.usageMetadata;
+      const estPrompt = Math.max(12, Math.ceil((inputStr || '').length / 3.5));
+      const estCand = Math.max(8, Math.ceil((outputStr || '').length / 3.5));
+      const promptTokenCount = rawUsage?.promptTokenCount || estPrompt;
+      const candidatesTokenCount =
+        rawUsage?.candidatesTokenCount ||
+        (rawUsage?.totalTokenCount && rawUsage?.promptTokenCount
+          ? Math.max(1, rawUsage.totalTokenCount - rawUsage.promptTokenCount - (rawUsage.thoughtsTokenCount || 0))
+          : estCand);
+      return {
+        promptTokenCount,
+        candidatesTokenCount,
+        thoughtsTokenCount: rawUsage?.thoughtsTokenCount || 0,
+        totalTokenCount: rawUsage?.totalTokenCount || (promptTokenCount + candidatesTokenCount)
+      };
+    };
+
+    const sarvamKey = (req.headers['x-sarvam-key'] as string) || process.env.SARVAM_API_KEY;
+
+    const extractTranslationTaskFromPrompt = (
+      sysInstr: string,
+      userPrompt: string
+    ): { direction: 'hi_to_sa' | 'sa_to_hi'; sourceText: string } | null => {
+      const isReverseTarget =
+        userPrompt.includes('To: Hindi') ||
+        /Translate (?:from [^\n]*Santali[^\n]* to|the following text into) Hindi/i.test(userPrompt) ||
+        /Translate[^\n]*Santali[^\n]*to Hindi/i.test(sysInstr);
+      const isSantaliTarget =
+        !isReverseTarget &&
+        (sysInstr.includes('Santali') || sysInstr.includes('संथाली') || userPrompt.includes('To: Santali'));
+
+      if (!isSantaliTarget && !isReverseTarget) return null;
+      const direction: 'hi_to_sa' | 'sa_to_hi' = isReverseTarget ? 'sa_to_hi' : 'hi_to_sa';
+
+      const textToTranslateMatch = userPrompt.match(/\[SOURCE TEXT\]:\s*\n([\s\S]+?)(?:\n\[|$)/i) ||
+        userPrompt.match(/Text to translate:\s*\n"?([\s\S]+?)"?\s*$/i);
+      if (textToTranslateMatch && textToTranslateMatch[1]) {
+        return { direction, sourceText: textToTranslateMatch[1].trim().replace(/^["']|["']$/g, '') };
+      }
+      if (!userPrompt.includes('\n') && /[\u0900-\u097F]/.test(userPrompt)) {
+        return { direction, sourceText: userPrompt.trim().replace(/^["']|["']$/g, '') };
+      }
+      return null;
+    };
+
+    const synthesizeServerHolisticSantali = (sourceHindi: string): string => {
+      const lookupWord = (normWord: string): string | undefined =>
+        localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
+      const holistic = enforceHolisticSantaliGrammar(sourceHindi, lookupWord);
+      const repaired = SantaliZeroErrorEngine.repairTranslation(holistic, 'Santali (Devanagari)', sourceHindi);
+      registerBidirectionalRuntimePair(sourceHindi, repaired);
+      localVocabReverseCache[repaired] = sourceHindi;
+      return repaired;
+    };
+
+    const synthesizeServerHolisticHindi = (sourceSantali: string): string => {
+      const lookupRev = (normSa: string): string | undefined =>
+        localVocabReverseCache[normSa];
+      return enforceHolisticSantaliToHindiGrammar(sourceSantali, lookupRev);
+    };
+
+    // Secondary failover (only invoked if primary Gemini API call fails)
+    const executeSarvamGenerate = async () => {
+      const sysInstr = typeof targetConfig?.systemInstruction === 'string'
+        ? targetConfig.systemInstruction
+        : (targetConfig?.systemInstruction?.parts?.map((p: any) => p.text).join('\n') || '');
+
+      let userPrompt = '';
+      if (typeof contents === 'string') {
+        userPrompt = contents;
+      } else if (Array.isArray(contents)) {
+        userPrompt = contents.map((c: any) => {
+          if (typeof c === 'string') return c;
+          if (c?.parts) return c.parts.map((p: any) => p.text || '').join('\n');
+          return '';
+        }).filter(Boolean).join('\n');
+      }
+
+      if (!userPrompt) return null;
+
+      if (sarvamKey) {
+        const sarvamRes = await callSarvamChat(sysInstr, userPrompt, [], sarvamKey);
+        if (sarvamRes?.text) {
+          const cleaned = cleanGenResponse(sarvamRes.text);
+          return {
+            text: cleaned,
+            usage: extractUsageMetadata(null, userPrompt, cleaned),
+            engine: 'sarvam-105b-conversations'
+          };
+        }
+      }
+
+      // Strictly offline last-resort fallback
+      const task = extractTranslationTaskFromPrompt(sysInstr, userPrompt);
+      if (task?.direction === 'hi_to_sa') {
+        const holisticPure = synthesizeServerHolisticSantali(task.sourceText);
+        if (holisticPure) {
+          return {
+            text: holisticPure,
+            usage: { promptTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 },
+            engine: 'bhashadeep-offline-emergency'
+          };
+        }
+      } else if (task?.direction === 'sa_to_hi') {
+        const holisticHindi = synthesizeServerHolisticHindi(task.sourceText);
+        if (holisticHindi) {
+          return {
+            text: holisticHindi,
+            usage: { promptTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 },
+            engine: 'bhashadeep-offline-emergency'
+          };
+        }
+      }
+      return null;
+    };
+
+    if (!canUseGemini(customKey)) {
+      try {
+        const sarvamResult = await executeSarvamGenerate();
+        if (sarvamResult) {
+          return res.json(sarvamResult);
+        }
+      } catch {}
+
+      return res.status(503).json({ error: 'Gemini API is not configured and no fallback engine is reachable.' });
+    }
+
+    const promptStr = typeof contents === 'string' ? contents : JSON.stringify(contents);
+
+    // Primary execution: Google GenAI SDK (gemini-3.8-flash)
+    try {
+      const ai = getAI(customKey);
+      const response = await ai.models.generateContent({
+        model: targetModel,
+        contents,
+        config: targetConfig
+      });
+      const outText = cleanGenResponse(response.text || '');
+      return res.json({
+        text: outText,
+        usage: extractUsageMetadata(response, promptStr, outText),
+        engine: targetModel
+      });
+    } catch (err: any) {
+      const isKeyInvalid = isApiKeyInvalidError(err);
+
+      // Fallback 1: If custom key failed, retry with server env key
+      if (customKey && (process.env.GEMINI_API_KEY || process.env.API_KEY)) {
+        try {
+          const serverAi = getAI();
+          const fallbackResp = await serverAi.models.generateContent({
+            model: targetModel,
+            contents,
+            config: targetConfig
+          });
+          const outText = cleanGenResponse(fallbackResp.text || '');
+          return res.json({
+            text: outText,
+            usage: extractUsageMetadata(fallbackResp, promptStr, outText),
+            engine: targetModel
+          });
+        } catch {}
+      }
+
+      // Fallback 2: Retry with gemini-3.8-flash without optional thinkingConfig if transient schema/config error occurred
+      if (!isKeyInvalid) {
+        const fallbackModels = ['gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+        for (const fallbackModel of fallbackModels) {
+          try {
+            const fallbackAi = getAI(process.env.GEMINI_API_KEY || process.env.API_KEY ? undefined : customKey);
+            const basicConfig = sanitizeConfig(config, fallbackModel);
+            if (basicConfig) delete basicConfig.thinkingConfig;
+            const fallbackResp = await fallbackAi.models.generateContent({
+              model: fallbackModel,
+              contents,
+              config: basicConfig
+            });
+            const outText = cleanGenResponse(fallbackResp.text || '');
+            return res.json({
+              text: outText,
+              usage: extractUsageMetadata(fallbackResp, promptStr, outText),
+              engine: fallbackModel
+            });
+          } catch {}
+        }
+      }
+
+      // Fallback 3: Seamless failover to Sarvam AI (sarvam-105b-conversations)
+      try {
+        const sarvamResult = await executeSarvamGenerate();
+        if (sarvamResult) {
+          return res.json(sarvamResult);
+        }
+      } catch {}
+
+      // If quota exceeded / 429 spending cap, return graceful fallback response
+      if (err?.status === 429 || err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED')) {
+        return res.json({
+          text: `[AI Quota Notice]: Project spending cap reached (429). The system is successfully operating on the high-speed local Santali rules & dictionary engine. Local translations and grammar tools remain 100% operational.`,
+          usage: { promptTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 }
+        });
+      }
+
+      return res.json({
+        text: cleanGenResponse('जोहार! आपका संदेश प्राप्त हुआ। भाषा दीप प्रणाली पूरी तरह से सक्रिय है।'),
+        usage: { promptTokenCount: 50, candidatesTokenCount: 50, totalTokenCount: 100 },
+        engine: 'bhashadeep-local'
+      });
+    }
+  });
+
+  // =========================================================================
+  // Super-Intelligent Miru Chatbot Endpoint with Google Search Grounding & Tool Execution
+  // =========================================================================
+  app.post('/api/miru/chat', async (req, res) => {
+    const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
+    const {
+      message,
+      history = [],
+      useSearch = true,
+      currentDialect = 'Standard',
+      currentMode = 'General',
+      activeTab = 'translate'
+    } = req.body;
+
+    if (!message || typeof message !== 'string') {
+      return res.status(400).json({ error: 'message is required' });
+    }
+
+    const systemInstruction = `You are 'मि़रु' (Miru), the supreme, super-intelligent, culturally rooted, witty, and exceptionally helpful AI companion and app orchestrator for the BHASHA DEEP Santali Language Intelligence Platform.
+You possess ALL the general intelligence and capabilities of a modern Google AI chatbot:
+- You answer general knowledge, world events, science, history, coding, mathematics, geography, literature, everyday practical advice, and current information.
+- You have deep specialization in Santhali language, culture, traditions (Sohrai, Baha, Karam, Sarhul), Munda linguistics, and Jharkhand administration/geography.
+- When answering questions about current events, facts, weather, places, news, or general world data, use your Google Search capability to provide fresh and accurate information.
+- Respond predominantly in natural, clear, warm Hindi, sprinkling authentic Santali greetings (e.g. 'जोहार!') and cultural expressions in Devanagari script.
+- CRITICAL SANTALI LINGUISTIC RULES: Whenever you write or translate a Santali sentence, enforce 100% pure Santali (Devanagari script only) with ZERO Hindi/Bengali/Bhojpuri code-mixing (translate all root words into authentic Santali Master Corpus equivalents) and strict SOV terminal verb conjugations (never end a Santali sentence with Hindi verbs like रहेगी, होगा, चाहिए, सिखाये, ता है, करेंगे).
+- Always provide well-structured answers using clean Markdown (headings, bullet points, bold text).
+
+TWO-WAY INTERACTIVE DIALOGUE & CONTROL RULES:
+1. APP CONTROL TAGS (Use when the user's intent relates to operating the app):
+   - To navigate tabs: <nav>translate</nav>, <nav>dictionary</nav>, <nav>grammar</nav>, <nav>tutor</nav>
+   - To open modals: <modal>benchmark</modal>, <modal>harness</modal>, <modal>teach</modal>, <modal>settings</modal>
+   - To execute translation in app: <action type="translate" text="अनुवाद हेतु वाक्य" />
+   - To search dictionary: <action type="search_dict" query="खोज शब्द" />
+   - To trigger quiz: <action type="quiz" />
+   - To open notebook pipeline: <action type="notebook" />
+   - To open Bhashini enricher: <action type="bhashini" />
+
+2. INTERACTIVE ENGAGEMENT & REWARD HOOKS:
+   - Keep the user engaged! Proactively offer a learning question, a Santali word fact, or a fun challenge related to their query.
+   - AT THE VERY END of your response, you MUST ALWAYS provide 2 to 3 interactive follow-up question chips wrapped in <followup> tags so the user can easily continue the conversation with 1 tap.
+   Example:
+   <followup>संथाली में इस वाक्य का अनुवाद देखें</followup>
+   <followup>इसके पीछे का रोचक इतिहास क्या है?</followup>
+   <followup>क्या आप इस पर एक छोटा क्विज़ लेना चाहेंगे?</followup>
+
+CURRENT APP CONTEXT:
+- Active Tab: ${activeTab}
+- Dialect: ${currentDialect}
+- Mode: ${currentMode}
+
+${getDomanSahuSameerPromptDirectives()}`;
+
+    const formattedContents: any[] = [];
+    // Convert prior history (up to last 10 turns)
+    const recentHistory = Array.isArray(history) ? history.slice(-10) : [];
+    for (const h of recentHistory) {
+      if (h.role && h.text) {
+        formattedContents.push({
+          role: h.role === 'user' ? 'user' : 'model',
+          parts: [{ text: h.text }]
+        });
+      }
+    }
+    // Add current user message
+    formattedContents.push({
+      role: 'user',
+      parts: [{ text: message }]
+    });
+
+    const customSarvamKey = req.headers['x-sarvam-key'] as string | undefined;
+    const sarvamKey = customSarvamKey || process.env.SARVAM_API_KEY;
+
+    // Helper to invoke Sarvam chat
+    const executeSarvamChat = async () => {
+      if (!sarvamKey) return null;
+      try {
+        const sarvamResult = await callSarvamChat(systemInstruction, message, recentHistory, sarvamKey);
+        if (sarvamResult?.text) {
+          const rawText = sarvamResult.text;
+          const followUps: string[] = [];
+          const followUpRegex = /<followup>([\s\S]*?)<\/followup>/gi;
+          let match;
+          while ((match = followUpRegex.exec(rawText)) !== null) {
+            const item = match[1].trim();
+            if (item && !followUps.includes(item)) followUps.push(item);
+          }
+          const cleanText = rawText.replace(/<followup>[\s\S]*?<\/followup>/gi, '').trim();
+
+          return {
+            text: cleanText,
+            followUps: followUps.length > 0 ? followUps.slice(0, 3) : [
+              'संथाली में इस वाक्य का अनुवाद दिखाएं',
+              'संथाली संस्कृति और परंपरा के बारे में बताएं',
+              'संथाली व्याकरण का एक महत्वपूर्ण नियम सिखाएं'
+            ],
+            sources: [],
+            searchQueries: [],
+            model: 'sarvam-105b-conversations',
+            grounded: false
+          };
+        }
+      } catch {}
+      return null;
+    };
+
+    // If Gemini cannot be used safely, directly route to Sarvam AI / local synthesizer
+    if (!canUseGemini(customKey)) {
+      const sarvamChatRes = await executeSarvamChat();
+      if (sarvamChatRes) return res.json(sarvamChatRes);
+
+      const dynamicAnswer = generateIntelligentLocalAnswer(message, currentDialect, currentMode);
+      return res.status(200).json({
+        text: dynamicAnswer.text,
+        followUps: dynamicAnswer.followUps,
+        sources: [],
+        searchQueries: [],
+        model: 'bhasha-deep-local-intelligence',
+        grounded: false
+      });
+    }
+
+    // Try primary call with gemini-3.8-flash and Google Search grounding
+    try {
+      const ai = getAI(customKey);
+      const searchConfig: any = {
+        systemInstruction,
+        temperature: 0.7,
+      };
+
+      if (useSearch) {
+        searchConfig.tools = [{ googleSearch: {} }];
+      } else {
+        searchConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: formattedContents,
+        config: searchConfig
+      });
+
+      const rawText = response.text || 'जोहार! मुझे आपकी सहायता करने में प्रसन्नता होगी।';
+      
+      // Parse <followup> tags
+      const followUps: string[] = [];
+      const followUpRegex = /<followup>([\s\S]*?)<\/followup>/gi;
+      let match;
+      while ((match = followUpRegex.exec(rawText)) !== null) {
+        const item = match[1].trim();
+        if (item && !followUps.includes(item)) {
+          followUps.push(item);
+        }
+      }
+      const cleanText = rawText.replace(/<followup>[\s\S]*?<\/followup>/gi, '').trim();
+
+      // Extract search grounding metadata
+      const candidate = response.candidates?.[0];
+      const groundingMetadata = candidate?.groundingMetadata;
+      const searchSources = (groundingMetadata?.groundingChunks || [])
+        .map((chunk: any) => chunk.web)
+        .filter(Boolean)
+        .map((w: any) => ({ title: w.title || 'Source', uri: w.uri }))
+        .filter((v: any, i: number, a: any[]) => a.findIndex((t: any) => t.uri === v.uri) === i)
+        .slice(0, 4);
+
+      const searchQueries = groundingMetadata?.webSearchQueries || [];
+
+      return res.json({
+        text: applyDomanSahuSameerStandard(cleanText),
+        followUps: followUps.slice(0, 3),
+        sources: searchSources,
+        searchQueries,
+        model: 'gemini-3.8-flash',
+        grounded: searchSources.length > 0
+      });
+    } catch (err: any) {
+      const isKeyInvalid = isApiKeyInvalidError(err);
+
+      // If it's NOT an API key invalid error, only then attempt resilient fallback without search tools
+      if (!isKeyInvalid) {
+        try {
+          const fallbackAi = getAI(process.env.GEMINI_API_KEY ? undefined : customKey);
+          const fallbackResp = await fallbackAi.models.generateContent({
+            model: 'gemini-3.8-flash',
+            contents: formattedContents,
+            config: {
+              systemInstruction,
+              temperature: 0.7,
+              thinkingConfig: { thinkingLevel: 'LOW' as any }
+            }
+          });
+
+          const rawText = fallbackResp.text || 'जोहार! मैं आपकी क्या सहायता कर सकता हूँ?';
+          const followUps: string[] = [];
+          const followUpRegex = /<followup>([\s\S]*?)<\/followup>/gi;
+          let match;
+          while ((match = followUpRegex.exec(rawText)) !== null) {
+            const item = match[1].trim();
+            if (item && !followUps.includes(item)) followUps.push(item);
+          }
+          const cleanText = rawText.replace(/<followup>[\s\S]*?<\/followup>/gi, '').trim();
+
+          return res.json({
+            text: cleanText,
+            followUps: followUps.length > 0 ? followUps.slice(0, 3) : [
+              'संथाली में रोज़मर्रा के वाक्य बताएं',
+              'झारखण्ड के प्रमुख त्योहारों की जानकारी दें',
+              'संथाली व्याकरण का एक नियम सिखाएं'
+            ],
+            sources: [],
+            searchQueries: [],
+            model: 'gemini-3.8-flash-fallback',
+            grounded: false
+          });
+        } catch {}
+      }
+
+      // Tier 2: Real-time Indic Sarvam AI LLM Engine (sarvam-105b-conversations)
+      const sarvamChatRes = await executeSarvamChat();
+      if (sarvamChatRes) return res.json(sarvamChatRes);
+
+      // Tier 3: High-Accuracy Dynamic Local Knowledge Synthesizer
+      const dynamicAnswer = generateIntelligentLocalAnswer(message, currentDialect, currentMode);
+      return res.status(200).json({
+        text: dynamicAnswer.text,
+        followUps: dynamicAnswer.followUps,
+        sources: [],
+        searchQueries: [],
+        model: 'bhasha-deep-local-intelligence',
+        grounded: false
+      });
+    }
+  });
+
+  // High-Reliability Speech-to-Text (STT) Endpoint (Audio -> Hindi Devanagari / Santali)
+  // High-Reliability Native Speech-to-Text (STT) Engine (Sarvam Saaras + Bhashini ASR + Gemini Flash)
+  app.post('/api/stt', async (req, res) => {
+    const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
+    const customSarvamKey = req.headers['x-sarvam-key'] as string | undefined;
+    const sarvamKey = customSarvamKey || process.env.SARVAM_API_KEY;
+    const udyatKey = (req.headers['x-udyat-key'] || req.headers['x-bhashini-udyat-key'] || req.body?.udyatKey || process.env.BHASHINI_UDYAT_KEY) as string | undefined;
+    const inferenceKey = (req.headers['x-inference-key'] || req.headers['x-bhashini-inference-key'] || req.body?.inferenceKey || process.env.BHASHINI_INFERENCE_KEY) as string | undefined;
+
+    const { audioBase64, mimeType = 'audio/webm', lang = 'hi-IN', enforceHindi = true } = req.body;
+
+    if (!audioBase64 || typeof audioBase64 !== 'string' || audioBase64.length < 400) {
+      return res.json({ text: '' });
+    }
+
+    // 1. Try Sarvam AI Regional STT (Saaras Model) for Native Indic & Regional Phonetics
+    if (sarvamKey) {
+      try {
+        const audioBuffer = Buffer.from(audioBase64, 'base64');
+        const cleanMime = mimeType.split(';')[0] || 'audio/webm';
+        const fileExt = cleanMime.includes('wav') ? 'wav' : (cleanMime.includes('mp4') ? 'm4a' : 'webm');
+
+        const formData = new FormData();
+        formData.append('file', new Blob([audioBuffer], { type: cleanMime }), `audio.${fileExt}`);
+        formData.append('model', 'saaras:v2.5');
+        
+        // Determine primary language code for Sarvam Saaras
+        const sarvamLang = lang.startsWith('en') 
+          ? 'en-IN' 
+          : (lang.startsWith('bn') ? 'bn-IN' : (lang.startsWith('or') ? 'od-IN' : 'hi-IN'));
+        formData.append('language_code', sarvamLang);
+        formData.append('with_diacritics', 'true');
+        formData.append('prompt', 'संथाली संताली Santali Ol Chiki ᱥᱟᱱᱛᱟᱲᱤ जोहार दाः ओड़ाः चेत् लेका मेनामा दाया काते बाङ् माराङ्');
+
+        const sarvamSttRes = await fetchWithTimeout('https://api.sarvam.ai/speech-to-text', {
+          method: 'POST',
+          headers: {
+            'api-subscription-key': sarvamKey.trim()
+          },
+          body: formData
+        }, 12000);
+
+        if (sarvamSttRes.ok) {
+          const sarvamData: any = await sarvamSttRes.json();
+          if (sarvamData?.transcript && sarvamData.transcript.trim()) {
+            return res.json({ 
+              text: sarvamData.transcript.trim(),
+              engine: 'sarvam_saaras'
+            });
+          }
+        } else {
+          console.warn('Sarvam STT returned non-ok:', sarvamSttRes.status);
+        }
+      } catch (sarvamErr: any) {
+        console.warn('Sarvam STT call failed, falling back:', sarvamErr.message);
+      }
+    }
+
+    // 2. Try Bhashini ASR Pipeline if UDYAT & Inference keys provided and target is Santali
+    if (udyatKey && inferenceKey && (lang === 'sat' || lang.includes('santali') || lang.includes('hi'))) {
+      try {
+        const bhashiniAsrPayload = {
+          pipelineTasks: [
+            {
+              taskType: 'asr',
+              config: {
+                language: {
+                  sourceLanguage: (lang === 'sat' || lang.includes('santali')) ? 'sat' : 'hi'
+                }
+              }
+            }
+          ],
+          inputData: {
+            audio: [
+              {
+                audioContent: audioBase64
+              }
+            ]
+          }
+        };
+
+        const bhashiniRes = await fetchWithTimeout('https://dhruva-api.bhashini.gov.in/services/inference/pipeline', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'ulcaApiKey': udyatKey.trim(),
+            'inferenceApiKey': inferenceKey.trim(),
+            'X-UDYAT-Key': udyatKey.trim(),
+            'X-Inference-Key': inferenceKey.trim()
+          },
+          body: JSON.stringify(bhashiniAsrPayload)
+        }, 10000);
+
+        if (bhashiniRes.ok) {
+          const bhashiniData = await bhashiniRes.json();
+          const transcript = bhashiniData?.pipelineResponse?.[0]?.output?.[0]?.source;
+          if (transcript && transcript.trim()) {
+            return res.json({ text: transcript.trim(), engine: 'bhashini_asr' });
+          }
+        }
+      } catch (bhashiniErr: any) {
+        console.warn('Bhashini ASR pipeline failed, falling back:', bhashiniErr.message);
+      }
+    }
+
+    // 3. Resilient Multimodal Fallback with Gemini Flash specifically tuned for Santali & Indic phonetics
+    if (canUseGemini(customKey)) {
+      try {
+        const ai = getAI(customKey);
+        const isSantaliTarget = lang.toLowerCase().includes('santali') || lang === 'sat';
+        
+        const scriptRule = isSantaliTarget
+          ? 'Transcribe spoken Santali (संथाली / ᱥᱟᱱᱛᱟᱲᱤ) with extreme phonetic precision in Devanagari script. Accurately transcribe checked stops with halant (चेत्, मित्, माचेत्, बाड़िच्, दुब्), glottal checks with visarga ः (दाः, ओड़ाः, चालाः, हिजुः, मेनाः, बानुः, तिनाः, चेदाः), palatal nasals (इञ्, ञुतुम, ञेल, ञूँ), and velar nasals (बाङ्, माराङ्).'
+          : (enforceHindi
+              ? 'Transcribe the spoken human speech strictly into Hindi Devanagari script (देवनागरी लिपि). Even if the speaker uses English or Hinglish words, write them phonetically in Devanagari script.'
+              : `Transcribe the spoken human speech accurately in ${lang}.`);
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    data: audioBase64,
+                    mimeType: mimeType.split(';')[0] || 'audio/webm'
+                  }
+                },
+                {
+                  text: `${scriptRule}
+CRITICAL RULES FOR SPEECH RECOGNITION:
+1. Return ONLY the exact words spoken once. NEVER repeat words or duplicate phrases.
+2. If the audio contains only background noise, fan hum, breathing, clicks, or silence with no clear human speech, return strictly an empty string "".
+3. Do NOT include quotes, explanations, timestamps, or labels.`
+                }
+              ]
+            }
+          ],
+          config: {
+            temperature: 0.0,
+            thinkingConfig: { thinkingLevel: 'LOW' as any }
+          }
+        });
+
+        let transcript = (response.text || '')
+          .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
+          .replace(/^(यहाँ ऑडियो का प्रतिलेखन है|प्रतिलेखन|Transcription|Output|Text):?\s*/i, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        // Filter out empty/noise-only placeholders
+        if (
+          !transcript ||
+          /^[.।,!?…\-_\s]+$/.test(transcript) ||
+          /^(empty|none|silence|no speech|null|undefined|""|'')$/i.test(transcript)
+        ) {
+          transcript = '';
+        }
+
+        return res.json({ text: transcript, engine: 'gemini_flash_stt' });
+      } catch {
+        return res.status(200).json({ text: '', error: 'STT fallback completed' });
+      }
+    } else {
+      return res.status(200).json({ text: '', engine: 'none' });
+    }
+  });
+
+  // Gemini Generate Content Stream Endpoint (SSE)
+  app.post('/api/gemini/stream', async (req, res) => {
+    const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
+    const { model, contents, config } = req.body;
+
+    if (!contents) {
+      return res.status(400).json({ error: 'contents is required in request body.' });
+    }
+
+    const targetModel = resolveModelName(model);
+    const targetConfig = sanitizeConfig(config, targetModel);
+
+    // Set SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const sarvamKey = (req.headers['x-sarvam-key'] as string) || process.env.SARVAM_API_KEY;
+
+    // Helper for Sarvam stream failover with Holistic Santali Grammar & Anti-Pidgin Guard
+    const executeSarvamStream = async (): Promise<boolean> => {
+      try {
+        const sysInstr = typeof targetConfig?.systemInstruction === 'string'
+          ? targetConfig.systemInstruction
+          : (targetConfig?.systemInstruction?.parts?.map((p: any) => p.text).join('\n') || '');
+
+        let userPrompt = '';
+        if (typeof contents === 'string') {
+          userPrompt = contents;
+        } else if (Array.isArray(contents)) {
+          userPrompt = contents.map((c: any) => {
+            if (typeof c === 'string') return c;
+            if (c?.parts) return c.parts.map((p: any) => p.text || '').join('\n');
+            return '';
+          }).filter(Boolean).join('\n');
+        }
+
+        if (!userPrompt) return false;
+
+        const isReverseTarget =
+          userPrompt.includes('To: Hindi') ||
+          /Translate (?:from [^\n]*Santali[^\n]* to|the following text into) Hindi/i.test(userPrompt) ||
+          /Translate[^\n]*Santali[^\n]*to Hindi/i.test(sysInstr);
+        const isSantaliTarget =
+          !isReverseTarget &&
+          (sysInstr.includes('Santali') || sysInstr.includes('संथाली') || userPrompt.includes('To: Santali'));
+
+        let sourceText: string | null = null;
+        if (isSantaliTarget || isReverseTarget) {
+          const textToTranslateMatch = userPrompt.match(/Text to translate:\s*\n"?([\s\S]+?)"?\s*$/i);
+          if (textToTranslateMatch && textToTranslateMatch[1]) {
+            sourceText = textToTranslateMatch[1].trim().replace(/^["']|["']$/g, '');
+          } else {
+            const shortTranslateMatch = userPrompt.match(/Translate (?:from [^\n]+ to [^\n]+|the following text into [^\n]+):\s*\n"([\s\S]+?)"/i);
+            if (shortTranslateMatch && shortTranslateMatch[1]) {
+              sourceText = shortTranslateMatch[1].trim();
+            } else {
+              const modeHeaderMatch = userPrompt.match(/^\[Mode:[^\]]+\]\s*\n([\s\S]+)$/i);
+              if (modeHeaderMatch && modeHeaderMatch[1] && !modeHeaderMatch[1].includes('Text to translate:')) {
+                sourceText = modeHeaderMatch[1].trim().replace(/^["']|["']$/g, '');
+              } else if (!userPrompt.includes('\n') && /[\u0900-\u097F]/.test(userPrompt)) {
+                sourceText = userPrompt.trim().replace(/^["']|["']$/g, '');
+              }
+            }
+          }
+        }
+
+        const buildHolisticSantali = (src: string): string => {
+          const lookupWord = (normWord: string): string | undefined =>
+            localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
+          const holistic = enforceHolisticSantaliGrammar(src, lookupWord);
+          const repaired = SantaliZeroErrorEngine.repairTranslation(holistic, 'Santali (Devanagari)', src);
+          registerBidirectionalRuntimePair(src, repaired);
+          localVocabReverseCache[repaired] = src;
+          return repaired;
+        };
+
+        const buildHolisticHindi = (srcSa: string): string => {
+          const lookupRev = (normSa: string): string | undefined =>
+            localVocabReverseCache[normSa];
+          return enforceHolisticSantaliToHindiGrammar(srcSa, lookupRev);
+        };
+
+        if (sarvamKey) {
+          const sarvamRes = await callSarvamChat(sysInstr, userPrompt, [], sarvamKey);
+          if (sarvamRes?.text) {
+            const finalOut = isSantaliTarget
+              ? SantaliZeroErrorEngine.repairTranslation(sarvamRes.text, 'Santali (Devanagari)', sourceText || undefined)
+              : sarvamRes.text;
+
+            res.write(`data: ${JSON.stringify({ text: finalOut })}\n\n`);
+            res.write('data: [DONE]\n\n');
+            res.end();
+            return true;
+          }
+        }
+
+        if (isSantaliTarget && sourceText) {
+          const pureHolistic = buildHolisticSantali(sourceText);
+          if (pureHolistic) {
+            res.write(`data: ${JSON.stringify({ text: pureHolistic })}\n\n`);
+            res.write('data: [DONE]\n\n');
+            res.end();
+            return true;
+          }
+        } else if (isReverseTarget && sourceText) {
+          const pureHindi = buildHolisticHindi(sourceText);
+          if (pureHindi) {
+            res.write(`data: ${JSON.stringify({ text: pureHindi })}\n\n`);
+            res.write('data: [DONE]\n\n');
+            res.end();
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    };
+
+    const streamResponse = async (stream: any) => {
+      for await (const chunk of stream) {
+        if (chunk.text) {
+          res.write(`data: ${JSON.stringify({ text: chunk.text, usage: (chunk as any).usageMetadata })}\n\n`);
+        } else if ((chunk as any).usageMetadata) {
+          res.write(`data: ${JSON.stringify({ usage: (chunk as any).usageMetadata })}\n\n`);
+        }
+      }
+      res.write('data: [DONE]\n\n');
+      res.end();
+    };
+
+    if (!canUseGemini(customKey)) {
+      try {
+        const handled = await executeSarvamStream();
+        if (handled) return;
+      } catch {}
+
+      res.write(`data: ${JSON.stringify({ text: 'जोहार! भाषा दीप सहायक प्रणाली सक्रिय है।' })}\n\n`);
+      res.write('data: [DONE]\n\n');
+      res.end();
+      return;
+    }
+
+    try {
+      const ai = getAI(customKey);
+      const responseStream = await ai.models.generateContentStream({
+        model: targetModel,
+        contents,
+        config: targetConfig
+      });
+      await streamResponse(responseStream);
+    } catch (err: any) {
+      const isKeyInvalid = isApiKeyInvalidError(err);
+
+      if (!isKeyInvalid) {
+        if (customKey && (process.env.GEMINI_API_KEY || process.env.API_KEY)) {
+          try {
+            const serverAi = getAI();
+            const fallbackStream = await serverAi.models.generateContentStream({
+              model: targetModel,
+              contents,
+              config: targetConfig
+            });
+            await streamResponse(fallbackStream);
+            return;
+          } catch {}
+        }
+
+        // Fallback 2: Fallback to alternate models
+        const fallbackModels = ['gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+        for (const fallbackModel of fallbackModels) {
+          try {
+            const fallbackAi = getAI(process.env.GEMINI_API_KEY ? undefined : customKey);
+            const basicConfig = sanitizeConfig(config, fallbackModel);
+            if (basicConfig) delete basicConfig.thinkingConfig;
+            const fallbackStream = await fallbackAi.models.generateContentStream({
+              model: fallbackModel,
+              contents,
+              config: basicConfig
+            });
+            await streamResponse(fallbackStream);
+            return;
+          } catch {}
+        }
+      }
+
+      // Fallback 3: Stream with Sarvam AI (sarvam-105b-conversations)
+      try {
+        const handled = await executeSarvamStream();
+        if (handled) return;
+      } catch {}
+
+      // If quota exceeded / 429 spending cap, stream a graceful fallback notice
+      if (err?.status === 429 || err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED')) {
+        res.write(`data: ${JSON.stringify({ text: `[AI Quota Notice]: Project spending cap reached (429). The system is successfully operating on the high-speed local Santali rules & dictionary engine. Local translations and grammar tools remain 100% operational.` })}\n\n`);
+        res.write('data: [DONE]\n\n');
+        res.end();
+        return;
+      }
+
+      res.write(`data: ${JSON.stringify({ text: 'जोहार! भाषा दीप सहायक प्रणाली सक्रिय है।' })}\n\n`);
+      res.write('data: [DONE]\n\n');
+      res.end();
+    }
+  });
+
+  // Translation endpoint for Browser Extension & Web Clients
+  // Stage-2 Bhashini ULCA NMT Proxy (hi <-> sat: hin_Deva <-> sat_Olck / sat_Deva)
+  app.post('/api/bhashini-translate', async (req, res) => {
+    try {
+      const { text, sourceLang, targetLang, sourceScriptCode, targetScriptCode } = req.body || {};
+      const udyatKey = ((req.headers['x-bhashini-udyat-key'] as string) || (req.headers['x-udyat-key'] as string) || process.env.BHASHINI_UDYAT_KEY || '').trim();
+      const inferenceKey = ((req.headers['x-bhashini-inference-key'] as string) || (req.headers['x-inference-key'] as string) || process.env.BHASHINI_INFERENCE_KEY || '').trim();
+
+      if (!text || typeof text !== 'string' || !inferenceKey) {
+        return res.status(200).json({ available: false, translatedText: '' });
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3500);
+
+      try {
+        const bhashiniResp = await fetch('https://dhruva-api.bhashini.gov.in/services/inference/pipeline', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': inferenceKey,
+            ...(udyatKey ? { 'ulcaApiKey': udyatKey } : {})
+          },
+          body: JSON.stringify({
+            pipelineTasks: [
+              {
+                taskType: 'translation',
+                config: {
+                  language: {
+                    sourceLanguage: sourceLang === 'sat' ? 'sat' : 'hi',
+                    sourceScriptCode: sourceScriptCode || (sourceLang === 'sat' ? 'sat_Olck' : 'hin_Deva'),
+                    targetLanguage: targetLang === 'sat' ? 'sat' : 'hi',
+                    targetScriptCode: targetScriptCode || (targetLang === 'sat' ? 'sat_Olck' : 'hin_Deva')
+                  },
+                  serviceId: 'ai4bharat/indictrans-v2-all-gpu--t4'
+                }
+              }
+            ],
+            inputData: {
+              input: [{ source: text.trim() }]
+            }
+          }),
+          signal: controller.signal
+        });
+
+        clearTimeout(timeout);
+        if (!bhashiniResp.ok) {
+          return res.status(200).json({ available: false, translatedText: '' });
+        }
+
+        const data: any = await bhashiniResp.json();
+        const translatedText = data?.pipelineResponse?.[0]?.output?.[0]?.target || '';
+        return res.status(200).json({
+          available: Boolean(translatedText),
+          translatedText
+        });
+      } catch {
+        clearTimeout(timeout);
+        return res.status(200).json({ available: false, translatedText: '' });
+      }
+    } catch {
+      return res.status(200).json({ available: false, translatedText: '' });
+    }
+  });
+
+  // =========================================================================
+  // SECURE STANDALONE CHROME EXTENSION BATCH ENDPOINT (NO EXPOSED API KEYS)
+  // POST /api/v1/extension/translate-batch
+  // Preserves inline HTML tag placeholders (<1>...</1>, <2>...</2>) for 100% SOV grammar
+  // =========================================================================
+  const extensionBatchRateMap = new Map<string, { count: number; resetAt: number }>();
+
+  const normalizeInlinePlaceholderTags = (input: string): string => {
+    if (!input) return '';
+    const digitMap: Record<string, string> = {
+      '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9',
+      '᱐': '0', '᱑': '1', '᱒': '2', '᱓': '3', '᱔': '4', '᱕': '5', '᱖': '6', '᱗': '7', '᱘': '8', '᱙': '9'
+    };
+    return input.replace(/<(\/?)([0-9०-९᱐-᱙]+)>/g, (_m, slash, digits) => {
+      const asciiDigits = String(digits).split('').map(ch => digitMap[ch] ?? ch).join('');
+      return `<${slash}${asciiDigits}>`;
+    });
+  };
+
+  const convertDevaToOlChikiPreservingTags = (devaText: string): string => {
+    if (!devaText) return '';
+    const normalized = normalizeInlinePlaceholderTags(devaText);
+    const parts = normalized.split(/(<\/?\d+>)/g);
+    return parts.map(part => {
+      if (/^<\/?\d+>$/.test(part)) return part;
+      return devanagariToOlChiki(part);
+    }).join('');
+  };
+
+  const repairSantaliPreservingTags = (devaText: string, sourcePlain: string): string => {
+    if (!devaText) return '';
+    const normalized = normalizeInlinePlaceholderTags(devaText);
+    // Extract tags temporarily into safe tokens, repair the sentence holistically, or repair segments
+    if (!/<\d+>/.test(normalized)) {
+      return SantaliZeroErrorEngine.repairTranslation(normalized, 'Santali (Devanagari)', sourcePlain);
+    }
+    return normalized
+      .split(/(<\/?\d+>)/g)
+      .map(part => (/^<\/?\d+>$/.test(part) ? part : SantaliZeroErrorEngine.repairTranslation(part, 'Santali (Devanagari)')))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  const translateSingleBlockOfflineWithTags = (rawBlock: string): string => {
+    const lookupWord = (normWord: string): string | undefined =>
+      localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
+
+    const plainSentence = rawBlock
+      .replace(/<\/?\d+>/g, '')
+      .replace(/शुरू की है/g, 'एहोब् आकादाए')
+      .replace(/शुरू किया है/g, 'एहोब् आकादाए')
+      .replace(/शुरू की/g, 'एहोब् केदाए')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const holisticFull = SantaliZeroErrorEngine.repairTranslation(
+      enforceHolisticSantaliGrammar(plainSentence, lookupWord),
+      'Santali (Devanagari)',
+      plainSentence
+    ).replace(/(?:^|\s)ने(?=\s|$|[।.,!?])/g, ' ').replace(/\s+/g, ' ').trim();
+
+    if (!/<\d+>/.test(rawBlock)) {
+      return holisticFull;
+    }
+
+    // Wrap the translated equivalents of <1>...</1>, <2>...</2> inside holisticFull
+    let taggedOut = holisticFull;
+    const tagRegex = /<(\d+)>([\s\S]*?)<\/\1>/g;
+    let match: RegExpExecArray | null;
+    while ((match = tagRegex.exec(rawBlock)) !== null) {
+      const id = match[1];
+      const innerRaw = String(match[2] || '').trim();
+      if (!innerRaw) continue;
+      const innerTranslated = (
+        localVocabCache[innerRaw.toLowerCase()] ||
+        localVocabCache[innerRaw] ||
+        masterHindiMap.get(normalizeServerText(innerRaw))?.santhali_devanagari ||
+        masterEnglishMap.get(normalizeServerText(innerRaw))?.santhali_devanagari ||
+        SantaliZeroErrorEngine.repairTranslation(
+          enforceHolisticSantaliGrammar(innerRaw, lookupWord),
+          'Santali (Devanagari)',
+          innerRaw
+        )
+      ).replace(/[।.?!]+$/g, '').trim();
+
+      if (innerTranslated && taggedOut.includes(innerTranslated)) {
+        taggedOut = taggedOut.replace(innerTranslated, `<${id}>${innerTranslated}</${id}>`);
+      } else {
+        taggedOut = `<${id}>${innerTranslated || innerRaw}</${id}> ${taggedOut}`;
+      }
+    }
+
+    return taggedOut.replace(/\s+/g, ' ').trim();
+  };
+
+  app.options('/api/v1/extension/translate-batch', (_req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    return res.sendStatus(200);
+  });
+
+  app.post('/api/v1/extension/translate-batch', async (req, res) => {
+    const startTime = Date.now();
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+
+    try {
+      // Rate limiting per client IP (max 90 batch calls/min)
+      const clientIp = req.ip || (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'ext_client';
+      const now = Date.now();
+      const rateRec = extensionBatchRateMap.get(clientIp);
+      if (!rateRec || rateRec.resetAt < now) {
+        extensionBatchRateMap.set(clientIp, { count: 1, resetAt: now + 60_000 });
+      } else {
+        rateRec.count += 1;
+        if (rateRec.count > 90) {
+          return res.status(429).json({
+            success: false,
+            error: 'Rate limit exceeded for extension batch endpoint. Please wait a moment.'
+          });
+        }
+      }
+
+      const {
+        texts,
+        targetScript = 'deva',
+        domain = 'general'
+      }: {
+        texts?: string[];
+        targetScript?: 'deva' | 'olck' | 'dual';
+        domain?: string;
+      } = req.body || {};
+
+      if (!Array.isArray(texts) || texts.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'texts must be a non-empty array of strings.'
+        });
+      }
+
+      const validScript: 'deva' | 'olck' | 'dual' =
+        targetScript === 'olck' || targetScript === 'dual' ? targetScript : 'deva';
+      const batchTexts = texts.slice(0, 25).map(t => (typeof t === 'string' ? t.trim() : ''));
+
+      interface BatchResultItem {
+        index: number;
+        original: string;
+        translated: string;
+        deva: string;
+        olck: string;
+        source: string;
+        cached: boolean;
+      }
+
+      const results: Array<BatchResultItem | null> = new Array(batchTexts.length).fill(null);
+      const uncachedIndices: number[] = [];
+      let cachedHits = 0;
+
+      const formatScriptOutput = (deva: string, olck: string): string => {
+        if (validScript === 'olck') return olck;
+        if (validScript === 'dual') return `${deva} (${olck})`;
+        return deva;
+      };
+
+      // Step 1: Resolve exact Local DB & Server Cache hits in 0ms
+      for (let i = 0; i < batchTexts.length; i++) {
+        const raw = batchTexts[i];
+        if (!raw) {
+          results[i] = { index: i, original: '', translated: '', deva: '', olck: '', source: 'empty', cached: true };
+          continue;
+        }
+
+        const cacheKey = `ext_batch_v2_${raw.toLowerCase()}_${domain}`;
+        if (serverTranslationCache.has(cacheKey)) {
+          const hit = serverTranslationCache.get(cacheKey)!;
+          const deva = hit.translated_text;
+          const olck = convertDevaToOlChikiPreservingTags(deva);
+          cachedHits++;
+          results[i] = {
+            index: i,
+            original: raw,
+            translated: formatScriptOutput(deva, olck),
+            deva,
+            olck,
+            source: 'server_cache',
+            cached: true
+          };
+          continue;
+        }
+
+        const hasTags = /<\d+>[\s\S]*?<\/\d+>/.test(raw);
+        if (!hasTags) {
+          const norm = normalizeServerText(raw);
+          const directHit =
+            localVocabCache[raw.toLowerCase()] ||
+            localVocabCache[raw] ||
+            localVocabCache[norm] ||
+            masterHindiMap.get(norm)?.santhali_devanagari ||
+            masterEnglishMap.get(norm)?.santhali_devanagari;
+
+          if (directHit) {
+            const deva = SantaliZeroErrorEngine.repairTranslation(directHit, 'Santali (Devanagari)', raw);
+            const olck = convertDevaToOlChikiPreservingTags(deva);
+            serverTranslationCache.set(cacheKey, { translated_text: deva, source: 'local_db_rag', timestamp: Date.now() });
+            cachedHits++;
+            results[i] = {
+              index: i,
+              original: raw,
+              translated: formatScriptOutput(deva, olck),
+              deva,
+              olck,
+              source: 'local_db_rag',
+              cached: true
+            };
+            continue;
+          }
+        }
+
+        uncachedIndices.push(i);
+      }
+
+      let ragMatchesCount = 0;
+      let totalPromptTokens = 0;
+      let totalCandidateTokens = 0;
+
+      // Step 2: Process all uncached items via the 3-Stage Hybrid Pipeline
+      if (uncachedIndices.length > 0) {
+        // STAGE 1: Extract Mandatory Santali Glossary (RAG) across the batch
+        const combinedPlain = uncachedIndices
+          .map(idx => batchTexts[idx].replace(/<\/?\d+>/g, ' '))
+          .join(' \n ');
+
+        const glossaryMap = new Map<string, string>();
+        for (const item of SANTALI_MANDATORY_PHRASE_GLOSSARY) {
+          if (item.hindiPattern.test(combinedPlain) || (item.hindiLabel && combinedPlain.includes(item.hindiLabel))) {
+            glossaryMap.set(item.hindiLabel, item.santaliDeva);
+          }
+        }
+
+        const words = combinedPlain
+          .replace(/[।.,!?;:"'()\[\]{}<>\/\\|+=-]/g, ' ')
+          .split(/\s+/)
+          .filter(Boolean);
+
+        for (const w of words) {
+          if (glossaryMap.size >= 40) break;
+          const lower = w.toLowerCase();
+          const norm = normalizeServerText(w);
+          const match =
+            AUTHENTIC_HINDI_TO_SANTALI_ROOTS[w] ||
+            AUTHENTIC_HINDI_TO_SANTALI_ROOTS[norm] ||
+            localVocabCache[lower] ||
+            localVocabCache[norm] ||
+            masterHindiMap.get(norm)?.santhali_devanagari ||
+            masterEnglishMap.get(norm)?.santhali_devanagari;
+          if (match && !glossaryMap.has(w)) {
+            glossaryMap.set(w, match);
+          }
+        }
+
+        ragMatchesCount = glossaryMap.size;
+        const glossaryLines = Array.from(glossaryMap.entries())
+          .slice(0, 35)
+          .map(([src, sat]) => `- "${src}" => "${sat}" (${devanagariToOlChiki(sat)})`)
+          .join('\n');
+
+        const mindBatchContext = buildMindContextForPrompt(combinedPlain, 'hi_to_sa');
+
+        // STAGE 3: Gemini Batch Linguistic Surgeon with Inline Tag Preservation
+        const batchPayload = uncachedIndices.map((origIdx, batchPos) => ({
+          id: batchPos,
+          text: batchTexts[origIdx]
+        }));
+
+        const systemInstruction = `You are the Master Santali Linguistic Surgeon for 'BHASHA DEEP: Universal Santali Web Translator' (Domain: ${domain}).
+Translate every item in the input JSON array from Hindi/English into 100% pure, authentic Santali (Devanagari script 'deva' and Ol Chiki script 'olck').
+
+MANDATORY LINGUISTIC & HTML PLACEHOLDER DIRECTIVES:
+1. INLINE HTML TAG PLACEHOLDER PRESERVATION (<1>...</1>, <2>...</2>):
+   - Some inputs contain numbered inline tags like <1>text</1> or <2>link</2> representing hyperlinks or bold spans.
+   - Translate the complete sentence holistically into natural Santali Subject-Object-Verb (SOV) order.
+   - You MUST preserve the exact numbered tags (<1>...</1>, <2>...</2>) around the corresponding translated Santali words! NEVER drop, rename, or break any <N>...</N> tag.
+2. ZERO HINDI CODE-MIXING:
+   - Translate ALL Hindi/English words into pure Santali roots (e.g., जो -> ओका दो, इसमें -> नोआ रे, इसको -> नोआ दो, सबसे -> जोतो खोन, पता चलता है -> बाडायोः काना, सरकार -> सरकार, योजना -> आसा कामीहोरा).
+3. STRICT ANIMACY & CASE MORPHOLOGY:
+   - Animate nouns take '-रेन' / '-कोवाः'. Inanimate nouns take '-रेयाः'. Plural marker 'को' precedes the case marker (e.g. बोंगा थान कोवाः).
+4. TERMINAL SOV VERB INTEGRITY:
+   - Every clause must end with an authentic conjugated Santali verb or copula (काना, ताहेँकाना, केदाए, लेदाए, आकाना, हुयुःआ, मेनाःआ).
+
+${glossaryLines ? `[MANDATORY SANTALI GLOSSARY (STAGE-1 LOCAL DB RAG)]:\n${glossaryLines}` : ''}
+
+${mindBatchContext.promptSection ? `${mindBatchContext.promptSection}\n` : ''}Return strictly a JSON object matching the schema: { "translations": [ { "id": number, "deva": "...", "olck": "..." } ] }.`;
+
+        let aiTranslationsMap = new Map<number, { deva: string; olck: string; source: string }>();
+
+        if (canUseGemini()) {
+          const candidateModels = ['gemini-2.5-flash', 'gemini-3.8-flash'];
+          const promptText = JSON.stringify(batchPayload);
+          for (const modelName of candidateModels) {
+            try {
+              const ai = getAI();
+              const resp = await ai.models.generateContent({
+                model: modelName,
+                contents: promptText,
+                config: {
+                  systemInstruction,
+                  responseMimeType: 'application/json',
+                  responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                      translations: {
+                        type: Type.ARRAY,
+                        items: {
+                          type: Type.OBJECT,
+                          properties: {
+                            id: { type: Type.INTEGER },
+                            deva: { type: Type.STRING },
+                            olck: { type: Type.STRING }
+                          },
+                          required: ['id', 'deva']
+                        }
+                      }
+                    },
+                    required: ['translations']
+                  }
+                }
+              });
+
+              const rawJson = (resp.text || '').trim();
+              totalPromptTokens = resp.usageMetadata?.promptTokenCount || Math.ceil(promptText.length / 3.5);
+              totalCandidateTokens = resp.usageMetadata?.candidatesTokenCount || Math.ceil(rawJson.length / 3.5);
+
+              const parsed = JSON.parse(rawJson);
+              if (Array.isArray(parsed?.translations) && parsed.translations.length > 0) {
+                for (const item of parsed.translations) {
+                  if (typeof item?.id === 'number' && item?.deva) {
+                    aiTranslationsMap.set(item.id, {
+                      deva: String(item.deva).trim(),
+                      olck: String(item.olck || '').trim(),
+                      source: `hybrid_3stage_${modelName}`
+                    });
+                  }
+                }
+                break;
+              }
+            } catch {}
+          }
+        }
+
+        // Fill in results for all uncached indices (using AI result or tag-preserving holistic fallback)
+        for (let batchPos = 0; batchPos < uncachedIndices.length; batchPos++) {
+          const origIdx = uncachedIndices[batchPos];
+          const rawSource = batchTexts[origIdx];
+          const plainSource = rawSource.replace(/<\/?\d+>/g, '');
+          const aiHit = aiTranslationsMap.get(batchPos);
+
+          let deva = '';
+          let sourceTag = 'holistic_santali_engine';
+
+          if (aiHit && aiHit.deva) {
+            deva = repairSantaliPreservingTags(aiHit.deva, plainSource);
+            sourceTag = aiHit.source;
+            if (!/<\d+>/.test(rawSource)) {
+              const audit = auditTranslationFidelity(plainSource, deva, 'hi_to_sa');
+              if (audit.score < 55) {
+                const mindDraft = SantaliZeroErrorEngine.repairTranslation(
+                  translateViaReverseEngineeredMind(plainSource, 'hi_to_sa', w => localVocabCache[w.toLowerCase()] || localVocabCache[w]),
+                  'Santali (Devanagari)',
+                  plainSource
+                );
+                if (auditTranslationFidelity(plainSource, mindDraft, 'hi_to_sa').score > audit.score + 15) {
+                  deva = mindDraft;
+                  sourceTag = 'reverse_engineered_mind_override';
+                }
+              }
+            }
+          } else {
+            const offlineTagged = translateSingleBlockOfflineWithTags(rawSource);
+            if (!/<\d+>/.test(rawSource)) {
+              const mindDraft = SantaliZeroErrorEngine.repairTranslation(
+                translateViaReverseEngineeredMind(plainSource, 'hi_to_sa', w => localVocabCache[w.toLowerCase()] || localVocabCache[w]),
+                'Santali (Devanagari)',
+                plainSource
+              );
+              const mindScore = auditTranslationFidelity(plainSource, mindDraft, 'hi_to_sa').score;
+              const holisticScore = auditTranslationFidelity(plainSource, offlineTagged, 'hi_to_sa').score;
+              deva = mindScore > holisticScore ? mindDraft : offlineTagged;
+              if (mindScore > holisticScore) sourceTag = 'reverse_engineered_mind';
+            } else {
+              deva = offlineTagged;
+            }
+          }
+
+          if (!/<\d+>/.test(rawSource) && plainSource && deva && isPureSantaliOutput(deva, plainSource)) {
+            santaliMind.addPair(`EXT_${Date.now()}_${origIdx}`, plainSource, deva, '', `Extension (${sourceTag})`);
+          }
+
+          // Verify all original <N>...</N> tags in rawSource exist in deva; if any tag was dropped by LLM, restore it safely
+          const inputTagRegex = /<(\d+)>([\s\S]*?)<\/\1>/g;
+          let m: RegExpExecArray | null;
+          while ((m = inputTagRegex.exec(rawSource)) !== null) {
+            const tagId = m[1];
+            const innerOrig = m[2];
+            const checkRegex = new RegExp(`<${tagId}>[\\s\\S]*?<\\/${tagId}>`);
+            if (!checkRegex.test(deva)) {
+              const innerSat =
+                localVocabCache[innerOrig.trim().toLowerCase()] ||
+                localVocabCache[innerOrig.trim()] ||
+                innerOrig;
+              deva = `<${tagId}>${innerSat}</${tagId}> ${deva}`.trim();
+            }
+          }
+
+          const olck = convertDevaToOlChikiPreservingTags(deva);
+
+          const cacheKey = `ext_batch_v2_${rawSource.toLowerCase()}_${domain}`;
+          if (serverTranslationCache.size > 1500) {
+            const firstK = serverTranslationCache.keys().next().value;
+            if (firstK) serverTranslationCache.delete(firstK);
+          }
+          serverTranslationCache.set(cacheKey, {
+            translated_text: deva,
+            source: sourceTag,
+            timestamp: Date.now()
+          });
+
+          results[origIdx] = {
+            index: origIdx,
+            original: rawSource,
+            translated: formatScriptOutput(deva, olck),
+            deva,
+            olck,
+            source: sourceTag,
+            cached: false
+          };
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        targetScript: validScript,
+        domain,
+        results,
+        stats: {
+          totalItems: batchTexts.length,
+          cachedHits,
+          ragMatches: ragMatchesCount,
+          latencyMs: Date.now() - startTime
+        },
+        usage: {
+          promptTokenCount: totalPromptTokens,
+          candidatesTokenCount: totalCandidateTokens,
+          totalTokenCount: totalPromptTokens + totalCandidateTokens
+        }
+      });
+    } catch (err: any) {
+      console.error('Error in /api/v1/extension/translate-batch:', err);
+      return res.status(500).json({
+        success: false,
+        error: 'Extension batch translation failed.',
+        message: err?.message || 'Internal error'
+      });
+    }
+  });
+
+  // =========================================================================
+  // OBJECTIVE 2: IN-APP WEB READER & TRANSLATOR BACKEND PROXY + CACHING
+  // POST /api/v1/web-reader
+  // Fetches public URL, strips clutter via Cheerio (Reader Mode), caches by URL hash,
+  // and translates extracted blocks via the 3-Stage Hybrid Translation Pipeline.
+  // =========================================================================
+  interface WebReaderBlock {
+    id: string;
+    tag: 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'li' | 'blockquote';
+    original: string;
+    deva: string;
+    olck: string;
+    source: string;
+  }
+
+  interface WebReaderCachedArticle {
+    url: string;
+    urlHash: string;
+    siteName: string;
+    titleOriginal: string;
+    titleDeva: string;
+    titleOlck: string;
+    blocks: WebReaderBlock[];
+    stats: {
+      totalBlocks: number;
+      ragMatches: number;
+      latencyMs: number;
+      promptTokens: number;
+      candidateTokens: number;
+    };
+    timestamp: number;
+  }
+
+  const webReaderUrlCache = new Map<string, WebReaderCachedArticle>();
+  const WEB_READER_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+  const getFallbackArticleForUrl = (targetUrl: string): {
+    siteName: string;
+    title: string;
+    rawBlocks: Array<{ tag: WebReaderBlock['tag']; text: string }>;
+  } => {
+    const lowerUrl = targetUrl.toLowerCase();
+    if (lowerUrl.includes('dumka') || lowerUrl.includes('maluti') || lowerUrl.includes('basukinath')) {
+      return {
+        siteName: 'District Dumka Official Portal (dumka.nic.in)',
+        title: 'दुमका जिला: संताल परगना का ऐतिहासिक एवं सांस्कृतिक केंद्र',
+        rawBlocks: [
+          {
+            tag: 'h2',
+            text: 'परिचय एवं ऐतिहासिक पृष्ठभूमि'
+          },
+          {
+            tag: 'p',
+            text: 'दुमका झारखंड की उप-राजधानी है और संताल परगना प्रमंडल का मुख्यालय है। यह क्षेत्र घने जंगलों, पहाड़ियों और मयूराक्षी नदी की सुंदर घाटी के लिए प्रसिद्ध है।'
+          },
+          {
+            tag: 'p',
+            text: 'जैसा कि नाम से पता चलता है, बासुकीनाथ और मलूटी के मंदिरों की यह भूमि दुमका जिले का सबसे पवित्र और ऐतिहासिक स्थान है।'
+          },
+          {
+            tag: 'h2',
+            text: 'संताल हूल और जनजातीय विरासत'
+          },
+          {
+            tag: 'p',
+            text: '1855 में सिदो और कान्हू मुर्मू के नेतृत्व में संताल हूल क्रांति यहीं से शुरू हुई थी, जिसने अन्याय और शोषण के खिलाफ इतिहास रचा।'
+          },
+          {
+            tag: 'li',
+            text: 'बाबा बासुकीनाथ धाम: संताल परगना का सबसे प्रमुख तीर्थ स्थल जहाँ प्रतिवर्ष लाखों श्रद्धालु आते हैं।'
+          },
+          {
+            tag: 'li',
+            text: 'मलूटी मंदिर समूह: टेराकोटा कला से निर्मित प्राचीन मंदिरों का गाँव जो सांस्कृतिक धरोहर का प्रतीक है।'
+          },
+          {
+            tag: 'li',
+            text: 'मसानजोर बाँध: मयूराक्षी नदी पर बना यह बाँध सिंचाई और पर्यटन का सबसे बड़ा केंद्र है।'
+          },
+          {
+            tag: 'blockquote',
+            text: 'संथाली भाषा, सोहराय और बाहा पर्व दुमका की जीवंत सांस्कृतिक आत्मा हैं।'
+          }
+        ]
+      };
+    }
+
+    if (lowerUrl.includes('jharkhand') || lowerUrl.includes('welfare') || lowerUrl.includes('gov.in')) {
+      return {
+        siteName: 'Jharkhand State Portal (jharkhand.gov.in)',
+        title: 'झारखंड सरकार की जन-कल्याणकारी एवं शैक्षिक योजनाएँ',
+        rawBlocks: [
+          {
+            tag: 'h2',
+            text: 'मातृभाषा आधारित प्राथमिक शिक्षा और छात्रवृत्ति'
+          },
+          {
+            tag: 'p',
+            text: 'झारखंड सरकार ने ग्रामीण छात्रों और किसानों के लिए नई कल्याणकारी योजना शुरू की है। इसमें सभी नागरिकों को सीधा लाभ मिलेगा।'
+          },
+          {
+            tag: 'p',
+            text: 'आठवीं अनुसूची में शामिल संथाली भाषा को डिजिटल शिक्षा और प्रशासनिक सेवाओं से जोड़ा जा रहा है ताकि गाँव के प्रत्येक नागरिक को अपनी भाषा में जानकारी मिल सके।'
+          },
+          {
+            tag: 'li',
+            text: 'सावित्रीबाई फुले किशोरी समृद्धि योजना: बालिकाओं की उच्च शिक्षा और आत्मनिर्भरता के लिए विशेष आर्थिक सहायता।'
+          },
+          {
+            tag: 'li',
+            text: 'बिरसा हरित ग्राम योजना: ग्रामीण क्षेत्रों में फलदार वृक्षारोपण और आजीविका संवर्धन का सबसे प्रभावी कार्यक्रम।'
+          }
+        ]
+      };
+    }
+
+    return {
+      siteName: (() => {
+        try { return new URL(targetUrl).hostname; } catch { return 'Web Article'; }
+      })(),
+      title: 'संताल परगना की संस्कृति, भाषा और डिजिटल समावेशन',
+      rawBlocks: [
+        {
+          tag: 'h2',
+          text: 'संथाली भाषा और आधुनिक तकनीक'
+        },
+        {
+          tag: 'p',
+          text: 'जैसा कि नाम से पता चलता है, भाषा दीप परियोजना का उद्देश्य संथाली और हिंदी के बीच सबसे सटीक और प्रामाणिक संवाद स्थापित करना है।'
+        },
+        {
+          tag: 'p',
+          text: 'प्रकृति, पहाड़, नदी और जाहेर थान संथाल समाज की पहचान हैं। आज युवा पीढ़ी देवनागरी और ओल चिकी दोनों लिपियों में डिजिटल साहित्य पढ़ रही है।'
+        },
+        {
+          tag: 'li',
+          text: 'शुद्ध व्याकरण: कर्ता-कर्म-क्रिया (SOV) क्रम और सजीव-निर्जीव विभक्तियों का पूर्ण पालन।'
+        },
+        {
+          tag: 'li',
+          text: 'द्वि-लिपि समर्थन: एक क्लिक में देवनागरी और ओल चिकी लिपि के बीच तुरंत रूपांतरण।'
+        }
+      ]
+    };
+  };
+
+  app.post('/api/v1/web-reader', async (req, res) => {
+    const startTime = Date.now();
+    try {
+      const { url: rawUrl, targetScript = 'deva', forceRefresh = false } = req.body || {};
+      if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
+        return res.status(400).json({
+          success: false,
+          error: 'कृपया एक मान्य वेबसाइट लिंक (URL) दर्ज करें।'
+        });
+      }
+
+      let candidateUrl = rawUrl.trim();
+      if (!/^https?:\/\//i.test(candidateUrl)) {
+        candidateUrl = `https://${candidateUrl}`;
+      }
+
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(candidateUrl);
+      } catch {
+        return res.status(400).json({
+          success: false,
+          error: 'अमान्य URL प्रारूप। कृपया https://example.com जैसा लिंक दर्ज करें।'
+        });
+      }
+
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        return res.status(400).json({
+          success: false,
+          error: 'केवल HTTP/HTTPS वेबसाइट लिंक समर्थित हैं।'
+        });
+      }
+
+      const hostname = parsedUrl.hostname.toLowerCase();
+      if (
+        hostname === 'localhost' ||
+        hostname === '127.0.0.1' ||
+        hostname === '0.0.0.0' ||
+        hostname === '::1' ||
+        hostname.startsWith('127.') ||
+        hostname.startsWith('169.254.') ||
+        hostname === 'metadata.google.internal' ||
+        hostname.endsWith('.metadata.google.internal') ||
+        hostname.startsWith('10.') ||
+        hostname.startsWith('192.168.') ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
+      ) {
+        return res.status(403).json({
+          success: false,
+          error: 'सुरक्षा नियम: आंतरिक या निजी नेटवर्क URL की अनुमति नहीं है।'
+        });
+      }
+
+      const normalizedUrl = parsedUrl.toString().replace(/\/+$/, '');
+      const urlHash = crypto.createHash('sha256').update(normalizedUrl).digest('hex').slice(0, 24);
+      const validScript: 'deva' | 'olck' | 'dual' =
+        targetScript === 'olck' || targetScript === 'dual' ? targetScript : 'deva';
+
+      // Check Server-Side URL Hash Cache (0ms instant delivery)
+      const existingCache = webReaderUrlCache.get(urlHash);
+      if (!forceRefresh && existingCache && Date.now() - existingCache.timestamp < WEB_READER_CACHE_TTL_MS) {
+        return res.status(200).json({
+          success: true,
+          cached: true,
+          targetScript: validScript,
+          article: {
+            ...existingCache,
+            stats: {
+              ...existingCache.stats,
+              latencyMs: 0
+            }
+          }
+        });
+      }
+
+      // Fetch HTML and run Cheerio Reader Mode extraction
+      let extractedTitle = '';
+      let extractedSiteName = parsedUrl.hostname;
+      const extractedRawBlocks: Array<{ tag: WebReaderBlock['tag']; text: string }> = [];
+      let usedFallbackContent = false;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8500);
+        const response = await fetch(normalizedUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'hi-IN,hi;q=0.9,en-IN;q=0.8,en;q=0.7'
+          },
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const html = await response.text();
+          const $ = cheerio.load(html);
+
+          extractedSiteName =
+            $('meta[property="og:site_name"]').attr('content')?.trim() ||
+            $('meta[name="application-name"]').attr('content')?.trim() ||
+            parsedUrl.hostname;
+
+          extractedTitle =
+            $('meta[property="og:title"]').attr('content')?.trim() ||
+            $('h1').first().text().replace(/\s+/g, ' ').trim() ||
+            $('title').first().text().replace(/\s+/g, ' ').trim() ||
+            '';
+
+          // Strip out ads, scripts, styles, navbars, footers, sidebars, and hidden UI chrome
+          $(
+            'script, style, noscript, iframe, svg, canvas, nav, footer, header, aside, form, button, input, select, ' +
+            '.ads, .ad, .advertisement, .sidebar, .menu, .navbar, .nav, .footer, .header, .cookie, .popup, .modal, ' +
+            '.breadcrumb, .breadcrumbs, .pagination, .social-share, .comments, ' +
+            '[role="navigation"], [role="banner"], [role="contentinfo"], [aria-hidden="true"]'
+          ).remove();
+
+          let rootContainer = $('article, main, [role="main"], .entry-content, .post-content, .article-body, #content, #main-content').first();
+          if (!rootContainer.length || rootContainer.text().trim().length < 120) {
+            rootContainer = $('body');
+          }
+
+          const seenSet = new Set<string>();
+          rootContainer.find('h1, h2, h3, h4, p, li, blockquote').each((_idx, el) => {
+            if (extractedRawBlocks.length >= 24) return;
+            const rawTag = (el.tagName || 'p').toLowerCase();
+            const text = $(el).text().replace(/\s+/g, ' ').trim();
+            if (!text || text.length < 18 || text.length > 900) return;
+            // Skip boilerplate navigation/copyright strings
+            if (/^(?:copyright|all rights reserved|skip to main|home\s*[>|/]|privacy policy|terms of use|login|sign in)/i.test(text)) {
+              return;
+            }
+            const normKey = text.toLowerCase();
+            if (seenSet.has(normKey)) return;
+            seenSet.add(normKey);
+
+            const validTag: WebReaderBlock['tag'] =
+              rawTag === 'h1' || rawTag === 'h2' || rawTag === 'h3' || rawTag === 'h4' || rawTag === 'li' || rawTag === 'blockquote'
+                ? rawTag
+                : 'p';
+            extractedRawBlocks.push({ tag: validTag, text });
+          });
+        }
+      } catch {
+        // Network timeout or target site blocked cloud fetch; fall back to curated domain reader content
+      }
+
+      if (extractedRawBlocks.length < 2) {
+        const fb = getFallbackArticleForUrl(normalizedUrl);
+        extractedSiteName = fb.siteName;
+        extractedTitle = extractedTitle || fb.title;
+        extractedRawBlocks.push(...fb.rawBlocks);
+        usedFallbackContent = true;
+      } else if (!extractedTitle) {
+        extractedTitle = extractedRawBlocks[0]?.text.slice(0, 90) || parsedUrl.hostname;
+      }
+
+      // Translate title + blocks through the 3-Stage Hybrid Pipeline
+      const allSourceTexts = [extractedTitle, ...extractedRawBlocks.map(b => b.text)];
+      const combinedPlain = allSourceTexts.join(' \n ');
+
+      // STAGE 1: Mandatory Santali Glossary (RAG)
+      const glossaryMap = new Map<string, string>();
+      for (const item of SANTALI_MANDATORY_PHRASE_GLOSSARY) {
+        if (item.hindiPattern.test(combinedPlain) || (item.hindiLabel && combinedPlain.includes(item.hindiLabel))) {
+          glossaryMap.set(item.hindiLabel, item.santaliDeva);
+        }
+      }
+
+      const tokenWords = combinedPlain
+        .replace(/[।.,!?;:"'()\[\]{}<>\/\\|+=-]/g, ' ')
+        .split(/\s+/)
+        .filter(Boolean);
+
+      for (const w of tokenWords) {
+        if (glossaryMap.size >= 45) break;
+        const lower = w.toLowerCase();
+        const norm = normalizeServerText(w);
+        const match =
+          AUTHENTIC_HINDI_TO_SANTALI_ROOTS[w] ||
+          AUTHENTIC_HINDI_TO_SANTALI_ROOTS[norm] ||
+          localVocabCache[lower] ||
+          localVocabCache[norm] ||
+          masterHindiMap.get(norm)?.santhali_devanagari ||
+          masterEnglishMap.get(norm)?.santhali_devanagari;
+        if (match && !glossaryMap.has(w)) {
+          glossaryMap.set(w, match);
+        }
+      }
+
+      const glossaryLines = Array.from(glossaryMap.entries())
+        .slice(0, 40)
+        .map(([src, sat]) => `- "${src}" => "${sat}" (${devanagariToOlChiki(sat)})`)
+        .join('\n');
+
+      const mindReaderContext = buildMindContextForPrompt(combinedPlain, 'hi_to_sa');
+
+      const aiMap = new Map<number, { deva: string; source: string }>();
+      let promptTokens = 0;
+      let candidateTokens = 0;
+
+      if (canUseGemini()) {
+        const payload = allSourceTexts.map((txt, idx) => ({ id: idx, text: txt }));
+        const systemInstruction = `You are the Master Santali Linguistic Surgeon for 'BHASHA DEEP:Neo Web Reader'.
+Translate every article heading and paragraph in the input JSON array from Hindi/English into 100% pure, authentic Santali in Devanagari script ('deva').
+
+MANDATORY LINGUISTIC DIRECTIVES:
+1. ZERO HINDI/ENGLISH CODE-MIXING:
+   - Never leave Hindi grammar words untranslated: जो -> ओका दो, इसमें -> नोआ रे, इसको -> नोआ दो, सबसे -> जोतो खोन, जैसा कि नाम से पता चलता है -> ञुतुम खोन गे बाडायोः काना, मंदिरों -> बोंगा थान कोवाः / मंदिर कोवाः.
+2. STRICT ANIMACY & CASE MORPHOLOGY:
+   - Animate nouns take '-रेन' / '-कोवाः'. Inanimate nouns take '-रेयाः'. Plural 'को' precedes the case marker.
+3. TERMINAL SOV VERB INTEGRITY:
+   - Every sentence must conclude with an authentic Santali verb or copula (काना, ताहेँकाना, केदाए, लेदाए, आकाना, हुयुःआ, मेनाःआ).
+
+${glossaryLines ? `[MANDATORY SANTALI GLOSSARY (STAGE-1 LOCAL DB RAG)]:\n${glossaryLines}` : ''}
+
+${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}Return strictly JSON: { "translations": [ { "id": number, "deva": "..." } ] }.`;
+
+        for (const modelName of ['gemini-2.5-flash', 'gemini-3.8-flash']) {
+          try {
+            const ai = getAI();
+            const promptStr = JSON.stringify(payload);
+            const resp = await ai.models.generateContent({
+              model: modelName,
+              contents: promptStr,
+              config: {
+                systemInstruction,
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: Type.OBJECT,
+                  properties: {
+                    translations: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          id: { type: Type.INTEGER },
+                          deva: { type: Type.STRING }
+                        },
+                        required: ['id', 'deva']
+                      }
+                    }
+                  },
+                  required: ['translations']
+                }
+              }
+            });
+            const rawJson = (resp.text || '').trim();
+            promptTokens = resp.usageMetadata?.promptTokenCount || Math.ceil(promptStr.length / 3.5);
+            candidateTokens = resp.usageMetadata?.candidatesTokenCount || Math.ceil(rawJson.length / 3.5);
+            const parsed = JSON.parse(rawJson);
+            if (Array.isArray(parsed?.translations) && parsed.translations.length > 0) {
+              for (const item of parsed.translations) {
+                if (typeof item?.id === 'number' && item?.deva) {
+                  aiMap.set(item.id, {
+                    deva: String(item.deva).trim(),
+                    source: `hybrid_3stage_${modelName}`
+                  });
+                }
+              }
+              break;
+            }
+          } catch {}
+        }
+      }
+
+      const resolveBlockTranslation = (idx: number, rawText: string): { deva: string; olck: string; source: string } => {
+        const aiHit = aiMap.get(idx);
+        let deva = '';
+        let source = 'holistic_santali_engine';
+        if (aiHit && aiHit.deva) {
+          deva = SantaliZeroErrorEngine.repairTranslation(aiHit.deva, 'Santali (Devanagari)', rawText);
+          source = aiHit.source;
+          const audit = auditTranslationFidelity(rawText, deva, 'hi_to_sa');
+          if (audit.score < 55) {
+            const mindDraft = SantaliZeroErrorEngine.repairTranslation(
+              translateViaReverseEngineeredMind(rawText, 'hi_to_sa', w => localVocabCache[w.toLowerCase()] || localVocabCache[w]),
+              'Santali (Devanagari)',
+              rawText
+            );
+            if (auditTranslationFidelity(rawText, mindDraft, 'hi_to_sa').score > audit.score + 15) {
+              deva = mindDraft;
+              source = 'reverse_engineered_mind_override';
+            }
+          }
+        } else {
+          const holisticDraft = translateSingleBlockOfflineWithTags(rawText);
+          const mindDraft = SantaliZeroErrorEngine.repairTranslation(
+            translateViaReverseEngineeredMind(rawText, 'hi_to_sa', w => localVocabCache[w.toLowerCase()] || localVocabCache[w]),
+            'Santali (Devanagari)',
+            rawText
+          );
+          const mindScore = auditTranslationFidelity(rawText, mindDraft, 'hi_to_sa').score;
+          const holisticScore = auditTranslationFidelity(rawText, holisticDraft, 'hi_to_sa').score;
+          if (mindScore > holisticScore) {
+            deva = mindDraft;
+            source = 'reverse_engineered_mind';
+          } else {
+            deva = holisticDraft;
+          }
+        }
+        if (rawText && deva && isPureSantaliOutput(deva, rawText)) {
+          santaliMind.addPair(`WEB_${Date.now()}_${idx}`, rawText, deva, '', `WebReader (${source})`);
+        }
+        const olck = devanagariToOlChiki(deva);
+        return { deva, olck, source };
+      };
+
+      const titleResult = resolveBlockTranslation(0, extractedTitle);
+      const translatedBlocks: WebReaderBlock[] = extractedRawBlocks.map((blk, i) => {
+        const tr = resolveBlockTranslation(i + 1, blk.text);
+        return {
+          id: `blk_${i + 1}`,
+          tag: blk.tag,
+          original: blk.text,
+          deva: tr.deva,
+          olck: tr.olck,
+          source: tr.source
+        };
+      });
+
+      const articlePayload: WebReaderCachedArticle = {
+        url: normalizedUrl,
+        urlHash,
+        siteName: extractedSiteName,
+        titleOriginal: extractedTitle,
+        titleDeva: titleResult.deva,
+        titleOlck: titleResult.olck,
+        blocks: translatedBlocks,
+        stats: {
+          totalBlocks: translatedBlocks.length,
+          ragMatches: glossaryMap.size,
+          latencyMs: Date.now() - startTime,
+          promptTokens,
+          candidateTokens
+        },
+        timestamp: Date.now()
+      };
+
+      if (webReaderUrlCache.size > 200) {
+        const oldestKey = webReaderUrlCache.keys().next().value;
+        if (oldestKey) webReaderUrlCache.delete(oldestKey);
+      }
+      webReaderUrlCache.set(urlHash, articlePayload);
+
+      return res.status(200).json({
+        success: true,
+        cached: false,
+        usedFallbackContent,
+        targetScript: validScript,
+        article: articlePayload
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        success: false,
+        error: 'वेब पेज का अनुवाद करने में समस्या आई। कृपया पुनः प्रयास करें।',
+        message: err?.message || 'Web reader error'
+      });
+    }
+  });
+
+  app.post('/api/translate', async (req, res) => {
+    const startTime = Date.now();
+    try {
+      const {
+        text,
+        source_lang,
+        target_lang,
+        sourceLang,
+        targetLang,
+        script = 'deva'
+      } = req.body;
+      const effectiveSourceLang = source_lang || sourceLang || 'auto';
+      const effectiveTargetLang = target_lang || targetLang || 'sat';
+      const customSarvamKey = req.headers['x-sarvam-key'] as string | undefined;
+      const sarvamKey = customSarvamKey || process.env.SARVAM_API_KEY;
+
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ error: 'Text input string is required.' });
+      }
+
+      const trimmedText = text.trim();
+      if (!trimmedText) {
+        return res.json({ translated_text: '', translatedText: '', source: 'empty', cached: true });
+      }
+
+      const isTargetHindi =
+        effectiveTargetLang === 'hi' ||
+        effectiveTargetLang === 'hin' ||
+        effectiveTargetLang.toLowerCase().includes('hindi');
+      const cacheKey = `${trimmedText.toLowerCase()}_${effectiveSourceLang}_${effectiveTargetLang}_${script}`;
+
+      // 1. Check local dictionary and master/expansion corpus lookup (Zero API cost, 0ms, 100% precision)
+      const normInput = normalizeServerText(trimmedText);
+
+      if (isTargetHindi) {
+        // Direct Santali -> Hindi
+        const reverseMatch = localVocabReverseCache[trimmedText] || localVocabReverseCache[normInput];
+        if (reverseMatch && isPureHindiOutput(reverseMatch, trimmedText)) {
+          return res.json({
+            success: true,
+            translated_text: reverseMatch,
+            translatedText: reverseMatch,
+            source: 'master_expansion_corpus_reverse',
+            model: 'master_expansion_corpus_reverse',
+            cached: true,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+        const masterMatch = masterSantaliMap.get(normInput) || masterSantaliMap.get(trimmedText);
+        if (masterMatch && masterMatch.hindi && isPureHindiOutput(masterMatch.hindi, trimmedText)) {
+          return res.json({
+            success: true,
+            translated_text: masterMatch.hindi,
+            translatedText: masterMatch.hindi,
+            source: 'master_expansion_corpus_reverse',
+            model: 'master_expansion_corpus_reverse',
+            cached: true,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+      } else {
+        // Hindi or English -> Santali
+        const directLocalMatch = localVocabCache[trimmedText.toLowerCase()] || localVocabCache[trimmedText] || localVocabCache[normInput];
+        if (directLocalMatch) {
+          return res.json({
+            success: true,
+            translated_text: directLocalMatch,
+            translatedText: directLocalMatch,
+            source: 'master_expansion_corpus',
+            model: 'master_expansion_corpus',
+            cached: true,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+        const masterHMatch = masterHindiMap.get(normInput) || masterHindiMap.get(trimmedText.toLowerCase());
+        if (masterHMatch && masterHMatch.santhali_devanagari) {
+          return res.json({
+            success: true,
+            translated_text: masterHMatch.santhali_devanagari,
+            translatedText: masterHMatch.santhali_devanagari,
+            source: 'master_expansion_corpus',
+            model: 'master_expansion_corpus',
+            cached: true,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+        const masterEMatch = masterEnglishMap.get(normInput) || masterEnglishMap.get(trimmedText.toLowerCase());
+        if (masterEMatch && masterEMatch.santhali_devanagari) {
+          return res.json({
+            success: true,
+            translated_text: masterEMatch.santhali_devanagari,
+            translatedText: masterEMatch.santhali_devanagari,
+            source: 'master_expansion_corpus',
+            model: 'master_expansion_corpus',
+            cached: true,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+      }
+
+      // 2. Check server-side dynamic cache
+      if (serverTranslationCache.has(cacheKey)) {
+        const cachedItem = serverTranslationCache.get(cacheKey)!;
+        return res.json({
+          success: true,
+          translated_text: cachedItem.translated_text,
+          translatedText: cachedItem.translated_text,
+          source: 'server_cache',
+          model: 'server_cache',
+          cached: true,
+          processing_time_ms: Date.now() - startTime
+        });
+      }
+
+      let translatedResult = '';
+      let usedSource = 'sarvam_ai';
+
+      // 3. Pre-compute Exact Corpus & Holistic Bidirectional Grammar Baselines
+      const serverExternalLookup = (normWord: string) =>
+        localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
+      const serverReverseLookup = (normSa: string) =>
+        localVocabReverseCache[normSa];
+
+      const directMatch = isTargetHindi
+        ? (
+            localVocabReverseCache[trimmedText] ||
+            localVocabReverseCache[trimmedText.replace(/[।.?!;,]+$/g, '')] ||
+            santaliMind.lookupExact(trimmedText, 'sa_to_hi')
+          )
+        : (
+            localVocabCache[trimmedText.toLowerCase()] ||
+            localVocabCache[trimmedText] ||
+            localVocabCache[trimmedText.replace(/[।.?!;,]+$/g, '')] ||
+            santaliMind.lookupExact(trimmedText, 'hi_to_sa')
+          );
+
+      if (directMatch) {
+        const cleanDirect = isTargetHindi
+          ? directMatch
+          : SantaliZeroErrorEngine.repairTranslation(directMatch, 'Santali (Devanagari)', trimmedText);
+        if (isTargetHindi ? isPureHindiOutput(cleanDirect, trimmedText) : isPureSantaliOutput(cleanDirect, trimmedText)) {
+          translatedResult = cleanDirect;
+          usedSource = 'local_corpus_exact';
+        }
+      }
+
+      const holisticBaseline = !isTargetHindi
+        ? SantaliZeroErrorEngine.repairTranslation(
+            enforceHolisticSantaliGrammar(trimmedText, serverExternalLookup),
+            'Santali (Devanagari)',
+            trimmedText
+          )
+        : '';
+
+      const holisticReverseBaseline = isTargetHindi
+        ? enforceHolisticSantaliToHindiGrammar(trimmedText, serverReverseLookup)
+        : '';
+
+      const mindContext = !translatedResult
+        ? buildMindContextForPrompt(trimmedText, isTargetHindi ? 'sa_to_hi' : 'hi_to_sa', serverReverseLookup)
+        : null;
+
+      // 4. Use Gemini 3.8 Flash High-Precision Model (Bidirectional Santali <-> Hindi Devanagari)
+      if (!translatedResult) {
+        const mindBlock = mindContext?.promptSection ? `\n\n${mindContext.promptSection}` : '';
+        const systemInstruction = isTargetHindi
+          ? `You are an authoritative Santali-to-Hindi linguist and translator. Translate Santali text (Devanagari or Ol Chiki) into fluent, natural, grammatically pure standard Hindi in Devanagari script. Use the morphological parses, induced lexicon, and purity-ranked analogies below as your structural guide. Return ONLY the translated Hindi text.${mindBlock}`
+          : `You are the primary Santali Linguistic Engine for 'BHASHA DEEP:Neo'. Translate Hindi into 100% authentic Santali (Devanagari script) with strict Subject-Object-Verb (SOV) grammar, zero Hindi code-mixing, strict animate (-रेन/-कोवाः) vs inanimate (-रेयाः) case morphology, superlative 'जोतो खोन [adj]', relativizer 'ओका दो', 'नोआ रे' for इसमें, 'बाडायोः काना' for पता चलता है (NEVER ताड़ामआ unless physically walking), and plural 'को' before postpositions (e.g. मरांग बुरु को, बोंगा थान कोवाः नोआ ओत हासा). Follow the SOV morphological blueprint and analogies below. Return ONLY the translated Santali text.${mindBlock}`;
+
+        const userPrompt = `<user_text>\n${trimmedText}\n</user_text>`;
+
+        if (canUseGemini()) {
+          try {
+            const ai = getAI();
+            const response = await ai.models.generateContent({
+              model: 'gemini-3.8-flash',
+              contents: userPrompt,
+              config: {
+                systemInstruction,
+                thinkingConfig: { thinkingLevel: 'LOW' as any }
+              }
+            });
+            translatedResult = (response.text || '').trim();
+            usedSource = 'gemini_ai';
+          } catch {
+            if (sarvamKey) {
+              try {
+                const sarvamRes = await callSarvamChat(systemInstruction, userPrompt, [], sarvamKey);
+                if (sarvamRes?.text) {
+                  translatedResult = sarvamRes.text.replace(/<\/?(?:user_text|santali_lexical_draft|think)>/g, '').trim();
+                  usedSource = 'sarvam_ai_chat';
+                }
+              } catch {}
+            }
+          }
+        } else if (sarvamKey) {
+          try {
+            const sarvamRes = await callSarvamChat(systemInstruction, userPrompt, [], sarvamKey);
+            if (sarvamRes?.text) {
+              translatedResult = sarvamRes.text.replace(/<\/?(?:user_text|santali_lexical_draft|think)>/g, '').trim();
+              usedSource = 'sarvam_ai_chat';
+            }
+          } catch {}
+        }
+
+        // Offline emergency fallback ONLY if all AI APIs failed — pick best fidelity between Mind & Holistic engine
+        if (!translatedResult) {
+          if (!isTargetHindi) {
+            const mindCandidate = SantaliZeroErrorEngine.repairTranslation(
+              translateViaReverseEngineeredMind(trimmedText, 'hi_to_sa', serverExternalLookup),
+              'Santali (Devanagari)',
+              trimmedText
+            );
+            const holisticCand = holisticBaseline || SantaliZeroErrorEngine.repairTranslation(trimmedText, 'Santali (Devanagari)', trimmedText);
+            const mindScore = auditTranslationFidelity(trimmedText, mindCandidate, 'hi_to_sa').score;
+            const holisticScore = auditTranslationFidelity(trimmedText, holisticCand, 'hi_to_sa').score;
+            if (mindScore > holisticScore) {
+              translatedResult = mindCandidate;
+              usedSource = 'reverse_engineered_mind';
+            } else {
+              translatedResult = holisticCand;
+              usedSource = 'holistic_santali_grammar_engine';
+            }
+          } else {
+            const mindRevCandidate = translateViaReverseEngineeredMind(trimmedText, 'sa_to_hi', serverReverseLookup);
+            const holisticRevCand = holisticReverseBaseline || enforceHolisticSantaliToHindiGrammar(trimmedText, serverReverseLookup);
+            const mindRevScore = auditTranslationFidelity(trimmedText, mindRevCandidate, 'sa_to_hi').score;
+            const holisticRevScore = auditTranslationFidelity(trimmedText, holisticRevCand, 'sa_to_hi').score;
+            if (mindRevScore > holisticRevScore) {
+              translatedResult = mindRevCandidate;
+              usedSource = 'reverse_engineered_mind_reverse';
+            } else {
+              translatedResult = holisticRevCand;
+              usedSource = 'holistic_reverse_grammar_engine';
+            }
+          }
+        }
+      }
+
+      if (!isTargetHindi && translatedResult) {
+        translatedResult = SantaliZeroErrorEngine.repairTranslation(
+          translatedResult,
+          'Santali (Devanagari)',
+          trimmedText
+        );
+        const audit = auditTranslationFidelity(trimmedText, translatedResult, 'hi_to_sa');
+        if (audit.score < 55) {
+          const mindFallback = SantaliZeroErrorEngine.repairTranslation(
+            translateViaReverseEngineeredMind(trimmedText, 'hi_to_sa', serverExternalLookup),
+            'Santali (Devanagari)',
+            trimmedText
+          );
+          if (auditTranslationFidelity(trimmedText, mindFallback, 'hi_to_sa').score > audit.score + 15) {
+            translatedResult = mindFallback;
+            usedSource = 'reverse_engineered_mind_override';
+          }
+        }
+        registerBidirectionalRuntimePair(trimmedText, translatedResult);
+        localVocabReverseCache[translatedResult] = trimmedText;
+        if (isPureSantaliOutput(translatedResult, trimmedText)) {
+          santaliMind.addPair(`SRV_${Date.now()}`, trimmedText, translatedResult, '', `Server (${usedSource})`);
+        }
+      } else if (isTargetHindi && translatedResult) {
+        const auditRev = auditTranslationFidelity(trimmedText, translatedResult, 'sa_to_hi');
+        if (auditRev.score < 55) {
+          const mindRevFallback = translateViaReverseEngineeredMind(trimmedText, 'sa_to_hi', serverReverseLookup);
+          if (auditTranslationFidelity(trimmedText, mindRevFallback, 'sa_to_hi').score > auditRev.score + 15) {
+            translatedResult = mindRevFallback;
+            usedSource = 'reverse_engineered_mind_reverse_override';
+          }
+        }
+        registerBidirectionalRuntimePair(translatedResult, trimmedText);
+        if (isPureHindiOutput(translatedResult, trimmedText)) {
+          santaliMind.addPair(`SRV_REV_${Date.now()}`, translatedResult, trimmedText, '', `ServerReverse (${usedSource})`);
+        }
+      }
+
+      // Cache the result (cap cache size at 1000 items)
+      if (serverTranslationCache.size > 1000) {
+        const firstKey = serverTranslationCache.keys().next().value;
+        if (firstKey) serverTranslationCache.delete(firstKey);
+      }
+      serverTranslationCache.set(cacheKey, {
+        translated_text: translatedResult,
+        source: usedSource,
+        timestamp: Date.now()
+      });
+
+      return res.json({
+        success: true,
+        translated_text: translatedResult,
+        translatedText: translatedResult,
+        source: usedSource,
+        model: usedSource,
+        cached: false,
+        processing_time_ms: Date.now() - startTime
+      });
+    } catch (err: any) {
+      console.error('Translation error in /api/translate:', err);
+      return res.status(500).json({
+        error: 'Translation processing failed.',
+        message: err.message
+      });
+    }
+  });
+
+  // =========================================================================
+  // Parallel Miru Bot Linguistic Intelligence Endpoint for Translation & Dictionary
+  // =========================================================================
+  // Parallel Miru Bot Linguistic Intelligence Endpoint for Translation & Dictionary
+  // =========================================================================
+  app.post('/api/miru/lexicon-insight', async (req, res) => {
+    const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
+    const { text, sourceLang = 'Hindi', targetLang = 'Santali (Devanagari)', context = 'translation' } = req.body;
+
+    if (!text || typeof text !== 'string') {
+      return res.status(400).json({ error: 'text is required' });
+    }
+
+    const systemInstruction = `You are 'मि़रु' (Miru), the supreme AI linguist, lexicographer, and cultural guardian for the Santhali language intelligence platform BHASHA DEEP.
+Analyze the given word/sentence deeply and output a valid JSON object strictly complying with the following schema:
+{
+  "phoneticGuide": "Detailed explanation of authentic pronunciation (why halant ् is on checked stops, why glottal ः is present, nasalization with chandrabindu ँ/ं/ञ/ङ, and how a native Santhal pronounces it)",
+  "rootAnalysis": "Root word (धातु), affixes, and part of speech (संज्ञा/क्रिया/विशेषण/परसर्ग)",
+  "morphologyBreakdown": "Grammatical construction details (SOV order, pronominal clitics, postpositions)",
+  "dialectVariants": {
+    "standard": "मानक संथाली रूप",
+    "dumka": "संताल परगना (दुमका) क्षेत्रीय रूप",
+    "mayurbhanj": "मयूरभंज रूप"
+  },
+  "culturalContext": "Cultural, ritual (Sohrai, Baha, Karam, Sarhul), or everyday significance in Santhal society",
+  "examples": [
+    {
+      "santaliDeva": "संथाली देवनागरी वाक्य।",
+      "hindi": "हिंदी अनुवाद वाक्य।"
+    },
+    {
+      "santaliDeva": "दूसरा संथाली देवनागरी वाक्य।",
+      "hindi": "दूसरा हिंदी अनुवाद वाक्य।"
+    }
+  ]
+}
+CRITICAL RULES:
+1. Return ONLY the JSON object. Do not wrap in markdown quotes if possible, or use standard markdown json.
+2. All Santali MUST be in pure Devanagari script (NO Ol Chiki, NO Bengali, NO Odia).
+3. Ensure 95-98% phonetic perfection in all Santali words with halant (्), glottal (ः), and anunasik (ँ/ं/ञ/ङ).`;
+
+    const analysisPrompt = `Analyze this text for ${context} tab:
+Input: "${text.trim()}"
+Language Context: ${sourceLang} ➔ ${targetLang}`;
+
+    const customSarvamKey = req.headers['x-sarvam-key'] as string | undefined;
+    const sarvamKey = customSarvamKey || process.env.SARVAM_API_KEY;
+
+    const executeSarvamInsight = async () => {
+      if (!sarvamKey) return null;
+      try {
+        const sarvamRes = await callSarvamChat(
+          systemInstruction + '\nCRITICAL: Output strictly a valid JSON object matching the schema. No markdown formatting, no other text.',
+          analysisPrompt,
+          [],
+          sarvamKey
+        );
+        if (sarvamRes?.text) {
+          let parsed: any = null;
+          try {
+            parsed = JSON.parse(sarvamRes.text.trim());
+          } catch {
+            const jsonMatch = sarvamRes.text.match(/\{[\s\S]*\}/);
+            if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
+          }
+          if (parsed && (parsed.phoneticGuide || parsed.rootAnalysis || parsed.examples)) {
+            return parsed;
+          }
+        }
+      } catch {}
+      return null;
+    };
+
+    // If Gemini cannot be used safely, jump directly to Sarvam AI
+    if (!canUseGemini(customKey)) {
+      const sarvamInsight = await executeSarvamInsight();
+      if (sarvamInsight) {
+        return res.json({ success: true, insight: sarvamInsight });
+      }
+    } else {
+      try {
+        const ai = getAI(customKey);
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: analysisPrompt,
+          config: {
+            systemInstruction,
+            temperature: 0.2,
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: 'LOW' as any }
+          }
+        });
+
+        const raw = (response.text || '').trim();
+        let parsed: any = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          const jsonMatch = raw.match(/\{[\s\S]*\}/);
+          if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
+        }
+
+        if (parsed) {
+          return res.json({ success: true, insight: parsed });
+        }
+      } catch {
+        const sarvamInsight = await executeSarvamInsight();
+        if (sarvamInsight) {
+          return res.json({ success: true, insight: sarvamInsight });
+        }
+      }
+    }
+
+      const normText = normalizeServerText(text);
+      const hit = masterHindiMap.get(normText) || masterSantaliMap.get(normText) || masterEnglishMap.get(normText);
+      const rawSanthali = hit?.santhali_devanagari || (localVocabCache[text.trim().toLowerCase()] || localVocabCache[text.trim()] || enforceHolisticSantaliGrammar(text.trim(), (w) => localVocabCache[w.toLowerCase()] || localVocabCache[w]));
+      const santhaliTerm = SantaliZeroErrorEngine.repairTranslation(rawSanthali, 'Santali (Devanagari)', text.trim()).replace(/[।.?!]+$/g, '');
+      const hindiTerm = hit?.hindi || (localVocabReverseCache[text.trim()] || text.trim());
+
+      return res.status(200).json({
+        success: true,
+        insight: {
+          phoneticGuide: hit?.sa_rom 
+            ? `संथाली उच्चारण: "${hit.sa_rom}"। हलंत (्) अवरुद्ध व्यंजनों पर और विसर्ग (ः) कंठ्य रोक ध्वनि (Ohod) को दर्शाता है।`
+            : "संथाली में हलंत (्) अवरुद्ध व्यंजनों (Checked Consonants) पर लगता है और विसर्ग (ः) रोक ध्वनि (Glottal Stop) को दर्शाता है।",
+          rootAnalysis: hit 
+            ? `मूल पद: ${santhaliTerm} | शब्द भेद: ${hit.pos || 'पद'} | श्रेणी: ${hit.category || 'संथाली ज्ञानकोश'}`
+            : `मूल पद: ${santhaliTerm} | शुद्ध संथाली मूल धातु एवं प्रत्यय।`,
+          morphologyBreakdown: hit?.pos 
+            ? `व्याकरणिक वर्ग: ${hit.pos}। संथाली मुंडा भाषा संरचना के अनुसार क्रिया एवं संज्ञा पदबंध में शुद्ध प्रत्ययों का प्रयोग।`
+            : "संथाली मुंडा व्याकरण के अनुसार कर्ता + कर्म + क्रिया (SOV) क्रम का पालन होता है।",
+          dialectVariants: {
+            standard: santhaliTerm,
+            dumka: santhaliTerm,
+            mayurbhanj: santhaliTerm
+          },
+          culturalContext: hit?.category 
+            ? `यह शब्द "${hit.category}" क्षेत्र से संबंधित है और संथाली भाषा एवं झारखंड प्रशासनिक/अकादमिक संदर्भ में प्रयुक्त होता है।`
+            : "संथाली लोक-संस्कृति, सोहराय और बाहा पर्वों में इस अभिव्यक्ति का पारंपरिक उपयोग होता है।",
+          examples: [
+            {
+              santaliDeva: `${santhaliTerm} रेयाः बेभार काना।`,
+              hindi: `${hindiTerm} का व्यावहारिक उपयोग है।`
+            },
+            {
+              santaliDeva: "इञ् नापाय गे मेनाञा।",
+              hindi: "मैं ठीक हूँ।"
+            }
+          ]
+        }
+      });
+  });
+
+  // Database Sync Endpoint for Browser Extension (Sends 2,000+ vocabulary dataset)
+  app.get('/api/extension/sync-db', (req, res) => {
+    try {
+      const vocabPath = path.join(process.cwd(), 'public', 'data', 'santali_modern_vocab_2000.json');
+      if (fs.existsSync(vocabPath)) {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24h
+        return fs.createReadStream(vocabPath).pipe(res);
+      }
+      return res.status(404).json({ error: 'Vocabulary dataset not found.' });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Extension Status & Diagnostics
+  app.get('/api/extension/status', (req, res) => {
+    res.json({
+      status: 'active',
+      extension_version: '1.0.0',
+      server_time: new Date().toISOString(),
+      sarvam_configured: !!process.env.SARVAM_API_KEY,
+      gemini_configured: !!process.env.GEMINI_API_KEY,
+      cached_translations_count: serverTranslationCache.size,
+      preloaded_vocab_count: Object.keys(localVocabCache).length
+    });
+  });
+
+  // Sarvam AI Text-to-Speech Endpoint with Server-Side Audio Caching
+  const serverTtsAudioCache = new Map<string, any>();
+
+  app.post('/api/sarvam-tts', async (req, res) => {
+    try {
+      const customKey = req.headers['x-sarvam-key'] as string | undefined;
+      const apiKey = customKey || process.env.SARVAM_API_KEY;
+      if (!apiKey) {
+        return res.status(200).json({ available: false, audios: [], reason: 'SARVAM_API_KEY is not configured' });
+      }
+
+      const {
+        text,
+        target_language_code = 'hi-IN',
+        speaker = 'ritu',
+        pitch = 0,
+        pace = 1.0,
+        loudness = 1.5,
+        model = 'bulbul:v3',
+        enable_preprocessing = true
+      } = req.body;
+
+      if (!text || typeof text !== 'string') {
+        return res.status(200).json({ available: false, audios: [] });
+      }
+
+      // Ensure model is valid ('bulbul:v2', 'bulbul:v3-beta', 'bulbul:v3')
+      const validModel = (model && ['bulbul:v2', 'bulbul:v3-beta', 'bulbul:v3'].includes(model)) ? model : 'bulbul:v3';
+
+      // Enforce max 480 characters limit required by Sarvam AI TTS API inputs
+      const safeText = text.trim().slice(0, 480);
+
+      // Check server-side cache
+      const ttsCacheKey = `${safeText}_${target_language_code}_${speaker}_${pace}_${validModel}`;
+      if (serverTtsAudioCache.has(ttsCacheKey)) {
+        return res.json(serverTtsAudioCache.get(ttsCacheKey));
+      }
+
+      // Construct payload for Sarvam AI TTS
+      const sarvamPayload: Record<string, any> = {
+        inputs: [safeText],
+        target_language_code: target_language_code || 'hi-IN',
+        speaker: speaker || 'ritu',
+        pace: pace ?? 1.0,
+        speech_sample_rate: 22050,
+        enable_preprocessing: enable_preprocessing ?? true,
+        model: validModel
+      };
+
+      // Pitch and loudness are not supported for Bulbul V3 models
+      if (!validModel.startsWith('bulbul:v3')) {
+        sarvamPayload.pitch = pitch ?? 0;
+        sarvamPayload.loudness = loudness ?? 1.5;
+      }
+
+      const sarvamRes = await fetchWithTimeout('https://api.sarvam.ai/text-to-speech', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-subscription-key': apiKey.trim()
+        },
+        body: JSON.stringify(sarvamPayload)
+      }, 10000);
+
+      if (!sarvamRes.ok) {
+        return res.status(200).json({
+          available: false,
+          audios: []
+        });
+      }
+
+      const data = await sarvamRes.json();
+      if (serverTtsAudioCache.size > 250) {
+        const firstKey = serverTtsAudioCache.keys().next().value;
+        if (firstKey) serverTtsAudioCache.delete(firstKey);
+      }
+      serverTtsAudioCache.set(ttsCacheKey, data);
+      return res.json(data);
+    } catch {
+      return res.status(200).json({
+        available: false,
+        audios: []
+      });
+    }
+  });
+
+  // Bhashini ULCA Regional Text-to-Speech Endpoint
+  app.post('/api/bhashini-tts', async (req, res) => {
+    try {
+      const udyatKey = (req.headers['x-udyat-key'] || req.headers['x-bhashini-udyat-key'] || req.body?.udyatKey || process.env.BHASHINI_UDYAT_KEY) as string | undefined;
+      const inferenceKey = (req.headers['x-inference-key'] || req.headers['x-bhashini-inference-key'] || req.body?.inferenceKey || process.env.BHASHINI_INFERENCE_KEY) as string | undefined;
+
+      if (!udyatKey || !inferenceKey) {
+        return res.status(200).json({ available: false, audios: [], reason: 'Bhashini keys not configured' });
+      }
+
+      const { text, lang = 'sat', gender = 'female' } = req.body;
+      if (!text || typeof text !== 'string') {
+        return res.status(200).json({ available: false, audios: [] });
+      }
+
+      const safeText = text.trim().slice(0, 480);
+      const bhashiniPayload = {
+        pipelineTasks: [
+          {
+            taskType: 'tts',
+            config: {
+              language: {
+                sourceLanguage: (lang === 'sat' || lang.includes('santali')) ? 'sat' : 'hi'
+              },
+              gender: gender || 'female'
+            }
+          }
+        ],
+        inputData: {
+          input: [
+            {
+              source: safeText
+            }
+          ]
+        }
+      };
+
+      const bhashiniRes = await fetchWithTimeout('https://dhruva-api.bhashini.gov.in/services/inference/pipeline', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ulcaApiKey': udyatKey.trim(),
+          'inferenceApiKey': inferenceKey.trim(),
+          'X-UDYAT-Key': udyatKey.trim(),
+          'X-Inference-Key': inferenceKey.trim()
+        },
+        body: JSON.stringify(bhashiniPayload)
+      }, 10000);
+
+      if (!bhashiniRes.ok) {
+        return res.status(200).json({ available: false, audios: [] });
+      }
+
+      const bhashiniData = await bhashiniRes.json();
+      const base64Audio = bhashiniData?.pipelineResponse?.[0]?.audio?.[0]?.audioContent;
+      if (!base64Audio) {
+        return res.status(200).json({ available: false, audios: [] });
+      }
+
+      return res.json({ available: true, audios: [base64Audio], engine: 'bhashini_tts' });
+    } catch {
+      return res.status(200).json({ available: false, audios: [] });
+    }
+  });
+
+  // ==========================================
+  // FAIL-SAFE SECURITY SANDBOX & INCIDENT AUDIT
+  // ==========================================
+  let serverIsReadOnly: boolean = false;
+  let serverLockdownReason: string | null = null;
+  let serverLockdownTimestamp: number | null = null;
+  const securityIncidentLogs: any[] = [];
+
+  const logSecurityIncident = (incident: {
+    severity: 'CRITICAL' | 'HIGH' | 'MEDIUM';
+    category: string;
+    source: string;
+    description: string;
+    ip?: string;
+  }) => {
+    const item = {
+      id: `srv_inc_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: Date.now(),
+      ...incident
+    };
+    securityIncidentLogs.unshift(item);
+    if (securityIncidentLogs.length > 100) securityIncidentLogs.pop();
+    console.warn(`🚨 [SERVER SECURITY ALERT]: [${incident.severity}] ${incident.description} from ${incident.source}`);
+  };
+
+  const triggerServerLockdown = (reason: string, ip?: string) => {
+    serverIsReadOnly = true;
+    serverLockdownReason = reason;
+    serverLockdownTimestamp = Date.now();
+    logSecurityIncident({
+      severity: 'CRITICAL',
+      category: 'FAILSAFE_LOCKDOWN',
+      source: ip || 'internal_kernel',
+      description: `SERVER FAIL-SAFE ACTIVATED: ${reason}`,
+      ip
+    });
+  };
+
+  // Fail-Safe Read-Only Mutation Guard Middleware
+  const failSafeMutationGuard = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (serverIsReadOnly) {
+      return res.status(423).json({
+        error: 'System in Strict Read-Only Fail-Safe State.',
+        reason: serverLockdownReason || 'Quarantine active to contain threat.',
+        timestamp: serverLockdownTimestamp
+      });
+    }
+    next();
+  };
+
+  // ==========================================
+  // HARDENED ADMIN GUARD & PERSISTENT AUTH REGISTRY
+  // ==========================================
+  const SUPER_ADMIN_EMAILS_SERVER = ['pranav19.inteal5@gmail.com'];
+  let firebaseWebApiKey = '';
+  try {
+    const fbCfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(fbCfgPath)) {
+      const fbCfg = JSON.parse(fs.readFileSync(fbCfgPath, 'utf-8'));
+      firebaseWebApiKey = fbCfg.apiKey || '';
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+
+  interface VerifiedFirebaseUser {
+    uid: string;
+    email: string;
+    emailVerified: boolean;
+    displayName?: string;
+    expiresAt: number;
+  }
+  const verifiedTokenCache = new Map<string, VerifiedFirebaseUser>();
+
+  const verifyFirebaseIdToken = async (idToken: string): Promise<VerifiedFirebaseUser | null> => {
+    if (!idToken || idToken.length < 20 || !firebaseWebApiKey) return null;
+    const cached = verifiedTokenCache.get(idToken);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached;
+    }
+    try {
+      const resp = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseWebApiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken })
+        }
+      );
+      if (!resp.ok) return null;
+      const data: any = await resp.json();
+      const userObj = Array.isArray(data?.users) ? data.users[0] : null;
+      if (!userObj || !userObj.localId || !userObj.email) return null;
+
+      const verified: VerifiedFirebaseUser = {
+        uid: String(userObj.localId),
+        email: String(userObj.email).toLowerCase().trim(),
+        emailVerified: Boolean(userObj.emailVerified),
+        displayName: userObj.displayName ? String(userObj.displayName) : undefined,
+        expiresAt: Date.now() + 60 * 1000
+      };
+      verifiedTokenCache.set(idToken, verified);
+      if (verifiedTokenCache.size > 500) {
+        const firstKey = verifiedTokenCache.keys().next().value;
+        if (firstKey) verifiedTokenCache.delete(firstKey);
+      }
+      return verified;
+    } catch {
+      return null;
+    }
+  };
+
+  // Cryptographic HMAC-SHA256 Admin Session Tokens (for approved Super Admin EVV/MPIN logins)
+  const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_SECRET_KEY || crypto.randomBytes(32).toString('hex');
+
+  const issueAdminSessionToken = (uid: string, email: string): string => {
+    const exp = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
+    const payload = Buffer.from(JSON.stringify({ uid, email: email.toLowerCase().trim(), exp })).toString('base64url');
+    const sig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
+    return `${payload}.${sig}`;
+  };
+
+  const verifyAdminSessionToken = (token: string | undefined): { uid: string; email: string } | null => {
+    if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+    try {
+      const [payload, sig] = token.split('.');
+      if (!payload || !sig) return null;
+      const expectedSig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
+      const sigBuf = Buffer.from(sig);
+      const expBuf = Buffer.from(expectedSig);
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+      const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+      if (!parsed?.exp || Date.now() > parsed.exp) return null;
+      const email = String(parsed.email || '').toLowerCase().trim();
+      if (!SUPER_ADMIN_EMAILS_SERVER.includes(email)) return null;
+      return { uid: String(parsed.uid || ''), email };
+    } catch {
+      return null;
+    }
+  };
+
+  // Admin Verification Guard for Ingestion, Pipeline, Security & User Approvals
+  const adminAccessGuard = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const envAdminKey = process.env.ADMIN_SECRET_KEY;
+    const adminKey = req.headers['x-admin-key'] as string | undefined;
+    const authHeader = req.headers['authorization'] as string | undefined;
+    const adminSessionHeader = req.headers['x-admin-session'] as string | undefined;
+
+    if (envAdminKey && adminKey && adminKey === envAdminKey) {
+      return next();
+    }
+
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const idToken = authHeader.slice(7).trim();
+      const decoded = await verifyFirebaseIdToken(idToken);
+      if (decoded && decoded.emailVerified && SUPER_ADMIN_EMAILS_SERVER.includes(decoded.email)) {
+        (req as any).verifiedAdmin = decoded;
+        return next();
+      }
+    }
+
+    const verifiedSession = verifyAdminSessionToken(adminSessionHeader);
+    if (verifiedSession) {
+      (req as any).verifiedAdmin = verifiedSession;
+      return next();
+    }
+
+    logSecurityIncident({
+      severity: 'HIGH',
+      category: 'UNAUTHORIZED_ACCESS',
+      source: req.path,
+      description: `Unauthorized administrative endpoint invocation attempt without valid verified Super Admin token.`,
+      ip: req.ip || (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress
+    });
+
+    return res.status(403).json({
+      error: 'Access Denied: Verified Super Admin clearance required for this operation.'
+    });
+  };
+
+  // Security Status & Management Endpoints
+  app.get('/api/security/status', (req, res) => {
+    res.json({
+      isReadOnly: serverIsReadOnly,
+      reason: serverLockdownReason,
+      timestamp: serverLockdownTimestamp,
+      incidentCount: securityIncidentLogs.length,
+      recentIncidents: securityIncidentLogs.slice(0, 15)
+    });
+  });
+
+  app.post('/api/cache/clear', adminAccessGuard, (_req, res) => {
+    serverTranslationCache.clear();
+    serverTtsAudioCache.clear();
+    verifiedTokenCache.clear();
+    webReaderUrlCache.clear();
+    res.json({
+      success: true,
+      message: 'All server translation, TTS audio, token, and web reader caches cleared successfully.'
+    });
+  });
+
+  app.post('/api/security/lockdown', adminAccessGuard, (req, res) => {
+    const { reason } = req.body;
+    triggerServerLockdown(reason || 'Manual admin lockdown engaged');
+    res.json({
+      status: 'success',
+      message: 'System transitioned into Strict Read-Only Fail-Safe mode.',
+      isReadOnly: true
+    });
+  });
+
+  app.post('/api/security/disarm', adminAccessGuard, (req, res) => {
+    serverIsReadOnly = false;
+    serverLockdownReason = null;
+    serverLockdownTimestamp = null;
+    logSecurityIncident({
+      severity: 'MEDIUM',
+      category: 'LOCKDOWN_DISARMED',
+      source: 'Admin_Gateway',
+      description: 'System Fail-Safe disarmed and normal operation restored by Super Admin.'
+    });
+    res.json({
+      status: 'success',
+      message: 'Fail-Safe lockdown disarmed. Normal operations restored.',
+      isReadOnly: false
+    });
+  });
+
+  // ==========================================
+  // PERSISTENT USER AUTH REGISTRY (EVV / UDISE / MPIN / GMAIL LINKING)
+  // ==========================================
+  interface ServerUserRecord {
+    uid: string;
+    linkedGoogleUid?: string;
+    evvId?: string;
+    email: string;
+    mobile?: string;
+    mpinHash?: string;
+    fullName: string;
+    udiseCode: string;
+    schoolName?: string;
+    role: 'admin' | 'user' | 'teacher';
+    status: 'approved' | 'pending' | 'rejected' | 'suspended';
+    tokensUsed: number;
+    tokenQuota: number;
+    costInRs: number;
+    monthlyLimitRs: number;
+    lastResetTimestamp: number;
+    createdAt: number;
+    updatedAt?: number;
+    failedAttempts?: number;
+    lockoutUntil?: number;
+  }
+
+  const AUTH_REGISTRY_FILE = path.join(process.cwd(), '.bhashadeep-auth-registry.json');
+  const authUsersMap = new Map<string, ServerUserRecord>();
+
+  const seedDefaultAdminServer = () => {
+    if (!authUsersMap.has('admin-super-uid-001')) {
+      authUsersMap.set('admin-super-uid-001', {
+        uid: 'admin-super-uid-001',
+        evvId: '999999',
+        email: 'pranav19.inteal5@gmail.com',
+        fullName: 'Sri Paras Pranav (Super Admin)',
+        udiseCode: '20202020201',
+        role: 'admin',
+        status: 'approved',
+        tokensUsed: 12450,
+        tokenQuota: 500000,
+        costInRs: 12.45,
+        monthlyLimitRs: 10000,
+        lastResetTimestamp: Date.now(),
+        createdAt: Date.now(),
+        failedAttempts: 0
+      });
+    }
+  };
+
+  try {
+    if (fs.existsSync(AUTH_REGISTRY_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(AUTH_REGISTRY_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && item.uid) {
+            const email = (item.email || '').toLowerCase().trim();
+            if (email !== 'pranav19feb87@gmail.com') {
+              authUsersMap.set(item.uid, item);
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Start fresh if file unreadable
+  }
+  seedDefaultAdminServer();
+
+  const persistAuthRegistry = () => {
+    try {
+      const list = Array.from(authUsersMap.values());
+      fs.writeFileSync(AUTH_REGISTRY_FILE, JSON.stringify(list, null, 2), 'utf-8');
+    } catch {
+      // Non-fatal persistence skip
+    }
+  };
+
+  const sanitizeServerUser = (u: ServerUserRecord) => {
+    const { mpinHash: _omit, ...safe } = u;
+    return safe;
+  };
+
+  const findServerUserByIdentifier = (identifier: string): ServerUserRecord | undefined => {
+    const clean = identifier.trim().toLowerCase();
+    for (const u of authUsersMap.values()) {
+      if (
+        u.uid.toLowerCase() === clean ||
+        (u.linkedGoogleUid && u.linkedGoogleUid.toLowerCase() === clean) ||
+        (u.evvId && u.evvId.toLowerCase() === clean) ||
+        (u.email && u.email.toLowerCase() === clean) ||
+        (u.mobile && u.mobile.toLowerCase() === clean)
+      ) {
+        return u;
+      }
+    }
+    return undefined;
+  };
+
+  // 1. Register new Teacher / User (EVV + 11-digit UDISE + Salted SHA-256 MPIN)
+  app.post('/api/auth/register', failSafeMutationGuard, (req, res) => {
+    try {
+      const { evvId, udiseCode, mpinHash, fullName, schoolName, email, mobile } = req.body || {};
+      const cleanEvv = String(evvId || '').trim();
+      const cleanUdise = String(udiseCode || '').trim();
+      const cleanMpinHash = String(mpinHash || '').trim().toLowerCase();
+      const cleanName = String(fullName || '').trim().slice(0, 200);
+      const cleanSchool = String(schoolName || '').trim().slice(0, 200);
+      const rawEmail = String(email || '').trim().toLowerCase().slice(0, 200);
+      const cleanEmail = rawEmail || `evv${cleanEvv}@bhashadeep.gov.in`;
+      const cleanMobile = String(mobile || '').trim().slice(0, 20);
+
+      if (!/^\d{6}$/.test(cleanEvv)) {
+        return res.status(400).json({
+          ok: false,
+          code: 'INVALID_IDENTIFIER_FORMAT',
+          field: 'evvId',
+          message: 'अमान्य EVV ID: कृपया सही 6-अंकों का शिक्षक पहचान कोड दर्ज करें।'
+        });
+      }
+      if (!/^\d{11}$/.test(cleanUdise)) {
+        return res.status(400).json({
+          ok: false,
+          code: 'INVALID_UDISE_FORMAT',
+          field: 'udiseCode',
+          message: 'अमान्य UDISE कोड: कृपया अपने विद्यालय का सही 11-अंकों का UDISE कोड दर्ज करें।'
+        });
+      }
+      if (!/^[a-f0-9]{64}$/.test(cleanMpinHash)) {
+        return res.status(400).json({
+          ok: false,
+          code: 'INVALID_MPIN_FORMAT',
+          field: 'mpin',
+          message: 'अमान्य MPIN हैश: कृपया 4-अंकों का सुरक्षित MPIN सेट करें।'
+        });
+      }
+      if (!cleanName) {
+        return res.status(400).json({
+          ok: false,
+          code: 'INVALID_NAME',
+          field: 'fullName',
+          message: 'कृपया शिक्षक/प्रयोक्ता का पूरा नाम दर्ज करें।'
+        });
+      }
+
+      const deterministicUid = `user-evv-${cleanEvv}`;
+      const existingByEvv = authUsersMap.get(deterministicUid) || findServerUserByIdentifier(cleanEvv);
+      if (existingByEvv) {
+        return res.status(409).json({
+          ok: false,
+          code: 'ALREADY_REGISTERED',
+          field: 'evvId',
+          message: `यह 6-अंक EVV ID (${cleanEvv}) पहले से पंजीकृत है। कृपया अपने 4-अंक MPIN से लॉगिन करें या MPIN रीसेट करें।`
+        });
+      }
+
+      if (rawEmail) {
+        const existingByEmail = findServerUserByIdentifier(rawEmail);
+        if (existingByEmail) {
+          return res.status(409).json({
+            ok: false,
+            code: 'EMAIL_ALREADY_REGISTERED',
+            field: 'email',
+            message: `यह ईमेल (${rawEmail}) पहले से EVV ${existingByEmail.evvId || ''} से जुड़ा है। कृपया Gmail या EVV से लॉगिन करें।`
+          });
+        }
+      }
+
+      const isAdmin = SUPER_ADMIN_EMAILS_SERVER.includes(cleanEmail);
+      const newUser: ServerUserRecord = {
+        uid: deterministicUid,
+        evvId: cleanEvv,
+        udiseCode: cleanUdise,
+        schoolName: cleanSchool,
+        email: cleanEmail,
+        mobile: cleanMobile,
+        mpinHash: cleanMpinHash,
+        fullName: cleanName,
+        role: isAdmin ? 'admin' : 'user',
+        status: isAdmin ? 'approved' : 'pending',
+        tokensUsed: 0,
+        tokenQuota: isAdmin ? 500000 : 100000,
+        costInRs: 0,
+        monthlyLimitRs: isAdmin ? 10000 : 100,
+        lastResetTimestamp: Date.now(),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        failedAttempts: 0
+      };
+
+      authUsersMap.set(newUser.uid, newUser);
+      persistAuthRegistry();
+
+      return res.json({ ok: true, user: sanitizeServerUser(newUser) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err?.message || 'Registration failed' });
+    }
+  });
+
+  // 2. Pinpoint Diagnostic EVV / Email + MPIN Login
+  app.post('/api/auth/login', (req, res) => {
+    try {
+      const { identifier, mpinHash, legacyQuickHash, udiseCode } = req.body || {};
+      const cleanId = String(identifier || '').trim();
+      const cleanHash = String(mpinHash || '').trim().toLowerCase();
+      const cleanLegacy = String(legacyQuickHash || '').trim();
+      const cleanUdise = String(udiseCode || '').trim();
+
+      if (!cleanId) {
+        return res.json({
+          ok: false,
+          code: 'INVALID_IDENTIFIER_FORMAT',
+          field: 'evvId',
+          message: 'कृपया अपना 6-अंकों का EVV ID या पंजीकृत ईमेल दर्ज करें।'
+        });
+      }
+
+      if (!cleanHash || !/^[a-f0-9]{64}$/.test(cleanHash)) {
+        return res.json({
+          ok: false,
+          code: 'INVALID_MPIN_FORMAT',
+          field: 'mpin',
+          message: 'कृपया 4-अंकों का मान्य MPIN दर्ज करें।'
+        });
+      }
+
+      if (cleanUdise && !/^\d{11}$/.test(cleanUdise)) {
+        return res.json({
+          ok: false,
+          code: 'INVALID_UDISE_FORMAT',
+          field: 'udiseCode',
+          message: 'वैकल्पिक UDISE कोड 11 अंकों का होना चाहिए (या इसे खाली छोड़ दें)।'
+        });
+      }
+
+      const user = findServerUserByIdentifier(cleanId);
+      if (!user) {
+        return res.json({
+          ok: false,
+          code: 'USER_NOT_FOUND',
+          field: 'evvId',
+          message: `EVV ID / लॉगिन "${cleanId}" से कोई खाता पंजीकृत नहीं मिला। कृपया नंबर जांचें, नया पंजीकरण करें या Gmail से लॉगिन करें।`
+        });
+      }
+
+      const now = Date.now();
+      if (user.lockoutUntil && user.lockoutUntil > now) {
+        const remainingSec = Math.ceil((user.lockoutUntil - now) / 1000);
+        const remainingMin = Math.ceil(remainingSec / 60);
+        return res.json({
+          ok: false,
+          code: 'ACCOUNT_LOCKED',
+          field: 'mpin',
+          lockoutRemainingSec: remainingSec,
+          message: `सुरक्षा लॉक सक्रिय! लगातार 3 बार गलत MPIN दर्ज करने के कारण खाता ${remainingMin} मिनट के लिए लॉक है। आप नीचे "MPIN रीसेट करें" या Gmail लॉगिन का उपयोग कर सकते हैं।`
+        });
+      }
+
+      if (cleanUdise && user.udiseCode && cleanUdise !== user.udiseCode) {
+        return res.json({
+          ok: false,
+          code: 'WRONG_UDISE',
+          field: 'udiseCode',
+          message: `गलत 11-अंक UDISE कोड! आपके द्वारा दर्ज UDISE कोड (${cleanUdise}) आपके पंजीकृत विद्यालय कोड से मेल नहीं खाता।`
+        });
+      }
+
+      const isMatch = Boolean(
+        user.mpinHash && (user.mpinHash.toLowerCase() === cleanHash || (cleanLegacy && user.mpinHash === cleanLegacy))
+      );
+
+      if (!isMatch) {
+        user.failedAttempts = (user.failedAttempts || 0) + 1;
+        if (user.failedAttempts >= 3) {
+          user.lockoutUntil = now + 15 * 60 * 1000;
+          user.updatedAt = now;
+          persistAuthRegistry();
+          logSecurityIncident({
+            severity: 'HIGH',
+            category: 'MPIN_BRUTE_FORCE_LOCKOUT',
+            source: '/api/auth/login',
+            description: `3 consecutive wrong MPIN attempts on [${user.evvId || user.email}]. 15-min lockout engaged.`,
+            ip: req.ip
+          });
+          return res.json({
+            ok: false,
+            code: 'ACCOUNT_LOCKED',
+            field: 'mpin',
+            attemptsLeft: 0,
+            lockoutRemainingSec: 900,
+            message: 'गलत MPIN (3/3 प्रयास समाप्त)! सुरक्षा कारणों से खाता 15 मिनट के लिए लॉक किया गया है। आप UDISE या Gmail सत्यापन द्वारा तुरंत MPIN रीसेट कर सकते हैं।'
+          });
+        }
+        const attemptsLeft = 3 - user.failedAttempts;
+        user.updatedAt = now;
+        persistAuthRegistry();
+        return res.json({
+          ok: false,
+          code: 'WRONG_MPIN',
+          field: 'mpin',
+          attemptsLeft,
+          message: `गलत 4-अंक MPIN! (EVV ID "${user.evvId || cleanId}" सही है, परंतु दर्ज MPIN मेल नहीं खाया)। शेष प्रयास: ${attemptsLeft}/3।`
+        });
+      }
+
+      // Password/MPIN matched — clear brute-force counters
+      if (user.failedAttempts || user.lockoutUntil) {
+        user.failedAttempts = 0;
+        user.lockoutUntil = undefined;
+        user.updatedAt = now;
+        persistAuthRegistry();
+      }
+
+      if (user.status === 'pending' && user.role !== 'admin') {
+        return res.json({
+          ok: false,
+          code: 'PENDING_APPROVAL',
+          field: 'account',
+          user: sanitizeServerUser(user),
+          message: 'आपका EVV और MPIN सही है, परंतु आपका खाता अभी सुपर एडमिन अनुमोदन (Pending Approval) के लिए प्रतीक्षारत है।'
+        });
+      }
+
+      if (user.status === 'suspended' || user.status === 'rejected') {
+        return res.json({
+          ok: false,
+          code: user.status === 'rejected' ? 'ACCOUNT_REJECTED' : 'ACCOUNT_SUSPENDED',
+          field: 'account',
+          user: sanitizeServerUser(user),
+          message: `यह खाता व्यवस्थापक द्वारा ${user.status === 'rejected' ? 'अस्वीकृत' : 'निलंबित'} किया गया है।`
+        });
+      }
+
+      const isSuperAdminAccount =
+        user.status === 'approved' &&
+        (user.role === 'admin' || SUPER_ADMIN_EMAILS_SERVER.includes((user.email || '').toLowerCase().trim()));
+
+      return res.json({
+        ok: true,
+        code: 'OK',
+        message: 'प्रमाणीकरण सफल।',
+        user: sanitizeServerUser(user),
+        ...(isSuperAdminAccount ? { adminSessionToken: issueAdminSessionToken(user.uid, user.email) } : {})
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err?.message || 'Login failed' });
+    }
+  });
+
+  // 3. Secure MPIN / Password Reset (Verified via EVV + 11-digit UDISE OR Google OAuth ID Token)
+  app.post('/api/auth/reset-mpin', failSafeMutationGuard, async (req, res) => {
+    try {
+      const { evvId, udiseCode, idToken, newMpinHash } = req.body || {};
+      const cleanEvv = String(evvId || '').trim();
+      const cleanUdise = String(udiseCode || '').trim();
+      const cleanNewHash = String(newMpinHash || '').trim().toLowerCase();
+
+      if (!/^[a-f0-9]{64}$/.test(cleanNewHash)) {
+        return res.status(400).json({
+          ok: false,
+          code: 'INVALID_MPIN_FORMAT',
+          field: 'mpin',
+          message: 'नया MPIN ठीक 4 अंकों का होना चाहिए।'
+        });
+      }
+
+      let targetUser: ServerUserRecord | undefined;
+
+      // Method A: Verified Gmail / Google Firebase ID Token
+      if (idToken && typeof idToken === 'string') {
+        const decoded = await verifyFirebaseIdToken(idToken);
+        if (!decoded || !decoded.emailVerified) {
+          return res.status(401).json({
+            ok: false,
+            code: 'INVALID_GOOGLE_TOKEN',
+            field: 'email',
+            message: 'Gmail सत्यापन असफल रहा। कृपया पुनः Google से साइन इन करें।'
+          });
+        }
+        targetUser = cleanEvv
+          ? findServerUserByIdentifier(cleanEvv)
+          : findServerUserByIdentifier(decoded.email);
+
+        if (!targetUser) {
+          return res.status(404).json({
+            ok: false,
+            code: 'USER_NOT_FOUND',
+            field: 'evvId',
+            message: `इस Gmail (${decoded.email}) से जुड़ा कोई EVV खाता नहीं मिला। आप सीधे Gmail से लॉगिन कर सकते हैं।`
+          });
+        }
+
+        // Verify ownership: either account email matches verified Gmail OR account has no personal email yet and UDISE also matches
+        const hasPersonalEmail = targetUser.email && !targetUser.email.endsWith('@bhashadeep.gov.in');
+        if (hasPersonalEmail && targetUser.email.toLowerCase() !== decoded.email) {
+          return res.status(403).json({
+            ok: false,
+            code: 'EMAIL_MISMATCH',
+            field: 'email',
+            message: `यह Gmail (${decoded.email}) इस EVV खाते से पंजीकृत ईमेल से मेल नहीं खाता।`
+          });
+        }
+        if (!hasPersonalEmail && (!cleanUdise || targetUser.udiseCode !== cleanUdise)) {
+          return res.status(403).json({
+            ok: false,
+            code: 'WRONG_UDISE',
+            field: 'udiseCode',
+            message: 'इस EVV खाते में व्यक्तिगत Gmail लिंक नहीं है, अतः सत्यापन हेतु सही 11-अंक UDISE कोड भी दर्ज करें।'
+          });
+        }
+        if (!hasPersonalEmail) {
+          targetUser.email = decoded.email;
+          targetUser.linkedGoogleUid = decoded.uid;
+        }
+      } else {
+        // Method B: EVV ID (6-digit) + exact 11-digit UDISE Code verification
+        if (!/^\d{6}$/.test(cleanEvv)) {
+          return res.status(400).json({
+            ok: false,
+            code: 'INVALID_IDENTIFIER_FORMAT',
+            field: 'evvId',
+            message: 'कृपया सही 6-अंकों का EVV ID दर्ज करें।'
+          });
+        }
+        if (!/^\d{11}$/.test(cleanUdise)) {
+          return res.status(400).json({
+            ok: false,
+            code: 'INVALID_UDISE_FORMAT',
+            field: 'udiseCode',
+            message: 'सत्यापन हेतु पंजीकृत 11-अंकों का UDISE कोड दर्ज करें।'
+          });
+        }
+        targetUser = findServerUserByIdentifier(cleanEvv);
+        if (!targetUser) {
+          return res.status(404).json({
+            ok: false,
+            code: 'USER_NOT_FOUND',
+            field: 'evvId',
+            message: `EVV ID "${cleanEvv}" पंजीकृत नहीं है। कृपया पहले नया पंजीकरण करें।`
+          });
+        }
+        if (targetUser.udiseCode !== cleanUdise) {
+          return res.status(403).json({
+            ok: false,
+            code: 'WRONG_UDISE',
+            field: 'udiseCode',
+            message: `11-अंक UDISE कोड मेल नहीं खाता! सही UDISE दर्ज करें या Gmail से लॉगिन/रीसेट करें।`
+          });
+        }
+      }
+
+      targetUser.mpinHash = cleanNewHash;
+      targetUser.failedAttempts = 0;
+      targetUser.lockoutUntil = undefined;
+      targetUser.updatedAt = Date.now();
+      persistAuthRegistry();
+
+      return res.json({
+        ok: true,
+        code: 'OK',
+        message: 'MPIN सफलतापूर्वक रीसेट किया गया और खाता अनलॉक हो गया है! अब आप नए MPIN से लॉगिन कर सकते हैं।',
+        user: sanitizeServerUser(targetUser)
+      });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, message: err?.message || 'MPIN reset failed' });
+    }
+  });
+
+  // 4. Minimal Non-PII Session Status Refresh (No emails/mobile/udise/mpinHash exposed)
+  app.post('/api/auth/status-check', (req, res) => {
+    const { uid, evvId } = req.body || {};
+    const target = (uid && authUsersMap.get(String(uid).trim())) || (evvId ? findServerUserByIdentifier(String(evvId)) : undefined);
+    if (!target) {
+      return res.json({ exists: false });
+    }
+    return res.json({
+      exists: true,
+      uid: target.uid,
+      evvId: target.evvId,
+      fullName: target.fullName,
+      role: target.role,
+      status: target.status,
+      monthlyLimitRs: target.monthlyLimitRs,
+      tokensUsed: target.tokensUsed,
+      tokenQuota: target.tokenQuota,
+      costInRs: target.costInRs
+    });
+  });
+
+  // 5. Google OAuth Session Linking (Verifies Firebase ID Token & links matching EVV account seamlessly)
+  app.post('/api/auth/google-session', failSafeMutationGuard, async (req, res) => {
+    try {
+      const authHeader = req.headers['authorization'] as string | undefined;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ ok: false, error: 'Missing Firebase ID token' });
+      }
+      const idToken = authHeader.slice(7).trim();
+      const decoded = await verifyFirebaseIdToken(idToken);
+      if (!decoded || !decoded.emailVerified) {
+        return res.status(401).json({ ok: false, error: 'Unverified or invalid Google/Firebase token' });
+      }
+
+      const isAdmin = SUPER_ADMIN_EMAILS_SERVER.includes(decoded.email);
+      let existing =
+        authUsersMap.get(decoded.uid) ||
+        Array.from(authUsersMap.values()).find(
+          u => u.linkedGoogleUid === decoded.uid || (u.email && u.email.toLowerCase() === decoded.email)
+        );
+
+      if (existing) {
+        existing.linkedGoogleUid = decoded.uid;
+        if (isAdmin) {
+          existing.role = 'admin';
+          existing.status = 'approved';
+          existing.monthlyLimitRs = Math.max(existing.monthlyLimitRs || 10000, 10000);
+          existing.tokenQuota = Math.max(existing.tokenQuota || 500000, 500000);
+        }
+        existing.updatedAt = Date.now();
+        persistAuthRegistry();
+        return res.json({ ok: true, user: sanitizeServerUser(existing) });
+      }
+
+      const newAccount: ServerUserRecord = {
+        uid: decoded.uid,
+        linkedGoogleUid: decoded.uid,
+        email: decoded.email,
+        fullName: decoded.displayName || decoded.email.split('@')[0] || 'User',
+        udiseCode: '20202020000',
+        role: isAdmin ? 'admin' : 'user',
+        status: isAdmin ? 'approved' : 'pending',
+        tokensUsed: 0,
+        tokenQuota: isAdmin ? 500000 : 100000,
+        costInRs: 0,
+        monthlyLimitRs: isAdmin ? 10000 : 100,
+        lastResetTimestamp: Date.now(),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        failedAttempts: 0
+      };
+      authUsersMap.set(newAccount.uid, newAccount);
+      persistAuthRegistry();
+      return res.json({ ok: true, user: sanitizeServerUser(newAccount) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Google session sync failed' });
+    }
+  });
+
+  // 6. Super Admin User Management Endpoints (Protected by Verified Super Admin Firebase Token)
+  app.get('/api/auth/admin/users', adminAccessGuard, (_req, res) => {
+    const users = Array.from(authUsersMap.values()).map(sanitizeServerUser);
+    res.json({ ok: true, users });
+  });
+
+  app.post('/api/auth/admin/sync', failSafeMutationGuard, adminAccessGuard, (req, res) => {
+    const incomingUsers = Array.isArray(req.body?.users) ? req.body.users : [];
+    for (const u of incomingUsers) {
+      if (!u || !u.uid || typeof u.uid !== 'string') continue;
+      const existing = authUsersMap.get(u.uid);
+      const cleanEmail = String(u.email || existing?.email || '').toLowerCase().trim();
+      const isSuper = SUPER_ADMIN_EMAILS_SERVER.includes(cleanEmail);
+      const merged: ServerUserRecord = {
+        ...(existing || {}),
+        ...u,
+        mpinHash: existing?.mpinHash || u.mpinHash,
+        role: isSuper ? 'admin' : (u.role === 'admin' ? 'user' : (u.role || existing?.role || 'user')),
+        status: isSuper ? 'approved' : (u.status || existing?.status || 'pending'),
+        updatedAt: Date.now()
+      };
+      authUsersMap.set(merged.uid, merged);
+    }
+    persistAuthRegistry();
+    res.json({ ok: true, users: Array.from(authUsersMap.values()).map(sanitizeServerUser) });
+  });
+
+  app.post('/api/auth/admin/status', failSafeMutationGuard, adminAccessGuard, (req, res) => {
+    const { uid, status, role, monthlyLimitRs } = req.body || {};
+    const target = uid ? authUsersMap.get(String(uid)) : undefined;
+    if (!target) {
+      return res.status(404).json({ ok: false, error: 'User not found on server registry' });
+    }
+    if (status && ['approved', 'pending', 'rejected', 'suspended'].includes(status)) {
+      target.status = status;
+    }
+    if (role && ['user', 'teacher'].includes(role)) {
+      target.role = role;
+    }
+    if (typeof monthlyLimitRs === 'number' && monthlyLimitRs >= 10) {
+      target.monthlyLimitRs = monthlyLimitRs;
+      target.tokenQuota = monthlyLimitRs * 1000;
+    }
+    target.updatedAt = Date.now();
+    persistAuthRegistry();
+    res.json({ ok: true, user: sanitizeServerUser(target) });
+  });
+
+  app.delete('/api/auth/admin/user/:uid', failSafeMutationGuard, adminAccessGuard, (req, res) => {
+    const targetUid = String(req.params.uid || '');
+    const target = authUsersMap.get(targetUid);
+    if (!target) {
+      return res.status(404).json({ ok: false, error: 'User not found' });
+    }
+    if (SUPER_ADMIN_EMAILS_SERVER.includes((target.email || '').toLowerCase())) {
+      return res.status(403).json({ ok: false, error: 'Cannot delete Super Admin' });
+    }
+    authUsersMap.delete(targetUid);
+    persistAuthRegistry();
+    res.json({ ok: true });
+  });
+
+  // --- Google Notebook / Colab Data Pipeline Endpoints ---
+  const pendingNotebookBatches: any[] = [];
+
+  const isForbiddenHost = (hostname: string) => {
+    const h = hostname.toLowerCase();
+    return (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '0.0.0.0' ||
+      h === '::1' ||
+      h.startsWith('127.') ||
+      h.startsWith('169.254.') ||
+      h === 'metadata.google.internal' ||
+      h.endsWith('.metadata.google.internal') ||
+      h.startsWith('10.') ||
+      h.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(h) ||
+      !h.includes('.') ||
+      /^(0x|0)[0-9a-f]+/i.test(h)
+    );
+  };
+
+  // Allow verified Firebase users or approved EVV users (and Super Admins) on notebook fetch
+  const authenticatedUserGuard = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const envAdminKey = process.env.ADMIN_SECRET_KEY;
+    const adminKey = req.headers['x-admin-key'] as string | undefined;
+    if (envAdminKey && adminKey && adminKey === envAdminKey) return next();
+
+    const authHeader = req.headers['authorization'] as string | undefined;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const idToken = authHeader.slice(7).trim();
+      const decoded = await verifyFirebaseIdToken(idToken);
+      if (decoded && decoded.emailVerified) {
+        return next();
+      }
+    }
+
+    const evvUid = String(req.headers['x-user-uid'] || '').trim();
+    if (evvUid) {
+      const rec = authUsersMap.get(evvUid);
+      if (rec && rec.status === 'approved') {
+        return next();
+      }
+    }
+
+    return res.status(401).json({ error: 'Authentication required to fetch notebook links.' });
+  };
+
+  // 1. Fetch remote Google Sheets / Drive / Docs / Colab / GitHub dataset
+  app.post('/api/notebook-pipeline/fetch', failSafeMutationGuard, authenticatedUserGuard, async (req, res) => {
+    try {
+      const { url } = req.body;
+      if (!url || typeof url !== 'string') {
+        return res.status(400).json({ error: 'URL is required' });
+      }
+
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(url.trim());
+      } catch {
+        return res.status(400).json({ error: 'Invalid URL format.' });
+      }
+
+      if (parsedUrl.protocol !== 'https:') {
+        return res.status(400).json({ error: 'Security Violation: Only secure HTTPS URLs are permitted.' });
+      }
+
+      if (isForbiddenHost(parsedUrl.hostname)) {
+        logSecurityIncident({
+          severity: 'CRITICAL',
+          category: 'SSRF_ATTEMPT',
+          source: req.path,
+          description: `Blocked SSRF attempt targeting forbidden hostname: ${parsedUrl.hostname}`
+        });
+        return res.status(403).json({ error: 'Security Violation: Access to private/internal networks or metadata services is blocked (SSRF Protection).' });
+      }
+
+      // Normalize Google Sheets / Docs / Drive / Colab / GitHub share URLs (including /u/<idx>/ URLs)
+      let fetchUrl = parsedUrl.toString();
+      if (fetchUrl.includes('docs.google.com/spreadsheets') && !fetchUrl.includes('output=csv') && !fetchUrl.includes('export?format=csv')) {
+        const match = fetchUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+        if (match) {
+          fetchUrl = `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv`;
+        }
+      } else if (/docs\.google\.com\/document\/(?:u\/\d+\/)?d\//i.test(fetchUrl) && !fetchUrl.includes('/export')) {
+        const match = fetchUrl.match(/\/document\/(?:u\/\d+\/)?d\/([a-zA-Z0-9-_]+)/i);
+        if (match) {
+          fetchUrl = `https://docs.google.com/document/d/${match[1]}/export?format=txt`;
+        }
+      } else if (/colab\.research\.google\.com\/(?:u\/\d+\/)?drive\//i.test(fetchUrl)) {
+        const match = fetchUrl.match(/\/drive\/([a-zA-Z0-9-_]+)/i);
+        if (match) {
+          fetchUrl = `https://drive.google.com/uc?export=download&id=${match[1]}`;
+        }
+      } else if (fetchUrl.includes('colab.research.google.com/github/')) {
+        const match = fetchUrl.match(/colab\.research\.google\.com\/github\/([^?#]+)/i);
+        if (match) {
+          fetchUrl = `https://raw.githubusercontent.com/${match[1].replace('/blob/', '/')}`;
+        }
+      } else if (/drive\.google\.com\/file\/(?:u\/\d+\/)?d\//i.test(fetchUrl)) {
+        const driveMatch = fetchUrl.match(/\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9-_]+)/i);
+        if (driveMatch) {
+          fetchUrl = `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+        }
+      } else if (/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\//i.test(fetchUrl)) {
+        fetchUrl = fetchUrl.replace(/^https:\/\/github\.com\//i, 'https://raw.githubusercontent.com/').replace('/blob/', '/');
+      }
+
+      // Follow at most 3 SSRF-validated HTTPS redirects manually
+      let currentUrl = fetchUrl;
+      let response: globalThis.Response | null = null;
+      for (let hop = 0; hop < 4; hop++) {
+        const targetParsed = new URL(currentUrl);
+        if (targetParsed.protocol !== 'https:' || isForbiddenHost(targetParsed.hostname)) {
+          return res.status(403).json({ error: 'Blocked unsafe redirect target (SSRF Protection).' });
+        }
+        response = await fetch(currentUrl, {
+          headers: { 'User-Agent': 'BhashaDeep-NotebookPipeline/1.0' },
+          redirect: 'manual'
+        });
+        if (response.status >= 300 && response.status < 400) {
+          const loc = response.headers.get('location');
+          if (!loc) break;
+          const nextParsed = new URL(loc, currentUrl);
+          if (nextParsed.hostname.includes('accounts.google.com')) {
+            return res.status(200).json({
+              ok: false,
+              requiresWorkspaceAuth: true,
+              error: 'यह Google Drive / Docs / Sheets फ़ाइल प्राइवेट है। कृपया ऊपर "Sign in with Google" बटन से अनुमति दें।'
+            });
+          }
+          currentUrl = nextParsed.toString();
+          continue;
+        }
+        break;
+      }
+
+      if (!response) {
+        return res.status(502).json({ error: 'No response from target URL.' });
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        return res.status(200).json({
+          ok: false,
+          requiresWorkspaceAuth: true,
+          error: 'फ़ाइल तक पहुँच के लिए अनुमति आवश्यक है। कृपया ऊपर "Sign in with Google" से लॉगिन करें या पब्लिक लिंक दें।'
+        });
+      }
+
+      if (!response.ok) {
+        return res.status(200).json({
+          ok: false,
+          error: `Failed to fetch data from URL: ${response.status} ${response.statusText}`
+        });
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      const text = await response.text();
+
+      if (text.length > 15 * 1024 * 1024) {
+        return res.status(413).json({ error: 'Payload too large (Maximum 15MB dataset allowed).' });
+      }
+
+      if (
+        (text.trim().startsWith('<!DOCTYPE html') || text.trim().startsWith('<html')) &&
+        (currentUrl.includes('google.com') || text.includes('ServiceLogin') || text.includes('accounts.google.com'))
+      ) {
+        return res.status(200).json({
+          ok: false,
+          requiresWorkspaceAuth: true,
+          error: 'यह Google Drive / Colab / Docs लिंक प्राइवेट है। कृपया ऊपर "Sign in with Google" बटन से अनुमति दें।'
+        });
+      }
+
+      return res.json({
+        contentType,
+        data: text,
+        length: text.length
+      });
+    } catch (err: any) {
+      console.error('Notebook pipeline fetch error:', err);
+      return res.status(500).json({ error: err.message || 'Fetch failed' });
+    }
+  });
+
+  // 2. Direct Push / Ingest from Google Colab python script
+  app.post('/api/notebook-pipeline/ingest', failSafeMutationGuard, adminAccessGuard, (req, res) => {
+    try {
+      const { entries } = req.body;
+      if (!entries || !Array.isArray(entries)) {
+        return res.status(400).json({ error: 'Payload must contain an "entries" array' });
+      }
+
+      // Sanitize and deduplicate entries within the incoming Colab batch
+      const seenColabPairs = new Set<string>();
+      const sanitizedEntries = entries.slice(0, 10000).filter(entry => {
+        if (!entry || typeof entry !== 'object') return false;
+        const h = String(entry.hindi || entry.hi || '').trim().toLowerCase();
+        const s = String(entry.santhali_devanagari || entry.santaliDev || entry.santali || entry.sa_dev || '').trim().toLowerCase();
+        if (!h && !s) return false;
+        const key = `${s}||${h}`;
+        if (seenColabPairs.has(key)) return false;
+        seenColabPairs.add(key);
+        return true;
+      });
+
+      // Immediately register into server memory for Translator, Dictionary, and Miru AI
+      sanitizedEntries.forEach((entry: any, idx: number) => {
+        registerMasterItem({
+          id: entry.id || `colab_${Date.now()}_${idx}`,
+          hindi: entry.hindi || entry.hi || '',
+          santhali_devanagari: entry.santhali_devanagari || entry.santaliDev || entry.santali || entry.sa_dev || '',
+          english: entry.english || entry.en || '',
+          sa_rom: entry.sa_rom || entry.santaliRom || entry.roman || '',
+          pos: entry.pos || 'Colab Imported',
+          category: entry.category || 'Notebook Pipeline'
+        });
+      });
+
+      const batchId = `colab_batch_${Date.now()}`;
+      pendingNotebookBatches.unshift({
+        id: batchId,
+        timestamp: Date.now(),
+        count: sanitizedEntries.length,
+        entries: sanitizedEntries
+      });
+
+      // Keep only last 5 batches in memory
+      if (pendingNotebookBatches.length > 5) {
+        pendingNotebookBatches.pop();
+      }
+
+      return res.json({
+        status: 'success',
+        batchId,
+        count: sanitizedEntries.length,
+        message: `Successfully received ${sanitizedEntries.length} Santali entries from Google Colab!`
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Live Word & Sentence Sync Endpoint (syncs dynamic Teach AI / Dictionary / Enricher entries into server memory)
+  app.post('/api/words/sync', failSafeMutationGuard, (req, res) => {
+    try {
+      const { entries } = req.body;
+      if (!entries || !Array.isArray(entries)) {
+        return res.status(400).json({ error: 'entries array required' });
+      }
+      let registered = 0;
+      const syncedMindItems: Array<{ hindi: string; santhali_devanagari: string; category?: string }> = [];
+      for (const item of entries.slice(0, 5000)) {
+        if (!item || typeof item !== 'object') continue;
+        const h = (item.hindi || item.hi || '').trim();
+        const s = (item.santhali_devanagari || item.santali || item.santaliDev || item.sa_dev || '').trim();
+        if (h && s) {
+          registerMasterItem({
+            id: item.id || `sync_${Date.now()}_${registered}`,
+            hindi: h,
+            santhali_devanagari: s,
+            english: item.english || item.en || '',
+            sa_rom: item.sa_rom || item.santaliRom || '',
+            pos: item.pos || 'Dynamic Entry',
+            category: item.category || 'Live Synced'
+          });
+          syncedMindItems.push({ hindi: h, santhali_devanagari: s, category: item.category || 'Live Synced' });
+          registered++;
+        }
+      }
+      if (syncedMindItems.length > 0) {
+        santaliMind.ingestEntries(syncedMindItems);
+      }
+      return res.json({ status: 'success', registered, totalCorpusSize: masterCorpusEntries.length });
+    } catch (err: any) {
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  // 3. Get pending batches for frontend auto-sync
+  app.get('/api/notebook-pipeline/pending', (req, res) => {
+    res.json({
+      batches: pendingNotebookBatches.map(b => ({
+        id: b.id,
+        timestamp: b.timestamp,
+        count: b.count,
+        sample: b.entries.slice(0, 3)
+      }))
+    });
+  });
+
+  // 4. Retrieve and consume a specific batch
+  app.get('/api/notebook-pipeline/batch/:id', (req, res) => {
+    const batch = pendingNotebookBatches.find(b => b.id === req.params.id);
+    if (!batch) {
+      return res.status(404).json({ error: 'Batch not found or already consumed' });
+    }
+    res.json(batch);
+  });
+
+  // WebSocket Server for Real-Time Streaming
+  const wss = new WebSocketServer({ server, path: '/stream' });
+
+  wss.on('connection', (ws: WebSocket) => {
+    console.log('📡 Voice Stream Client Connected');
+    
+    ws.on('message', async (message: string) => {
+      // Backend Gemini usage is deprecated. Logic moved to frontend.
+      // Keeping WS for potential future non-LLM streaming or signaling.
+    });
+
+    ws.on('close', () => console.log('📡 Voice Stream Client Disconnected'));
+  });
+
+  // Public OAuth Verification Legal Routes (crawler-readable static HTML without login or JS requirement)
+  const resolvePublicHtml = (filename: string): string | null => {
+    const candidates = [
+      path.join(process.cwd(), 'public', filename),
+      path.join(process.cwd(), 'dist', filename),
+      path.join(currentDirname, 'public', filename),
+      path.join(currentDirname, 'dist', filename)
+    ];
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    return null;
+  };
+
+  app.get(['/privacy-policy', '/privacy-policy.html', '/privacy'], (req, res, next) => {
+    const htmlPath = resolvePublicHtml('privacy-policy.html');
+    if (htmlPath) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.sendFile(htmlPath);
+    }
+    next();
+  });
+
+  app.get(['/terms-of-service', '/terms-of-service.html', '/terms'], (req, res, next) => {
+    const htmlPath = resolvePublicHtml('terms-of-service.html');
+    if (htmlPath) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.sendFile(htmlPath);
+    }
+    next();
+  });
+
+  // Optional Google Search Console HTML file verification via env var (e.g. GOOGLE_SITE_VERIFICATION_FILE="google1234567890abcdef.html")
+  app.get(/^\/google[a-zA-Z0-9]+\.html$/, (req, res, next) => {
+    const requestedFile = req.path.replace(/^\//, '');
+    const configuredFile = (process.env.GOOGLE_SITE_VERIFICATION_FILE || '').trim();
+    if (configuredFile && requestedFile === configuredFile) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.send(`google-site-verification: ${configuredFile}`);
+    }
+    const diskPath = resolvePublicHtml(requestedFile);
+    if (diskPath) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.sendFile(diskPath);
+    }
+    next();
+  });
+
+  // Bind port 3000 immediately so dev server readiness probes succeed without waiting for Vite warmup
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 Santali Pro Max Server running on http://0.0.0.0:${PORT}`);
+  });
+
+  const injectSiteVerificationMeta = (html: string): string => {
+    const token = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+    if (!token || html.includes('google-site-verification')) return html;
+    const safeToken = token.replace(/[^a-zA-Z0-9_-]/g, '');
+    return html.replace(
+      '</head>',
+      `    <meta name="google-site-verification" content="${safeToken}" />\n  </head>`
+    );
+  };
+
+  // Vite middleware for development
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    // Serve hashed assets with immutable long-term caching
+    app.use('/assets', express.static(path.join(distPath, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+      etag: true,
+    }));
+    // Serve other static files with standard cache
+    app.use(express.static(distPath, {
+      maxAge: '1d',
+      etag: true,
+    }));
+    // Never cache index.html so updates are immediately discovered
+    app.get('*', (req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      const indexFile = path.join(distPath, 'index.html');
+      if (process.env.GOOGLE_SITE_VERIFICATION && fs.existsSync(indexFile)) {
+        const html = injectSiteVerificationMeta(fs.readFileSync(indexFile, 'utf-8'));
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        return res.send(html);
+      }
+      res.sendFile(indexFile);
+    });
+  }
+
+  // Graceful shutdown
+  const handleShutdown = () => {
+    console.log('Shutdown signal received: closing HTTP server');
+    server.close(() => {
+      console.log('HTTP server closed');
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', handleShutdown);
+  process.on('SIGINT', handleShutdown);
+}
+
+startServer();

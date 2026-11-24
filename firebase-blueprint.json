@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "Translation": {
+      "title": "Translation",
+      "description": "Immutable audit and historical log of translations performed in the platform.",
+      "type": "object",
+      "properties": {
+        "input_text": { "type": "string", "maxLength": 50000 },
+        "translated_text": { "type": "string", "maxLength": 100000 },
+        "source_lang": { "type": "string", "maxLength": 50 },
+        "target_lang": { "type": "string", "maxLength": 50 },
+        "timestamp": { "type": "number" },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "verified_dataset_match": { "type": "boolean" }
+      },
+      "required": ["input_text", "translated_text", "source_lang", "target_lang", "timestamp", "user_id", "verified_dataset_match"]
+    },
+    "VoiceLog": {
+      "title": "VoiceLog",
+      "description": "Immutable logs of speech-to-text and voice synthesis interactions.",
+      "type": "object",
+      "properties": {
+        "raw_text": { "type": "string", "maxLength": 20000 },
+        "processed_text": { "type": "string", "maxLength": 20000 },
+        "translated_text": { "type": "string", "maxLength": 20000 },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["raw_text", "processed_text", "translated_text", "user_id", "timestamp"]
+    },
+    "SantaliDataset": {
+      "title": "SantaliDataset",
+      "description": "Verified Santali-Hindi-English parallel corpus entries managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "santali_text": { "type": "string", "maxLength": 50000 },
+        "hindi_text": { "type": "string", "maxLength": 50000 },
+        "confidence": { "type": "number" },
+        "source": { "type": "string", "maxLength": 100 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["santali_text", "hindi_text", "confidence", "source", "timestamp"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "User linguistic ratings and suggested phonetic/grammatical corrections.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "maxLength": 50 },
+        "rating": { "type": "string", "enum": ["up", "down"] },
+        "text": { "type": "string", "maxLength": 5000 },
+        "suggested_correction": { "type": "string", "maxLength": 5000 },
+        "input": { "type": "string", "maxLength": 50000 },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["type", "rating", "text", "input", "user_id", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Registered user account with 6-digit EVV ID, 11-digit UDISE code, RBAC role, salted SHA-256 MPIN hash, and API token quota.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "evvId": { "type": "string", "maxLength": 20, "description": "6-digit Employee/Teacher Verification Code" },
+        "email": { "type": "string", "maxLength": 200 },
+        "mobile": { "type": "string", "maxLength": 20 },
+        "mpinHash": { "type": "string", "maxLength": 128, "description": "Salted SHA-256 MPIN Hash" },
+        "linkedGoogleUid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 200 },
+        "udiseCode": { "type": "string", "maxLength": 30, "description": "11-digit School UDISE+ Code" },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "user", "teacher"] },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected", "suspended"] },
+        "tokensUsed": { "type": "number" },
+        "tokenQuota": { "type": "number" },
+        "costInRs": { "type": "number" },
+        "monthlyLimitRs": { "type": "number" },
+        "lastResetTimestamp": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "failedAttempts": { "type": "number" },
+        "lockoutUntil": { "type": "number" }
+      },
+      "required": ["uid", "fullName", "udiseCode", "role", "status", "tokensUsed", "monthlyLimitRs", "createdAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "User-saved dictionary entries and translation bookmarks.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "maxLength": 128 },
+        "entry_id": { "type": "string", "maxLength": 128 },
+        "input": { "type": "string", "maxLength": 50000 },
+        "output": { "type": "string", "maxLength": 100000 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["user_id", "timestamp"]
+    },
+    "Contribution": {
+      "title": "Contribution",
+      "description": "Community-contributed Santali vocabulary, idioms, and regional usages.",
+      "type": "object",
+      "properties": {
+        "santali_deva": { "type": "string", "maxLength": 5000 },
+        "roman_student": { "type": "string", "maxLength": 5000 },
+        "pos": { "type": "string", "maxLength": 100 },
+        "hindi": { "type": "string", "maxLength": 5000 },
+        "english": { "type": "string", "maxLength": 5000 },
+        "example_santali": { "type": "string", "maxLength": 10000 },
+        "example_hindi": { "type": "string", "maxLength": 10000 },
+        "contributed_by": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["santali_deva", "roman_student", "pos", "hindi", "contributed_by", "timestamp"]
+    },
+    "ContinualHarness": {
+      "title": "ContinualHarness",
+      "description": "Durable memory store for self-correction rules, linguistic overrides, and autonomous learning from user feedback.",
+      "type": "object",
+      "properties": {
+        "source_phrase": { "type": "string", "maxLength": 10000 },
+        "target_correction": { "type": "string", "maxLength": 10000 },
+        "explanation_or_reason": { "type": "string", "maxLength": 10000 },
+        "feedback_type": { "type": "string", "maxLength": 100 },
+        "confidence_score": { "type": "number" },
+        "trigger_count": { "type": "number" },
+        "created_by": { "type": "string", "maxLength": 500 },
+        "is_active": { "type": "boolean" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["source_phrase", "target_correction", "explanation_or_reason", "created_by", "timestamp"]
+    },
+    "UserMdDocument": {
+      "title": "UserMdDocument",
+      "description": "User-authored markdown notes, study guides, and saved linguistic documents.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 500 },
+        "title": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "maxLength": 100000 },
+        "extractedCount": { "type": "number" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["user_id", "content", "timestamp"]
+    },
+    "UserReward": {
+      "title": "UserReward",
+      "description": "Gamified XP, streak, and badge progress for Meru AI companion per user.",
+      "type": "object",
+      "properties": {
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "levelTitle": { "type": "string", "maxLength": 200 },
+        "streak": { "type": "number" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
+        "stats": { "type": "object" },
+        "badges": { "type": "array" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["xp", "level", "levelTitle", "streak", "lastActiveDate", "updatedAt"]
+    },
+    "SystemSecurity": {
+      "title": "SystemSecurity",
+      "description": "Global platform security configuration, lockdown flags, and rate-limit state managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "failSafeActive": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["failSafeActive", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/translations/{translationId}": {
+      "schema": "Translation",
+      "description": "Translation history records (immutable once created)."
+    },
+    "/voice_logs/{logId}": {
+      "schema": "VoiceLog",
+      "description": "Detailed logs of voice-to-text interactions (immutable once created)."
+    },
+    "/santali_dataset/{dataId}": {
+      "schema": "SantaliDataset",
+      "description": "Verified Santali-Hindi dataset (Admin-write, Public-read)."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "User feedback entries (Authenticated create, Admin read/delete)."
+    },
+    "/favorites/{favoriteId}": {
+      "schema": "Favorite",
+      "description": "User favorites (Owner-isolated read/write/delete)."
+    },
+    "/contributions/{contributionId}": {
+      "schema": "Contribution",
+      "description": "Community vocabulary contributions (Authenticated create, Admin curate)."
+    },
+    "/continual_harness/{harnessId}": {
+      "schema": "ContinualHarness",
+      "description": "Durable memory store for self-correction rules and learned linguistic harness."
+    },
+    "/user_md_documents/{docId}": {
+      "schema": "UserMdDocument",
+      "description": "User-isolated markdown study documents."
+    },
+    "/system_security/{docId}": {
+      "schema": "SystemSecurity",
+      "description": "System-wide security flags and administrative controls."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Global user accounts, EVV/UDISE credentials, and token quota tracking."
+    },
+    "/users/{userId}/rewards/{rewardId}": {
+      "schema": "UserReward",
+      "description": "Owner-isolated XP and badge progression per authenticated user."
+    }
+  }
+}

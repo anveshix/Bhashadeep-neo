@@ -1,0 +1,610 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Space+Grotesk:wght@300;500;700&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-outfit: "Outfit", sans-serif;
+  --font-grotesk: "Space Grotesk", sans-serif;
+}
+
+@layer base {
+  /* =========================================================================
+     TWO-THEME TOKEN ARCHITECTURE: DAY (DEEP CLASSROOM) & NIGHT (DEEP QUIET)
+     Shared institutional design language rooted in District Education (DEEP)
+     ========================================================================= */
+
+  /* DEFAULT / DAY THEME — "DEEP Classroom" */
+  :root,
+  [data-theme="day"] {
+    --bg: #F8FAFC; /* Cool, glare-reducing soft slate (bg-slate-50 / #F8FAFC) */
+    --surface: #FFFFFF; /* Pure white for distinct cards */
+    --surface-elevated: #FFFFFF;
+    --surface-sunken: #F1F5F9;
+    --surface-glass: rgba(255, 255, 255, 0.95);
+    --primary: #344B73; /* Academic Indigo / Professional Official Blue */
+    --primary-hover: #293B5C;
+    --primary-active: #21304B;
+    --primary-subtle: #EEF2F7; /* Distinct control background */
+    --primary-contrast: #FFFFFF;
+    --secondary: #657D70; /* Muted Sage */
+    --secondary-subtle: rgba(101, 125, 112, 0.12);
+    --accent: #A96850; /* Restrained Terracotta */
+    --accent-subtle: rgba(169, 104, 80, 0.10);
+    --text: #1E293B; /* Deep charcoal (text-slate-800 / text-slate-900) - No pure black */
+    --text-muted: #64748B; /* text-slate-500 for secondary text */
+    --placeholder: #94A3B8; /* Placeholder text */
+    --border: #E2E8F0; /* border-slate-200 for subtle, elegant borders */
+    --border-strong: #CBD5E1; /* border-slate-300 */
+    --border-subtle: #F1F5F9;
+    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05); /* Ultra-soft, diffused shadow-sm */
+    --shadow-elevated: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    --pattern-opacity: 0.018; /* 1.8% subtle texture */
+    
+    /* Semantic UI elements mapped to tokens */
+    --card-bg: #FFFFFF;
+    --input-bg: #FFFFFF;
+    --output-bg: #F8FAFC;
+    --topbar-bg: #FFFFFF;
+    --sidebar-bg: #FFFFFF;
+    --header-bg: rgba(255, 255, 255, 0.95);
+    --selector-bg: #F1F5F9;
+    --selector-border: #CBD5E1;
+    --selector-text: #1E293B;
+    --scrollbar-thumb: rgba(100, 116, 139, 0.25);
+    --scrollbar-thumb-hover: rgba(100, 116, 139, 0.45);
+    --scrollbar-track: #F8FAFC;
+  }
+
+  /* NIGHT THEME — "DEEP Quiet" (Ocean-Slate & Forest Green Tonal Blending) */
+  [data-theme="night"] {
+    --bg: #070F14; /* Deep Ocean-Slate blended with Forest Green */
+    --surface: #0B161D; /* Clean, dark, solid panel background for maximum text clarity */
+    --surface-elevated: #0F1E27;
+    --surface-sunken: #071217;
+    --surface-glass: rgba(11, 22, 29, 0.88);
+    --primary: #34D399; /* Radiant Emerald Green */
+    --primary-hover: #10B981;
+    --primary-active: #059669;
+    --primary-subtle: rgba(16, 185, 129, 0.14);
+    --primary-contrast: #061B14; /* Deep forest dark text for high-contrast buttons */
+    --secondary: #22D3EE; /* Sleek Neon Cyan */
+    --secondary-subtle: rgba(6, 182, 212, 0.12);
+    --accent: #F59E0B; /* Warm Temple Gold / Copper Accent */
+    --accent-subtle: rgba(245, 158, 11, 0.12);
+    --text: #F1F5F9; /* High-contrast, eye-safe crisp text */
+    --text-muted: #94A3B8; /* Muted slate for secondary labels */
+    --placeholder: #64748B; /* Placeholder text */
+    --border: rgba(217, 119, 6, 0.22); /* Thin gold/copper light border */
+    --border-strong: rgba(217, 119, 6, 0.38); /* Distinct gold-accented frame */
+    --border-subtle: rgba(16, 185, 129, 0.15); /* Soft emerald boundary */
+    --shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.65);
+    --shadow-elevated: 0 20px 50px -5px rgba(0, 0, 0, 0.85);
+    --pattern-opacity: 0.04; /* Very subtle, dark-faded tribal art opacity */
+    
+    /* Semantic UI elements mapped to tokens */
+    --card-bg: #0B161D;
+    --input-bg: #0B161D; /* Clean solid dark */
+    --output-bg: #081418; /* Clean solid forest dark */
+    --topbar-bg: #0D1C24;
+    --sidebar-bg: #081319;
+    --header-bg: rgba(7, 15, 20, 0.94);
+    --selector-bg: #0E1F29;
+    --selector-border: rgba(16, 185, 129, 0.3);
+    --selector-text: #E2E8F0;
+    --scrollbar-thumb: rgba(16, 185, 129, 0.35);
+    --scrollbar-thumb-hover: rgba(52, 211, 153, 0.6);
+    --scrollbar-track: #070F14;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .cultural-header {
+    font-family: var(--font-outfit);
+    font-weight: 900;
+  }
+}
+
+@layer utilities {
+  .organic-btn-primary {
+    background-color: var(--primary);
+    color: var(--primary-contrast);
+    border: 1px solid var(--border);
+    transition: all 0.2s ease-in-out;
+  }
+  .organic-btn-primary:hover {
+    filter: brightness(0.95);
+    box-shadow: 0 4px 12px var(--shadow);
+  }
+  [data-theme="night"] .organic-btn-primary {
+    font-weight: 700;
+  }
+  [data-theme="night"] .organic-btn-primary:hover {
+    filter: brightness(1.1);
+  }
+
+  .markdown-body h1 {
+    color: var(--primary);
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .markdown-body h2 {
+    color: var(--primary);
+    margin-top: 1.25rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .markdown-body h3 {
+    color: var(--primary);
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .markdown-body p {
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .markdown-body ul {
+    list-style-type: disc;
+    padding-left: 1.25rem;
+    margin-bottom: 1rem;
+    color: var(--text);
+  }
+  .markdown-body ol {
+    list-style-type: decimal;
+    padding-left: 1.25rem;
+    margin-bottom: 1rem;
+    color: var(--text);
+  }
+  .markdown-body li {
+    margin-bottom: 0.25rem;
+  }
+  .markdown-body strong {
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .markdown-body em {
+    font-style: italic;
+    color: var(--secondary);
+  }
+  .markdown-body code {
+    background-color: var(--primary-subtle);
+    color: var(--primary);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-family: monospace;
+    border: 1px solid var(--border);
+  }
+  .markdown-body pre {
+    background-color: var(--surface-elevated);
+    color: var(--text);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .markdown-body pre code {
+    background-color: transparent;
+    color: inherit;
+    padding: 0;
+    border: none;
+  }
+  .markdown-body blockquote {
+    border-left: 4px solid var(--accent);
+    padding-left: 1rem;
+    font-style: italic;
+    color: var(--text);
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    background-color: var(--primary-subtle);
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-top-right-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+  }
+
+  /* Subtitle Feed Scrollbar */
+  .subtitle-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .subtitle-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  .subtitle-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 10px;
+  }
+
+  /* Sidebar Middle Scrollbar */
+  .sidebar-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+  .sidebar-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  .sidebar-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  /* High-Visibility Custom Scrollbar for all overflowing sections */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 8px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+
+  /* Compact Horizontal Ribbons / No-Scrollbar Utility */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Global Scrollbar defaults */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+
+  /* Main Content Workspace Surface - High-Contrast Glassmorphic Slate */
+  .digital-slate {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--shadow-elevated) !important;
+    color: var(--text);
+  }
+
+  [data-theme="day"] .digital-slate {
+    background: #F8FAFC !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.05) !important;
+    color: #0F172A !important;
+  }
+
+  /* Thin Gold/Copper Light Rim Glassmorphic Panel (Eye-Comfort & Panel Clarity) */
+  .glass-gold-container {
+    background: rgba(10, 22, 29, 0.82);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.8), 0 0 25px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(255, 215, 0, 0.18);
+  }
+
+  [data-theme="day"] .glass-gold-container {
+    background: #FFFFFF !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04) !important;
+  }
+
+  /* Solid Clean Dark Inner Panel & Output Card (Twin Cards) */
+  .solid-dark-panel,
+  .solid-dark-output {
+    background-color: #081418 !important;
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.65);
+  }
+
+  [data-theme="day"] .solid-dark-panel,
+  [data-theme="day"] .solid-dark-output {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+    color: #111827 !important;
+  }
+
+  [data-theme="day"] .solid-dark-output textarea {
+    color: #111827 !important;
+  }
+
+  [data-theme="day"] .solid-dark-output textarea::placeholder {
+    color: #4B5563 !important;
+    opacity: 1 !important;
+  }
+
+  [data-theme="night"] .solid-dark-output textarea {
+    color: #FFFFFF !important;
+  }
+
+  [data-theme="night"] .solid-dark-output textarea::placeholder {
+    color: #9CA3AF !important;
+    opacity: 1 !important;
+  }
+
+  /* Regal Golden-Green Glow for Jharkhand State & Dumka Administration Insignia */
+  .regal-govt-emblem {
+    border-radius: 50%;
+    overflow: hidden;
+    background-color: transparent !important;
+    filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.7)) drop-shadow(0 0 14px rgba(245, 158, 11, 0.5));
+    transition: filter 0.3s ease;
+  }
+  .regal-govt-emblem:hover {
+    filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.95)) drop-shadow(0 0 22px rgba(245, 158, 11, 0.75));
+  }
+  .regal-govt-emblem img {
+    border-radius: 50%;
+    overflow: hidden;
+    object-fit: cover;
+  }
+
+  /* Sleek Neon Highlights for Language Dropdowns & Action Buttons */
+  .neon-lang-capsule {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(14, 31, 41, 0.95) 50%, rgba(245, 158, 11, 0.15) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: all 0.25s ease;
+  }
+  .neon-lang-capsule:hover {
+    border-color: rgba(52, 211, 153, 0.85);
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .neon-selector {
+    background: linear-gradient(135deg, rgba(14, 31, 41, 0.9) 0%, rgba(8, 20, 25, 0.95) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: all 0.2s ease;
+  }
+  .neon-selector:hover {
+    border-color: rgba(52, 211, 153, 0.8);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  }
+
+  /* Sleek Neon Action Buttons */
+  .neon-btn-attach {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(8, 51, 68, 0.35) 100%);
+    border: 1px solid rgba(6, 182, 212, 0.45);
+    color: #38BDF8;
+    box-shadow: 0 0 10px rgba(6, 182, 212, 0.15);
+    transition: all 0.2s ease;
+  }
+  .neon-btn-attach:hover {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.28) 0%, rgba(8, 51, 68, 0.55) 100%);
+    border-color: #38BDF8;
+    box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
+    color: #E0F2FE;
+    transform: translateY(-1px);
+  }
+
+  .neon-btn-scan {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(69, 26, 3, 0.35) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #FBBF24;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.15);
+    transition: all 0.2s ease;
+  }
+  .neon-btn-scan:hover {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(69, 26, 3, 0.55) 100%);
+    border-color: #FBBF24;
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    color: #FEF3C7;
+    transform: translateY(-1px);
+  }
+
+  .neon-btn-translate {
+    background: linear-gradient(135deg, #059669 0%, #047857 50%, #064E3B 100%);
+    border: 1px solid rgba(52, 211, 153, 0.6);
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4), 0 4px 14px rgba(0, 0, 0, 0.5);
+    color: #FFFFFF;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .neon-btn-translate:hover:not(:disabled) {
+    background: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
+    border-color: #6EE7B7;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.65), 0 6px 18px rgba(0, 0, 0, 0.6);
+    transform: translateY(-1px) scale(1.02);
+  }
+
+  /* Mic Audio Waveform Pulse Rings */
+  @keyframes micPulseRing {
+    0% {
+      transform: scale(0.9);
+      opacity: 0.9;
+    }
+    50% {
+      transform: scale(1.25);
+      opacity: 0.4;
+    }
+    100% {
+      transform: scale(1.55);
+      opacity: 0;
+    }
+  }
+
+  .mic-neon-pulse-ring {
+    animation: micPulseRing 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+
+  /* Cosmic / Galaxy Glow Behind Miru Bot */
+  @keyframes cosmicNebulaRotate {
+    0% {
+      transform: rotate(0deg) scale(1);
+    }
+    50% {
+      transform: rotate(180deg) scale(1.08);
+    }
+    100% {
+      transform: rotate(360deg) scale(1);
+    }
+  }
+
+  @keyframes cosmicStarlightPulse {
+    0%, 100% {
+      opacity: 0.55;
+      transform: scale(0.96);
+    }
+    50% {
+      opacity: 0.92;
+      transform: scale(1.1);
+    }
+  }
+
+  .cosmic-galaxy-nebula {
+    animation: cosmicNebulaRotate 24s linear infinite;
+  }
+
+  .cosmic-starlight-halo {
+    animation: cosmicStarlightPulse 3.5s ease-in-out infinite;
+  }
+
+  /* Institutional Background: Day (Classroom) and Night (Quiet) with Layered Radial Gradients */
+  .morphing-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background-color: transparent !important;
+    transition: background-color 0.35s ease;
+  }
+  
+  [data-theme="day"] .morphing-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 70% 45% at 50% 0%, rgba(214, 182, 106, 0.08) 0%, rgba(214, 182, 106, 0.01) 65%, transparent 85%),
+      radial-gradient(ellipse 45% 35% at 100% 0%, rgba(181, 101, 69, 0.035) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 45% at 0% 100%, rgba(88, 116, 90, 0.04) 0%, transparent 65%),
+      radial-gradient(ellipse 80% 50% at 50% 100%, rgba(36, 59, 100, 0.025) 0%, transparent 75%);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  [data-theme="night"] .morphing-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 70% 45% at 50% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 45% 35% at 100% 0%, rgba(245, 158, 11, 0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 45% at 0% 100%, rgba(6, 182, 212, 0.05) 0%, transparent 65%),
+      radial-gradient(ellipse 80% 50% at 50% 100%, rgba(0, 0, 0, 0.55) 0%, transparent 75%);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Subtle Santhal / Jharkhand-Inspired Geometric Pattern (Strict 1.5% - 3% opacity) */
+  .bg-primitive-side {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: var(--pattern-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D97706' stroke-width='0.75'%3E%3Cpath d='M40 10 L65 35 L40 60 L15 35 Z' /%3E%3Cpath d='M40 20 L55 35 L40 50 L25 35 Z' stroke-width='0.5' /%3E%3Cpath d='M40 25 L40 45' stroke-width='0.6' /%3E%3Cpath d='M30 35 L50 35' stroke-width='0.6' /%3E%3Cpath d='M0 0 L15 15 M80 0 L65 15 M0 80 L15 65 M80 80 L65 65' stroke-width='0.5' /%3E%3C/g%3E%3C/svg%3E");
+    background-size: 60px 60px;
+    transition: opacity 0.3s ease;
+  }
+
+  /* Subtle Modern Geometric Lines */
+  .bg-ai-side {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0.02;
+    background-image: 
+      linear-gradient(135deg, rgba(16, 185, 129, 0.3) 1px, transparent 1px),
+      linear-gradient(45deg, rgba(217, 119, 6, 0.25) 1px, transparent 1px);
+    background-size: 100px 100px;
+    mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+  }
+
+  /* =========================================================================
+     RESPONSIVE ADAPTIVE LAYOUT & PANEL GEOMETRY ENGINE
+     Prevents overlapping between Left Sidebar, Top Panel/Header, and Virtual Keys
+     Ensures complete responsive fluidity & optimal bottom space utilization
+     ========================================================================= */
+
+  /* Left Sidebar Padding Offsets for Top Header, Main Content, and Footer - Slim ~76px-80px (2cm) Sidebar Calibrated */
+  .layout-offset-collapsed,
+  .layout-offset-expanded {
+    padding-left: 6rem !important; /* 96px on mobile (sidebar 76px + 20px clearance) */
+  }
+  @media (min-width: 640px) {
+    .layout-offset-collapsed,
+    .layout-offset-expanded {
+      padding-left: 7rem !important; /* 112px on sm+ (sidebar 80px + 32px clearance) */
+    }
+  }
+
+  /* Virtual Keyboard Docked Positioning Offsets (Prevents colliding with Left Panel) */
+  .keyboard-docked-collapsed,
+  .keyboard-docked-expanded {
+    left: 6rem !important;
+  }
+  @media (min-width: 640px) {
+    .keyboard-docked-collapsed,
+    .keyboard-docked-expanded {
+      left: 7rem !important;
+    }
+  }
+
+  /* Bottom Space Utilization & Keyboard Spacing */
+  .keyboard-open-spacing {
+    padding-bottom: 280px !important;
+  }
+  @media (min-width: 640px) {
+    .keyboard-open-spacing {
+      padding-bottom: 295px !important;
+    }
+  }
+}

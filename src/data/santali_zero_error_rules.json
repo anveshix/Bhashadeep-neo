@@ -1,0 +1,154 @@
+{
+  "metadata": {
+    "title": "Bhasha Deep Santali Zero-Error Morphological & Phonetic Rule Specification",
+    "version": "4.0.0",
+    "author": "Bhasha Deep Linguistic AI Architecture",
+    "description": "Rules to eliminate orthographic corruptions, orphaned hyphens/apostrophes, unvoiced checked consonants, and missing subject-verb agreement."
+  },
+  "error_diagnostics": [
+    {
+      "error_type": "Orphaned Halant/Apostrophe in Aspect Affixation",
+      "corrupted_pattern": "-अकात'-ा / -अकात्'-ा / -अकात'-आ",
+      "root_cause": "Naive string concatenation of raw checked consonant 'त्' (t') with indicative marker 'a' without applying phonetic voicing (Sandhi).",
+      "correction_rule": "Checked consonant 'त्' (t') + Indicative vowel 'a' transforms to voiced 'द' (d) + matra 'ा' (ā) -> '-अकादा' (akad-a).",
+      "examples": [
+        {
+          "corrupted": "नेल-जाँच-अकात'-ा",
+          "corrected": "नेल-जाँच-अकादाञ",
+          "reason": "Voiced sandhi (t' + a -> da) + 1st Person Singular subject marker (-ञ)."
+        },
+        {
+          "corrupted": "compile-अकात'-ा",
+          "corrected": "compile-अकादाञ",
+          "reason": "Hybrid English root + voiced aspect (-अकादा) + subject marker (-ञ)."
+        }
+      ]
+    },
+    {
+      "error_type": "Missing Subject-Verb Pronominal Agreement",
+      "corrupted_pattern": "इञ दो ... नेल-जाँच-अकादा (Missing subject suffix -ञ)",
+      "root_cause": "Failing to attach the pronominal subject marker to the main verb or auxiliary verb.",
+      "correction_rule": "When subject 'इञ' (1st Person Singular) is present, the verb MUST end with '-ञ' (-ń).",
+      "examples": [
+        {
+          "subject": "इञ (I)",
+          "verb_base": "अकादा",
+          "corrected_verb": "अकादाञ"
+        },
+        {
+          "subject": "आम (Thou)",
+          "verb_base": "अकादा",
+          "corrected_verb": "अकादाम"
+        },
+        {
+          "subject": "ओनी (He/She)",
+          "verb_base": "अकादा",
+          "corrected_verb": "अकादाए"
+        }
+      ]
+    },
+    {
+      "error_type": "Verb Root Vowel Corruption",
+      "corrupted_pattern": "चोलोक'-काना",
+      "root_cause": "Uncontrolled vowel mutation during translation generation.",
+      "correction_rule": "Protect core verb roots. Root 'चालाक्' (to go/function) must not be corrupted to 'चोलोक'.",
+      "examples": [
+        {
+          "corrupted": "चोलोक'-काना",
+          "corrected": "चालाक्-काना",
+          "meaning": "Application is running / functioning smoothly."
+        }
+      ]
+    }
+  ],
+  "phonetic_sandhi_rules": {
+    "checked_consonants": {
+      "त्_t_prime": {
+        "voiced_form": "द",
+        "roman_voiced": "d",
+        "rule": "त् + Vowel -> द + Vowel Matra"
+      },
+      "क्_k_prime": {
+        "voiced_form": "ग",
+        "roman_voiced": "g",
+        "rule": "क् + Vowel -> ग + Vowel Matra"
+      },
+      "च्_c_prime": {
+        "voiced_form": "ज",
+        "roman_voiced": "j",
+        "rule": "च् + Vowel -> ज + Vowel Matra"
+      },
+      "प्_p_prime": {
+        "voiced_form": "ब",
+        "roman_voiced": "b",
+        "rule": "प् + Vowel -> ब + Vowel Matra"
+      }
+    }
+  },
+  "pronominal_agreement_matrix": {
+    "1sg_in": {
+      "subject_word": "इञ",
+      "suffix_dev": "ञ",
+      "suffix_rom": "ń"
+    },
+    "2sg_am": {
+      "subject_word": "आम",
+      "suffix_dev": "म",
+      "suffix_rom": "m"
+    },
+    "3sg_oni": {
+      "subject_word": "ओनी",
+      "suffix_dev": "ए",
+      "suffix_rom": "e"
+    },
+    "1du_excl": {
+      "subject_word": "आलीन",
+      "suffix_dev": "लीन",
+      "suffix_rom": "lin"
+    },
+    "1du_incl": {
+      "subject_word": "अलान",
+      "suffix_dev": "लाङ",
+      "suffix_rom": "lan"
+    },
+    "2du_ben": {
+      "subject_word": "बेन",
+      "suffix_dev": "बेन",
+      "suffix_rom": "ben"
+    },
+    "3du_kin": {
+      "subject_word": "किन",
+      "suffix_dev": "किन",
+      "suffix_rom": "kin"
+    },
+    "1pl_excl": {
+      "subject_word": "आले",
+      "suffix_dev": "ले",
+      "suffix_rom": "le"
+    },
+    "1pl_incl": {
+      "subject_word": "आबोन",
+      "suffix_dev": "बोन",
+      "suffix_rom": "bon"
+    },
+    "2pl_pe": {
+      "subject_word": "आपे",
+      "suffix_dev": "पे",
+      "suffix_rom": "pe"
+    },
+    "3pl_ko": {
+      "subject_word": "ओनको",
+      "suffix_dev": "को",
+      "suffix_rom": "ko"
+    }
+  },
+  "protected_root_dictionary": {
+    "चालाक्": "to go / function / run",
+    "हिजुक": "to come",
+    "नेल": "to see / inspect",
+    "दाल": "to strike / beat",
+    "जोम": "to eat",
+    "ञु": "to drink",
+    "कामी": "to work"
+  }
+}

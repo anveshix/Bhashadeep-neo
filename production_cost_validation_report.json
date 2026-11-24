@@ -1,0 +1,940 @@
+{
+  "totalTestCases": 110,
+  "tierBreakdown": {
+    "tier1CacheHits": 19,
+    "tier1CachePercent": 17.27,
+    "tier2LocalTmHits": 1,
+    "tier2LocalTmPercent": 0.91,
+    "tier3GeminiFallback": 90,
+    "tier3GeminiPercent": 81.82,
+    "zeroTokenOffloadPercent": 18.18
+  },
+  "actualGeminiApiMetadata": {
+    "totalGeminiCalls": 90,
+    "totalInputTokens": 26454,
+    "totalOutputTokens": 1973,
+    "totalCachedTokens": 0,
+    "totalThinkingTokens": 0,
+    "totalTokens": 30780,
+    "avgInputTokensPerCall": 293.93,
+    "avgOutputTokensPerCall": 21.92,
+    "avgTotalTokensPerCall": 342,
+    "totalGeminiCostUsd": 0.002576
+  },
+  "latency": {
+    "p50Ms": 1439.85,
+    "p95Ms": 2957.38,
+    "p99Ms": 5223.73,
+    "minMs": 0.02,
+    "maxMs": 8000.7,
+    "avgMs": 1453.78
+  },
+  "costProjections": {
+    "geminiCallsPer1000Translations": 818.2,
+    "estimatedCostPer1000Usd": 0.0234,
+    "estimatedCostPer1000Inr": 2.03,
+    "concurrent2000Users1HourUsd": 0.4684,
+    "concurrent2000Users1HourInr": 40.51,
+    "concurrent2000Users24HoursUsd": 11.2405,
+    "concurrent2000Users24HoursInr": 972.3
+  },
+  "payloadVerification": {
+    "monolithicDumpTransmittedCount": 0,
+    "monolithicKbNeverTransmitted": true,
+    "maxPromptLengthChars": 583,
+    "maxSystemInstructionChars": 488,
+    "maxInputTokensObserved": 349,
+    "thinkingBudgetVerifiedZero": true
+  },
+  "beforeVsAfter": {
+    "before": {
+      "promptTokens": 3500,
+      "outputTokens": 45,
+      "costPer1000Usd": 0.276,
+      "cost1HourUsd": 5.52,
+      "cost24HoursUsd": 132.48,
+      "latencyP50Ms": 1200
+    },
+    "after": {
+      "avgInputTokens": 293.9,
+      "avgOutputTokens": 21.9,
+      "costPer1000Usd": 0.0234,
+      "cost1HourUsd": 0.47,
+      "cost24HoursUsd": 11.24,
+      "latencyP50Ms": 1439.9
+    },
+    "reductionSavingsPercent": {
+      "promptSizeReduction": 91.6,
+      "apiCallOffload": 18.2,
+      "costSavings": 91.5
+    }
+  },
+  "categoryBreakdown": {
+    "common_phrases": {
+      "total": 15,
+      "cache": 2,
+      "tm": 1,
+      "gemini": 12
+    },
+    "long_sentences": {
+      "total": 15,
+      "cache": 0,
+      "tm": 0,
+      "gemini": 15
+    },
+    "repeated_sentences": {
+      "total": 15,
+      "cache": 15,
+      "tm": 0,
+      "gemini": 0
+    },
+    "spelling_variants": {
+      "total": 10,
+      "cache": 2,
+      "tm": 0,
+      "gemini": 8
+    },
+    "code_mixed_hindi": {
+      "total": 10,
+      "cache": 0,
+      "tm": 0,
+      "gemini": 10
+    },
+    "proper_nouns": {
+      "total": 10,
+      "cache": 0,
+      "tm": 0,
+      "gemini": 10
+    },
+    "unknown_words": {
+      "total": 10,
+      "cache": 0,
+      "tm": 0,
+      "gemini": 10
+    },
+    "grammar_heavy": {
+      "total": 15,
+      "cache": 0,
+      "tm": 0,
+      "gemini": 15
+    },
+    "live_speech_finalized": {
+      "total": 10,
+      "cache": 0,
+      "tm": 0,
+      "gemini": 10
+    }
+  },
+  "detailedGeminiCalls": [
+    {
+      "inputTokens": 296,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 308,
+      "estimatedCostUsd": 0.000025799999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 297,
+      "outputTokens": 6,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 303,
+      "estimatedCostUsd": 0.000024075,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 293,
+      "outputTokens": 11,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 304,
+      "estimatedCostUsd": 0.000025275,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 306,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 318,
+      "estimatedCostUsd": 0.000026549999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 281,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 293,
+      "estimatedCostUsd": 0.000024675,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 271,
+      "outputTokens": 4,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 275,
+      "estimatedCostUsd": 0.000021524999999999995,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 292,
+      "outputTokens": 6,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 298,
+      "estimatedCostUsd": 0.0000237,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 276,
+      "outputTokens": 9,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 285,
+      "estimatedCostUsd": 0.0000234,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 296,
+      "outputTokens": 17,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 841,
+      "estimatedCostUsd": 0.000027299999999999996,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 310,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 322,
+      "estimatedCostUsd": 0.00002685,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 277,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 290,
+      "estimatedCostUsd": 0.000024675,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 218,
+      "outputTokens": 9,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 227,
+      "estimatedCostUsd": 0.000019050000000000002,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 349,
+      "outputTokens": 65,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 414,
+      "estimatedCostUsd": 0.000045675,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 321,
+      "outputTokens": 58,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 379,
+      "estimatedCostUsd": 0.000041475,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 286,
+      "outputTokens": 59,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 345,
+      "estimatedCostUsd": 0.00003915,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 321,
+      "outputTokens": 58,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 379,
+      "estimatedCostUsd": 0.000041475,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 313,
+      "outputTokens": 48,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 361,
+      "estimatedCostUsd": 0.000037875,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 340,
+      "outputTokens": 64,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 404,
+      "estimatedCostUsd": 0.0000447,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 311,
+      "outputTokens": 20,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 331,
+      "estimatedCostUsd": 0.000029325,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 322,
+      "outputTokens": 56,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 378,
+      "estimatedCostUsd": 0.00004095,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 311,
+      "outputTokens": 51,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 362,
+      "estimatedCostUsd": 0.000038625000000000004,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 340,
+      "outputTokens": 62,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 402,
+      "estimatedCostUsd": 0.0000441,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 316,
+      "outputTokens": 67,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 383,
+      "estimatedCostUsd": 0.000043799999999999994,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 309,
+      "outputTokens": 48,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 357,
+      "estimatedCostUsd": 0.000037575,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 329,
+      "outputTokens": 22,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 351,
+      "estimatedCostUsd": 0.000031274999999999994,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 315,
+      "outputTokens": 59,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 374,
+      "estimatedCostUsd": 0.000041325,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 322,
+      "outputTokens": 47,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 369,
+      "estimatedCostUsd": 0.00003825,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 296,
+      "outputTokens": 11,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 307,
+      "estimatedCostUsd": 0.000025499999999999996,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 306,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 318,
+      "estimatedCostUsd": 0.000026549999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 297,
+      "outputTokens": 11,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 308,
+      "estimatedCostUsd": 0.000025574999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 234,
+      "outputTokens": 6,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 240,
+      "estimatedCostUsd": 0.00001935,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 293,
+      "outputTokens": 7,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 300,
+      "estimatedCostUsd": 0.000024075000000000002,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 302,
+      "outputTokens": 4,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 306,
+      "estimatedCostUsd": 0.00002385,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 222,
+      "outputTokens": 3,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 225,
+      "estimatedCostUsd": 0.00001755,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 276,
+      "outputTokens": 7,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 283,
+      "estimatedCostUsd": 0.0000228,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 303,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 316,
+      "estimatedCostUsd": 0.000026625,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 297,
+      "outputTokens": 17,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 786,
+      "estimatedCostUsd": 0.000027374999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 308,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 321,
+      "estimatedCostUsd": 0.000027,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 284,
+      "outputTokens": 15,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 299,
+      "estimatedCostUsd": 0.0000258,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 289,
+      "outputTokens": 22,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 311,
+      "estimatedCostUsd": 0.000028274999999999996,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 295,
+      "outputTokens": 14,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 309,
+      "estimatedCostUsd": 0.000026325,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 319,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 331,
+      "estimatedCostUsd": 0.000027524999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 311,
+      "outputTokens": 16,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 327,
+      "estimatedCostUsd": 0.000028125,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 289,
+      "outputTokens": 20,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 309,
+      "estimatedCostUsd": 0.000027675,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 286,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 299,
+      "estimatedCostUsd": 0.00002535,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 295,
+      "outputTokens": 22,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 317,
+      "estimatedCostUsd": 0.000028725,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 312,
+      "outputTokens": 26,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 338,
+      "estimatedCostUsd": 0.0000312,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 300,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 313,
+      "estimatedCostUsd": 0.000026399999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 310,
+      "outputTokens": 19,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 329,
+      "estimatedCostUsd": 0.00002895,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 322,
+      "outputTokens": 27,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 349,
+      "estimatedCostUsd": 0.00003225,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 285,
+      "outputTokens": 33,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 318,
+      "estimatedCostUsd": 0.000031275,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 312,
+      "outputTokens": 29,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 341,
+      "estimatedCostUsd": 0.0000321,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 309,
+      "outputTokens": 23,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 332,
+      "estimatedCostUsd": 0.000030075,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 308,
+      "outputTokens": 32,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 340,
+      "estimatedCostUsd": 0.000032699999999999995,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 303,
+      "outputTokens": 25,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 328,
+      "estimatedCostUsd": 0.000030225,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 287,
+      "outputTokens": 25,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 312,
+      "estimatedCostUsd": 0.000029024999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 308,
+      "outputTokens": 32,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 340,
+      "estimatedCostUsd": 0.000032699999999999995,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 330,
+      "outputTokens": 28,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 358,
+      "estimatedCostUsd": 0.00003315,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 318,
+      "outputTokens": 27,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 345,
+      "estimatedCostUsd": 0.00003195,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 309,
+      "outputTokens": 32,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 341,
+      "estimatedCostUsd": 0.000032775,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 302,
+      "outputTokens": 22,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 324,
+      "estimatedCostUsd": 0.00002925,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 276,
+      "outputTokens": 23,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 299,
+      "estimatedCostUsd": 0.0000276,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 288,
+      "outputTokens": 28,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 316,
+      "estimatedCostUsd": 0.000029999999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 296,
+      "outputTokens": 26,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 322,
+      "estimatedCostUsd": 0.000029999999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 307,
+      "outputTokens": 26,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 333,
+      "estimatedCostUsd": 0.000030825,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 316,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 328,
+      "estimatedCostUsd": 0.000027299999999999996,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 307,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 320,
+      "estimatedCostUsd": 0.000026924999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 296,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 309,
+      "estimatedCostUsd": 0.000026099999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 296,
+      "outputTokens": 10,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 306,
+      "estimatedCostUsd": 0.000025199999999999996,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 272,
+      "outputTokens": 18,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 290,
+      "estimatedCostUsd": 0.000025799999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 299,
+      "outputTokens": 20,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 742,
+      "estimatedCostUsd": 0.000028425,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 271,
+      "outputTokens": 11,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 382,
+      "estimatedCostUsd": 0.000023624999999999995,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 299,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 447,
+      "estimatedCostUsd": 0.000026025,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 277,
+      "outputTokens": 9,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 801,
+      "estimatedCostUsd": 0.000023475,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 297,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 309,
+      "estimatedCostUsd": 0.000025875,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 287,
+      "outputTokens": 13,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 300,
+      "estimatedCostUsd": 0.000025424999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 312,
+      "outputTokens": 14,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 326,
+      "estimatedCostUsd": 0.0000276,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 282,
+      "outputTokens": 6,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 288,
+      "estimatedCostUsd": 0.000022950000000000002,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 313,
+      "outputTokens": 8,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 321,
+      "estimatedCostUsd": 0.000025875000000000002,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 317,
+      "outputTokens": 5,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 322,
+      "estimatedCostUsd": 0.000025274999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 260,
+      "outputTokens": 16,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 276,
+      "estimatedCostUsd": 0.000024299999999999994,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 220,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 232,
+      "estimatedCostUsd": 0.0000201,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 256,
+      "outputTokens": 21,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 277,
+      "estimatedCostUsd": 0.0000255,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 246,
+      "outputTokens": 17,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 263,
+      "estimatedCostUsd": 0.00002355,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 249,
+      "outputTokens": 15,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 264,
+      "estimatedCostUsd": 0.000023174999999999997,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 254,
+      "outputTokens": 9,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 263,
+      "estimatedCostUsd": 0.00002175,
+      "promptSnippet": "Direct Translation Task:\nFrom: Santali (Devanagari)\nTo: Hindi\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 252,
+      "outputTokens": 19,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 271,
+      "estimatedCostUsd": 0.000024599999999999998,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 262,
+      "outputTokens": 12,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 453,
+      "estimatedCostUsd": 0.00002325,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 248,
+      "outputTokens": 20,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 268,
+      "estimatedCostUsd": 0.0000246,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    },
+    {
+      "inputTokens": 264,
+      "outputTokens": 15,
+      "cachedTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 279,
+      "estimatedCostUsd": 0.0000243,
+      "promptSnippet": "Direct Translation Task:\nFrom: Hindi\nTo: Santali (Devanagari)\nMode: General\nRule: Return ONLY the ex"
+    }
+  ]
+}

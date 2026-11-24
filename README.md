@@ -1,11 +1,12 @@
-<div align="center">
+# Miru Santali Translator
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A real-time bidirectional translation and education platform for Santali and Hindi.
 
-  <h1>Built with AI Studio</h2>
-
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+## Project Structure
+- `PDA/`: Personal Digital Assistant management/logs.
+- `AI/`: AI-related orchestration logic.
+- `knowledge/`: Domain-specific glossaries and Santali linguistic data.
+- `docs/`: Technical and user documentation.
+- `prompts/`: System prompt library.
+- `agents/`: Agent configuration and instructions.
+- `workflows/`: Task and process workflows.
