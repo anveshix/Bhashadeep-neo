@@ -13,6 +13,7 @@
  */
 
 import { fastTM } from './translationPipeline';
+import { attachUserIdentityHeaders } from './currentUserIdentity';
 import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
@@ -657,7 +658,7 @@ Rewrite into 100% natural, fluent, standard Hindi with ZERO untranslated Santali
       try {
         const backupRes = await fetch('/api/translate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: attachUserIdentityHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
             text: trimmed,
             sourceLang: effectiveSourceLang,

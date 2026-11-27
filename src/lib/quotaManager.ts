@@ -1124,9 +1124,15 @@ class QuotaManager {
 
     if (typeof window !== 'undefined') {
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        // Attach a Firebase ID token when available so the server can verify account
+        // ownership and return full quota/role details instead of a minimal status-only reply.
+        const bearerToken = await this.getAuthBearerToken().catch(() => null);
+        if (bearerToken) headers['Authorization'] = `Bearer ${bearerToken}`;
+
         const resp = await fetch('/api/auth/status-check', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ uid: uid || undefined, email: email || undefined })
         });
         if (resp.ok) {

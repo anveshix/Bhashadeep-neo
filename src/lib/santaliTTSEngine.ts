@@ -1,4 +1,5 @@
 import { isOlChiki, olChikiToDevanagari } from './santaliScriptBridge';
+import { attachUserIdentityHeaders } from './currentUserIdentity';
 
 /**
  * Santali Phonetic & Speech Synthesis Engine with Sarvam AI & Bhashini Integration
@@ -141,6 +142,72 @@ export interface SantaliSpeechOptions {
 }
 
 /**
+ * The TTS API ceiling (Sarvam/Bhashini both cap single-call inputs at 480 characters).
+ * Kept lower than that as the SOURCE-text split target (before phonetic preparation, which
+ * can slightly lengthen text, e.g. nasalization expansions), leaving headroom so the processed
+ * chunk still safely clears the hard 480-char API limit.
+ */
+const TTS_SOURCE_CHUNK_TARGET_LEN = 400;
+const TTS_API_HARD_LIMIT = 480;
+
+/**
+ * Splits text into sentence-aware chunks so long translations/documents are spoken in full
+ * instead of being silently truncated at the TTS API's 480-character limit.
+ *
+ * Prefers splitting at sentence-ending punctuation used across Hindi/Santali/English
+ * (। . ! ? ;); a single sentence longer than the target length is hard-split at the nearest
+ * word boundary so no chunk ever exceeds the API's hard limit.
+ */
+export function splitTextIntoTtsChunks(
+  text: string,
+  targetLen: number = TTS_SOURCE_CHUNK_TARGET_LEN
+): string[] {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= targetLen) return [trimmed];
+
+  const sentenceRegex = /[^।.!?;]+[।.!?;]*\s*/g;
+  const sentences = trimmed.match(sentenceRegex) || [trimmed];
+
+  const hardSplitLongSentence = (sentence: string): string[] => {
+    const pieces: string[] = [];
+    let remaining = sentence;
+    while (remaining.length > targetLen) {
+      let cut = remaining.lastIndexOf(' ', targetLen);
+      if (cut <= 0) cut = targetLen;
+      pieces.push(remaining.slice(0, cut).trim());
+      remaining = remaining.slice(cut).trim();
+    }
+    if (remaining) pieces.push(remaining);
+    return pieces;
+  };
+
+  const chunks: string[] = [];
+  let current = '';
+  for (const sentence of sentences) {
+    if (sentence.length > targetLen) {
+      if (current.trim()) {
+        chunks.push(current.trim());
+        current = '';
+      }
+      chunks.push(...hardSplitLongSentence(sentence));
+      continue;
+    }
+    if (current && (current.length + sentence.length) > targetLen) {
+      chunks.push(current.trim());
+      current = sentence;
+    } else {
+      current += sentence;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+
+  // Final safety net: guarantee nothing ever reaches the engines above the hard API limit,
+  // even after phonetic preparation potentially lengthens a chunk.
+  return chunks.filter(Boolean).map(c => c.slice(0, TTS_API_HARD_LIMIT));
+}
+
+/**
  * Dedicated Santali Speech Synthesis Service
  * 
  * Combines Sarvam AI Indic Neural TTS with Bhashini ULCA TTS & Web Speech fallback.
@@ -158,6 +225,9 @@ class SantaliTTSService {
   private currentAbortController: AbortController | null = null;
   private activeRequestId: number = 0;
   private currentStateChangeCallback: ((speakingId: string | null) => void) | null = null;
+  // Resolver for whichever TTS chunk is currently mid-playback, so stop() (barge-in) can force
+  // the sequential chunk-playback loop in speak() to unblock instead of hanging forever.
+  private pendingChunkSettle: ((ok: boolean) => void) | null = null;
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -376,65 +446,141 @@ class SantaliTTSService {
       ...options
     };
 
-    // Prepare phonetically refined Santali text (truncated to stay within 480 characters)
-    const rawText = (text || '').trim().slice(0, 480);
     const dialect = opts.dialect || this.currentDialect;
     const tonality = opts.tonality || this.currentTonality;
-    const processedText = prepareSantaliPhoneticsForSpeech(rawText, { dialect, tonality }).slice(0, 480);
 
-    if (!processedText) {
+    const rawText = (text || '').trim();
+    if (!rawText) {
       if (onStateChange) onStateChange(null);
       return false;
     }
 
-    const requestedEngine = opts.engine || this.preferredEngine || 'auto';
-
-    // 1. If Bhashini engine explicitly chosen
-    if (requestedEngine === 'bhashini' && Date.now() >= this.bhashiniCooldownUntil) {
-      try {
-        const success = await this.speakWithBhashini(processedText, id, requestId, opts, onStateChange);
-        if (success) return true;
-      } catch {
-        if (requestId !== this.activeRequestId) return false;
-      }
-    }
-
-    // 2. Primary / Default Engine: Sarvam AI Bulbul (v3 / v2)
-    const preferSarvam = requestedEngine === 'sarvam' || requestedEngine === 'auto';
-    if (preferSarvam && Date.now() >= this.sarvamCooldownUntil) {
-      try {
-        const config = this.getSarvamAcousticConfig(opts);
-        const success = await this.speakWithSarvamAI(
-          processedText,
-          id,
-          config,
-          opts,
-          requestId,
-          onStateChange
-        );
-
-        if (success) return true;
-      } catch {
-        if (requestId !== this.activeRequestId) return false;
-      }
-    }
-
-    // 3. Fallback to Bhashini if auto mode and Sarvam didn't complete
-    if (requestedEngine === 'auto' && Date.now() >= this.bhashiniCooldownUntil) {
-      try {
-        const success = await this.speakWithBhashini(processedText, id, requestId, opts, onStateChange);
-        if (success) return true;
-      } catch {
-        if (requestId !== this.activeRequestId) return false;
-      }
-    }
-
-    if (requestId !== this.activeRequestId) {
+    // Split BEFORE phonetic preparation so chunk boundaries land on real sentence breaks in
+    // the source text (not mid-word inside a phonetically-expanded form). Any translation or
+    // document-mode output longer than the 480-char TTS API limit is spoken in full across
+    // multiple sequential chunks instead of being silently cut off.
+    const rawChunks = splitTextIntoTtsChunks(rawText);
+    if (rawChunks.length === 0) {
+      if (onStateChange) onStateChange(null);
       return false;
     }
 
-    // 4. Browser Web Speech Synthesis Fallback
-    return this.speakWithWebSpeech(processedText, id, requestId, options, onStateChange);
+    let anySucceeded = false;
+    for (let i = 0; i < rawChunks.length; i++) {
+      if (requestId !== this.activeRequestId) break; // superseded or stopped (barge-in) mid-sequence
+
+      const processedChunk = prepareSantaliPhoneticsForSpeech(rawChunks[i], { dialect, tonality }).slice(0, TTS_API_HARD_LIMIT);
+      if (!processedChunk) continue;
+
+      const isFirstChunk = i === 0;
+      const isLastChunk = i === rawChunks.length - 1;
+      const chunkOk = await this.speakProcessedChunk(processedChunk, id, opts, requestId, onStateChange, isFirstChunk, isLastChunk);
+
+      if (chunkOk) {
+        anySucceeded = true;
+      } else {
+        break; // Don't read remaining chunks out of order after a failure/interruption.
+      }
+    }
+
+    if (!anySucceeded && requestId === this.activeRequestId && onStateChange) {
+      onStateChange(null);
+    }
+    return anySucceeded;
+  }
+
+  /**
+   * Runs the existing Bhashini -> Sarvam -> Bhashini -> WebSpeech fallback chain for ONE
+   * already phonetically-prepared chunk (≤480 chars), and resolves only once that chunk's
+   * playback has actually ENDED (not merely started) — so speak() can safely await it before
+   * moving on to the next chunk. Resolves false if every engine fails to even start, or if
+   * stop() (barge-in) interrupts playback before it naturally ends.
+   */
+  private speakProcessedChunk(
+    processedText: string,
+    id: string,
+    opts: SantaliSpeechOptions,
+    requestId: number,
+    onStateChange: ((speakingId: string | null) => void) | undefined,
+    isFirstChunk: boolean,
+    isLastChunk: boolean
+  ): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      const settle = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (this.pendingChunkSettle === settle) this.pendingChunkSettle = null;
+        resolve(ok);
+      };
+      this.pendingChunkSettle = settle;
+
+      // Only the FIRST chunk fires the caller's onStart, and only the LAST chunk fires onEnd —
+      // from the caller's perspective, the whole multi-chunk utterance is one continuous speech
+      // turn, exactly as before this chunking change.
+      const chunkOptions: SantaliSpeechOptions = {
+        ...opts,
+        onStart: isFirstChunk ? opts.onStart : undefined,
+        onEnd: () => {
+          if (isLastChunk && opts.onEnd) opts.onEnd();
+          settle(true);
+        },
+        onError: (err: any) => {
+          if (opts.onError) opts.onError(err);
+          settle(false);
+        }
+      };
+
+      const requestedEngine = chunkOptions.engine || this.preferredEngine || 'auto';
+
+      (async () => {
+        try {
+          // 1. If Bhashini engine explicitly chosen
+          if (requestedEngine === 'bhashini' && Date.now() >= this.bhashiniCooldownUntil) {
+            try {
+              const started = await this.speakWithBhashini(processedText, id, requestId, chunkOptions, onStateChange);
+              if (started) return; // settle() happens later via chunkOptions.onEnd/onError
+            } catch {
+              if (requestId !== this.activeRequestId) { settle(false); return; }
+            }
+          }
+
+          // 2. Primary / Default Engine: Sarvam AI Bulbul (v3 / v2)
+          const preferSarvam = requestedEngine === 'sarvam' || requestedEngine === 'auto';
+          if (preferSarvam && Date.now() >= this.sarvamCooldownUntil) {
+            try {
+              const config = this.getSarvamAcousticConfig(chunkOptions);
+              const started = await this.speakWithSarvamAI(processedText, id, config, chunkOptions, requestId, onStateChange);
+              if (started) return;
+            } catch {
+              if (requestId !== this.activeRequestId) { settle(false); return; }
+            }
+          }
+
+          // 3. Fallback to Bhashini if auto mode and Sarvam didn't complete
+          if (requestedEngine === 'auto' && Date.now() >= this.bhashiniCooldownUntil) {
+            try {
+              const started = await this.speakWithBhashini(processedText, id, requestId, chunkOptions, onStateChange);
+              if (started) return;
+            } catch {
+              if (requestId !== this.activeRequestId) { settle(false); return; }
+            }
+          }
+
+          if (requestId !== this.activeRequestId) {
+            settle(false);
+            return;
+          }
+
+          // 4. Browser Web Speech Synthesis Fallback
+          const webSpeechStarted = this.speakWithWebSpeech(processedText, id, requestId, chunkOptions, onStateChange);
+          if (!webSpeechStarted) settle(false);
+          // else: settle() fires later via chunkOptions.onEnd/onError from utterance events
+        } catch {
+          settle(false);
+        }
+      })();
+    });
   }
 
   /**
@@ -545,6 +691,7 @@ class SantaliTTSService {
       if (userSarvamKey) {
         headers['x-sarvam-key'] = userSarvamKey.trim();
       }
+      attachUserIdentityHeaders(headers);
 
       let res: Response;
       const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
@@ -631,6 +778,7 @@ class SantaliTTSService {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
       if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+      attachUserIdentityHeaders(headers);
 
       let res: Response;
       const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
@@ -766,6 +914,16 @@ class SantaliTTSService {
   public stop(): void {
     // 1. Invalidate any in-flight request sequences
     this.activeRequestId++;
+
+    // 1b. Force-settle any TTS chunk currently awaited by speak()'s sequential chunk loop.
+    // Without this, barge-in mid-chunk would leave that chunk's promise pending forever
+    // (its audio/utterance onended never fires because we're about to null those handlers
+    // below), hanging the multi-chunk speak() call indefinitely.
+    if (this.pendingChunkSettle) {
+      const settle = this.pendingChunkSettle;
+      this.pendingChunkSettle = null;
+      try { settle(false); } catch (e) {}
+    }
 
     // 2. Abort active fetch request if pending
     if (this.currentAbortController) {

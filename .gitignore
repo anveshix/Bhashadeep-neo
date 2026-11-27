@@ -7,3 +7,9 @@ coverage/
 .env
 .env*
 !.env.example
+
+# Server-local runtime state: user registry, Sheets config, TTS/SSRF caches, admin secret.
+# These hold live user PINs/emails and signing secrets and must never be committed.
+.bhashadeep-auth-registry.json
+.bhashadeep-sheets-config.json
+.bhashadeep-admin-secret.json

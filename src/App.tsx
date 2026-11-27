@@ -8,6 +8,7 @@ import { validatePhoneticSantali, normalizeDialect, ValidationResult } from './l
 import { santaliTTS, SARVAM_SPEAKERS, TTSEngineType } from './lib/santaliTTSEngine';
 import { getDualScriptSantali, isOlChiki, devanagariToOlChiki, olChikiToDevanagari } from './lib/santaliScriptBridge';
 import { checkSpeechSupport, requestMicPermission, cleanupSpeechRecognition, MicState } from './lib/voiceManager';
+import { attachUserIdentityHeaders } from './lib/currentUserIdentity';
 import { getSpeechRecognitionLang, isDefaultHindiScriptSetup, enforceHindiDevanagariText, enforceLiveTypingHindiRule, transliterateToHindiAsync } from './lib/devanagariRuleEngine';
 import { SohraiRobot } from './components/SohraiRobot';
 import { getSantaliLinguisticContext, parseTextOrMarkdownContent, NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_GRAMMAR_PARADIGMS, searchFullSantaliDatabase } from './data/santaliGrammarContext';
@@ -1561,6 +1562,7 @@ export default function App() {
               if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
               const inferenceKey = localStorage.getItem('bhashini_inference_key');
               if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+              attachUserIdentityHeaders(headers);
 
               const resp = await fetch('/api/stt', {
                 method: 'POST',
@@ -2040,17 +2042,24 @@ export default function App() {
           }
         } finally {
           isAiStreamBusyRef.current = false;
-          const nextQueued = (pendingQueuedTextRef.current || sourceTextRef.current || '').trim();
-          const normQueued = (hindiScriptRuleActive && isDefaultHindiScriptSetup(sourceLang) && /[a-zA-Z]/.test(nextQueued))
-            ? enforceHindiDevanagariText(nextQueued, sourceLang).trim()
-            : nextQueued;
-          if (normQueued && normQueued !== cleanInput && normQueued !== lastCompletedAiSourceRef.current) {
-            pendingQueuedTextRef.current = '';
-            setTimeout(() => {
-              handleTranslate(sourceTextRef.current);
-            }, 30);
-          } else {
-            pendingQueuedTextRef.current = '';
+          // Only this run's own completion should decide whether to re-queue a follow-up
+          // translate. If a newer run already superseded this one (currentTranslateRun.current
+          // !== runId), that newer run owns isAiStreamBusyRef/queuing already — re-queuing here
+          // too would fire a second overlapping pipeline call (duplicate Bhashini/Gemini spend)
+          // for every fast keystroke instead of just the latest one.
+          if (currentTranslateRun.current === runId) {
+            const nextQueued = (pendingQueuedTextRef.current || sourceTextRef.current || '').trim();
+            const normQueued = (hindiScriptRuleActive && isDefaultHindiScriptSetup(sourceLang) && /[a-zA-Z]/.test(nextQueued))
+              ? enforceHindiDevanagariText(nextQueued, sourceLang).trim()
+              : nextQueued;
+            if (normQueued && normQueued !== cleanInput && normQueued !== lastCompletedAiSourceRef.current) {
+              pendingQueuedTextRef.current = '';
+              setTimeout(() => {
+                handleTranslate(sourceTextRef.current);
+              }, 30);
+            } else {
+              pendingQueuedTextRef.current = '';
+            }
           }
         }
 
