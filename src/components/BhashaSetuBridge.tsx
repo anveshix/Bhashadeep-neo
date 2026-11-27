@@ -154,9 +154,9 @@ STRICT RULES:
 5. IMPORTANT REASONING STEP: Think about the translation step-by-step in a <reasoning> XML block before providing the final translation.`;
 
       const response = await callGeminiWithRetry(ai, {
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: prompt,
-        config: { temperature: 0.2 }
+        config: { thinkingConfig: { thinkingLevel: 'LOW' } }
       });
 
       let resultText = (response.text || 'Translation failed.').trim();

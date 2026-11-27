@@ -9,7 +9,7 @@ import { createServer } from 'http';
 import crypto from 'crypto';
 import * as cheerio from 'cheerio';
 import dotenv from 'dotenv';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { SantaliZeroErrorEngine } from './src/utils/santaliZeroErrorEngine';
 import {
   enforceHolisticSantaliGrammar,
@@ -30,12 +30,22 @@ import {
   santaliMind,
   buildMindContextForPrompt,
   auditTranslationFidelity,
-  translateViaReverseEngineeredMind
+  translateViaReverseEngineeredMind,
+  scoreSantaliPairPurity
 } from './src/lib/santaliReverseEngineeredMind';
 import {
   applyDomanSahuSameerStandard,
+  applySameerSurgeonGate,
+  auditSameerCompliance,
   getDomanSahuSameerPromptDirectives
 } from './src/lib/domanSahuSameerUtrahiRules';
+import {
+  detectInputLanguage,
+  buildSanthalParganaUnderstandingHints,
+  extractSanthalParganaRagContext,
+  buildUnifiedSanthalParganaSystemInstruction,
+  lookupSanthalParganaExact
+} from './src/lib/santhalParganaEngine';
 
 dotenv.config();
 
@@ -150,48 +160,65 @@ async function startServer() {
     res.json({ available: hasKey });
   });
 
-  // Helper to normalize and sanitize model name
+  // Helper to normalize and sanitize model name to valid active Gemini 4 Flash (gemini-4-hydrogen)
   const resolveModelName = (model?: string): string => {
-    if (!model) return 'gemini-3.8-flash';
-    if (model.includes('pro') && !model.includes('gemini-pro')) {
-      return 'gemini-3.7-pro';
+    if (!model) return 'gemini-4-hydrogen';
+    const m = model.trim().toLowerCase();
+    if (m === 'gemini-4-hydrogen' || m === 'gemini-3.1-flash-lite') {
+      return m;
     }
     if (
-      model.includes('3.6') ||
-      model.includes('3.5-flash-lite') ||
-      model.includes('2.5') ||
-      model.includes('1.5') ||
-      model.includes('2.0') ||
-      model.includes('gemini-pro')
+      m.includes('3.8') ||
+      m.includes('3.7') ||
+      m.includes('3.6') ||
+      m.includes('3.5') ||
+      m.includes('2.5') ||
+      m.includes('2.0') ||
+      m.includes('1.5') ||
+      m.includes('gemini-pro') ||
+      m.includes('flash') ||
+      m.includes('pro')
     ) {
-      return 'gemini-3.8-flash';
+      return 'gemini-4-hydrogen';
     }
     return model;
   };
 
-  // Helper to sanitize Gemini configuration per @google/genai gemini-3.8-flash / gemini-3.7-pro spec
+  // Helper to sanitize Gemini configuration per @google/genai gemini-4-hydrogen spec
   const sanitizeConfig = (config?: any, modelName?: string): any => {
     const cleanConfig = config && typeof config === 'object' ? { ...config } : {};
-    // Remove deprecated sampling parameters on Gemini 3.7 / 3.8 reasoning models
-    if (!modelName || modelName === 'gemini-3.8-flash' || modelName === 'gemini-3.7-pro') {
+    const isGemini4 = !modelName || modelName.startsWith('gemini-4');
+
+    // Never pass deprecated sampling parameters on Gemini 4 models
+    if (isGemini4) {
       delete cleanConfig.temperature;
       delete cleanConfig.topP;
       delete cleanConfig.topK;
       delete cleanConfig.candidateCount;
     }
+
     if (cleanConfig.thinkingConfig) {
       const tc = cleanConfig.thinkingConfig;
       if (!tc || 'thinkingBudget' in tc || !('thinkingLevel' in tc)) {
         delete cleanConfig.thinkingConfig;
-      } else if (tc.thinkingLevel === 'MINIMAL') {
-        cleanConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+      } else {
+        const lvl = String(tc.thinkingLevel).toUpperCase();
+        if (lvl === 'HIGH') {
+          cleanConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.HIGH };
+        } else if (lvl === 'MEDIUM') {
+          cleanConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.MEDIUM };
+        } else {
+          cleanConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+        }
       }
     }
-    if (modelName === 'gemini-3.8-flash' && !cleanConfig.thinkingConfig) {
-      cleanConfig.thinkingConfig = { thinkingLevel: 'LOW' };
-    } else if (modelName && modelName !== 'gemini-3.8-flash' && modelName !== 'gemini-3.7-pro' && cleanConfig.thinkingConfig) {
+
+    if (isGemini4 && !cleanConfig.thinkingConfig) {
+      cleanConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.MEDIUM };
+    } else if (!isGemini4 && cleanConfig.thinkingConfig) {
       delete cleanConfig.thinkingConfig;
     }
+
     return Object.keys(cleanConfig).length > 0 ? cleanConfig : undefined;
   };
 
@@ -476,7 +503,7 @@ async function startServer() {
     }
   });
 
-  // Helper to invoke Sarvam AI Chat completion (sarvam-105b-conversations)
+  // Helper to invoke Sarvam AI Chat completion (sarvam-105b-conversations with sarvam-m fast fallback)
   const callSarvamChat = async (
     systemPrompt: string,
     userMessage: string,
@@ -484,56 +511,86 @@ async function startServer() {
     customSarvamKey?: string,
     model: string = 'sarvam-105b-conversations'
   ): Promise<{ text: string; model: string } | null> => {
-    const key = customSarvamKey || process.env.SARVAM_API_KEY;
+    const key = (customSarvamKey || process.env.SARVAM_API_KEY || '').trim();
     if (!key) return null;
 
-    try {
-      const messages: any[] = [];
-      if (systemPrompt && systemPrompt.trim()) {
-        messages.push({ role: 'system', content: systemPrompt.trim() });
-      }
+    const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [];
+    if (systemPrompt && systemPrompt.trim()) {
+      const trimmedSys = systemPrompt.trim();
+      messages.push({
+        role: 'system',
+        content: trimmedSys.length > 12000 ? trimmedSys.slice(0, 12000) : trimmedSys
+      });
+    }
 
-      if (Array.isArray(history) && history.length > 0) {
-        const slice = history.slice(-6);
-        for (const h of slice) {
-          const role = h.role === 'user' ? 'user' : 'assistant';
-          const content = h.content || h.text || '';
-          if (content) {
-            messages.push({ role, content });
-          }
+    if (Array.isArray(history) && history.length > 0) {
+      const slice = history.slice(-6);
+      for (const h of slice) {
+        const role: 'user' | 'assistant' = h.role === 'user' ? 'user' : 'assistant';
+        const content = String(h.content || h.text || '').trim();
+        if (content) {
+          messages.push({ role, content });
         }
       }
-
-      messages.push({ role: 'user', content: userMessage });
-
-      const resp = await fetchWithTimeout('https://api.sarvam.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'api-subscription-key': key.trim(),
-        },
-        body: JSON.stringify({
-          model,
-          messages,
-          max_tokens: 1000,
-          temperature: 0.65,
-        }),
-      }, 14000);
-
-      if (!resp.ok) {
-        console.warn(`Sarvam Chat returned HTTP ${resp.status}`);
-        return null;
-      }
-
-      const data: any = await resp.json();
-      const choice = data?.choices?.[0];
-      const reply = choice?.message?.content || choice?.message?.reasoning_content;
-      if (reply && typeof reply === 'string' && reply.trim()) {
-        return { text: reply.trim(), model };
-      }
-    } catch (err: any) {
-      console.warn('Sarvam chat call error:', err.message);
     }
+
+    messages.push({ role: 'user', content: String(userMessage || '').trim() });
+
+    const invokeSarvamModel = async (
+      candidateModel: string,
+      timeoutMs: number
+    ): Promise<{ text: string; model: string } | null> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch('https://api.sarvam.ai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'api-subscription-key': key,
+          },
+          body: JSON.stringify({
+            model: candidateModel,
+            messages,
+            max_tokens: 1000,
+            temperature: 0.65,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!resp.ok) {
+          return null;
+        }
+
+        const data: any = await resp.json();
+        const choice = data?.choices?.[0];
+        const reply = choice?.message?.content || choice?.message?.reasoning_content;
+        if (reply && typeof reply === 'string' && reply.trim()) {
+          return { text: reply.trim(), model: candidateModel };
+        }
+        return null;
+      } catch (err: any) {
+        const isAbort = err?.name === 'AbortError' || /abort/i.test(String(err?.message || ''));
+        if (!isAbort) {
+          console.log(`[Sarvam] ${candidateModel} failover skipped: ${err?.message || 'request failed'}`);
+        }
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    // Primary Sarvam model with realistic timeout for 105B reasoning model
+    const primaryTimeout = model.includes('105b') ? 28000 : 18000;
+    const primaryRes = await invokeSarvamModel(model, primaryTimeout);
+    if (primaryRes) return primaryRes;
+
+    // Fast fallback to sarvam-m if the larger model timed out or returned non-OK
+    if (model !== 'sarvam-m') {
+      const fallbackRes = await invokeSarvamModel('sarvam-m', 15000);
+      if (fallbackRes) return fallbackRes;
+    }
+
     return null;
   };
 
@@ -870,14 +927,18 @@ async function startServer() {
         } catch {}
       }
 
-      // Fallback 2: Retry with gemini-3.8-flash without optional thinkingConfig if transient schema/config error occurred
+      // Fallback 2: Retry with gemini-4-hydrogen (LOW thinking) and gemini-3.1-flash-lite
       if (!isKeyInvalid) {
-        const fallbackModels = ['gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+        const fallbackModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
         for (const fallbackModel of fallbackModels) {
           try {
             const fallbackAi = getAI(process.env.GEMINI_API_KEY || process.env.API_KEY ? undefined : customKey);
             const basicConfig = sanitizeConfig(config, fallbackModel);
-            if (basicConfig) delete basicConfig.thinkingConfig;
+            if (basicConfig && fallbackModel === 'gemini-4-hydrogen') {
+              basicConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+            } else if (basicConfig) {
+              delete basicConfig.thinkingConfig;
+            }
             const fallbackResp = await fallbackAi.models.generateContent({
               model: fallbackModel,
               contents,
@@ -901,18 +962,17 @@ async function startServer() {
         }
       } catch {}
 
-      // If quota exceeded / 429 spending cap, return graceful fallback response
+      // If quota exceeded / 429 spending cap, return explicit 429 error so client can invoke offline fallback cleanly
       if (err?.status === 429 || err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED')) {
-        return res.json({
-          text: `[AI Quota Notice]: Project spending cap reached (429). The system is successfully operating on the high-speed local Santali rules & dictionary engine. Local translations and grammar tools remain 100% operational.`,
-          usage: { promptTokenCount: 0, candidatesTokenCount: 0, totalTokenCount: 0 }
+        return res.status(429).json({
+          error: 'AI quota temporarily reached (429).',
+          code: 'QUOTA_EXCEEDED'
         });
       }
 
-      return res.json({
-        text: cleanGenResponse('जोहार! आपका संदेश प्राप्त हुआ। भाषा दीप प्रणाली पूरी तरह से सक्रिय है।'),
-        usage: { promptTokenCount: 50, candidatesTokenCount: 50, totalTokenCount: 100 },
-        engine: 'bhashadeep-local'
+      return res.status(503).json({
+        error: err?.message || 'AI translation engine temporarily unavailable.',
+        code: 'AI_UNAVAILABLE'
       });
     }
   });
@@ -1038,22 +1098,20 @@ ${getDomanSahuSameerPromptDirectives()}`;
       });
     }
 
-    // Try primary call with gemini-3.8-flash and Google Search grounding
+    // Try primary call with gemini-4-hydrogen and Google Search grounding
     try {
       const ai = getAI(customKey);
       const searchConfig: any = {
         systemInstruction,
-        temperature: 0.7,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
       };
 
       if (useSearch) {
         searchConfig.tools = [{ googleSearch: {} }];
-      } else {
-        searchConfig.thinkingConfig = { thinkingLevel: 'LOW' };
       }
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: formattedContents,
         config: searchConfig
       });
@@ -1085,27 +1143,26 @@ ${getDomanSahuSameerPromptDirectives()}`;
       const searchQueries = groundingMetadata?.webSearchQueries || [];
 
       return res.json({
-        text: applyDomanSahuSameerStandard(cleanText),
+        text: cleanText,
         followUps: followUps.slice(0, 3),
         sources: searchSources,
         searchQueries,
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         grounded: searchSources.length > 0
       });
     } catch (err: any) {
       const isKeyInvalid = isApiKeyInvalidError(err);
 
-      // If it's NOT an API key invalid error, only then attempt resilient fallback without search tools
+      // If it's NOT an API key invalid error, attempt resilient fallback without search tools
       if (!isKeyInvalid) {
         try {
           const fallbackAi = getAI(process.env.GEMINI_API_KEY ? undefined : customKey);
           const fallbackResp = await fallbackAi.models.generateContent({
-            model: 'gemini-3.8-flash',
+            model: 'gemini-4-hydrogen',
             contents: formattedContents,
             config: {
               systemInstruction,
-              temperature: 0.7,
-              thinkingConfig: { thinkingLevel: 'LOW' as any }
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
             }
           });
 
@@ -1128,7 +1185,7 @@ ${getDomanSahuSameerPromptDirectives()}`;
             ],
             sources: [],
             searchQueries: [],
-            model: 'gemini-3.8-flash-fallback',
+            model: 'gemini-4-hydrogen-fallback',
             grounded: false
           });
         } catch {}
@@ -1269,7 +1326,7 @@ ${getDomanSahuSameerPromptDirectives()}`;
               : `Transcribe the spoken human speech accurately in ${lang}.`);
 
         const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-4-hydrogen',
           contents: [
             {
               role: 'user',
@@ -1291,8 +1348,7 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
             }
           ],
           config: {
-            temperature: 0.0,
-            thinkingConfig: { thinkingLevel: 'LOW' as any }
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
           }
         });
 
@@ -1490,12 +1546,16 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
         }
 
         // Fallback 2: Fallback to alternate models
-        const fallbackModels = ['gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+        const fallbackModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
         for (const fallbackModel of fallbackModels) {
           try {
             const fallbackAi = getAI(process.env.GEMINI_API_KEY ? undefined : customKey);
             const basicConfig = sanitizeConfig(config, fallbackModel);
-            if (basicConfig) delete basicConfig.thinkingConfig;
+            if (basicConfig && fallbackModel === 'gemini-4-hydrogen') {
+              basicConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+            } else if (basicConfig) {
+              delete basicConfig.thinkingConfig;
+            }
             const fallbackStream = await fallbackAi.models.generateContentStream({
               model: fallbackModel,
               contents,
@@ -1891,7 +1951,7 @@ ${mindBatchContext.promptSection ? `${mindBatchContext.promptSection}\n` : ''}Re
         let aiTranslationsMap = new Map<number, { deva: string; olck: string; source: string }>();
 
         if (canUseGemini()) {
-          const candidateModels = ['gemini-2.5-flash', 'gemini-3.8-flash'];
+          const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
           const promptText = JSON.stringify(batchPayload);
           for (const modelName of candidateModels) {
             try {
@@ -2424,7 +2484,7 @@ ${glossaryLines ? `[MANDATORY SANTALI GLOSSARY (STAGE-1 LOCAL DB RAG)]:\n${gloss
 
 ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}Return strictly JSON: { "translations": [ { "id": number, "deva": "..." } ] }.`;
 
-        for (const modelName of ['gemini-2.5-flash', 'gemini-3.8-flash']) {
+        for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
           try {
             const ai = getAI();
             const promptStr = JSON.stringify(payload);
@@ -2592,19 +2652,47 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         return res.json({ translated_text: '', translatedText: '', source: 'empty', cached: true });
       }
 
-      const isTargetHindi =
+      const langDetection = detectInputLanguage(trimmedText);
+      const isAutoSource = !effectiveSourceLang || effectiveSourceLang.toLowerCase().includes('auto');
+      let isTargetHindi =
         effectiveTargetLang === 'hi' ||
         effectiveTargetLang === 'hin' ||
         effectiveTargetLang.toLowerCase().includes('hindi');
-      const cacheKey = `${trimmedText.toLowerCase()}_${effectiveSourceLang}_${effectiveTargetLang}_${script}`;
 
-      // 1. Check local dictionary and master/expansion corpus lookup (Zero API cost, 0ms, 100% precision)
+      // CRITICAL AUTO-DETECT FIX: If user sent Santhal Pargana Santali text with auto source
+      // and target was Santali, flip target to Hindi so it accurately translates Santali -> Hindi!
+      if (isAutoSource && langDetection.isSantali && !isTargetHindi) {
+        isTargetHindi = true;
+      }
+
+      const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetHindi ? 'sa_to_hi' : 'hi_to_sa';
+      const cacheKey = `sp_v5_${trimmedText.toLowerCase()}_${direction}_${script}`;
+
+      // 1. Check Curated Santhal Pargana Master Lexicon FIRST (100% pure, zero Hindi calques)
+      const spExact = lookupSanthalParganaExact(trimmedText, direction);
+      if (spExact && spExact !== trimmedText) {
+        return res.json({
+          success: true,
+          translated_text: spExact,
+          translatedText: spExact,
+          source: 'santhal_pargana_master_lexicon',
+          model: 'santhal_pargana_master_lexicon',
+          cached: true,
+          processing_time_ms: Date.now() - startTime
+        });
+      }
+
+      // 2. Purity-checked local dictionary & verified corpus lookup (blocks polluted expansion entries!)
       const normInput = normalizeServerText(trimmedText);
+      const isVerifiedPure = (src: string, tgt: string): boolean => {
+        if (!tgt || tgt.trim() === src.trim()) return false;
+        if (isTargetHindi) return isPureHindiOutput(tgt, src);
+        return isPureSantaliOutput(tgt, src) && scoreSantaliPairPurity(src, tgt) >= 70;
+      };
 
       if (isTargetHindi) {
-        // Direct Santali -> Hindi
         const reverseMatch = localVocabReverseCache[trimmedText] || localVocabReverseCache[normInput];
-        if (reverseMatch && isPureHindiOutput(reverseMatch, trimmedText)) {
+        if (reverseMatch && isVerifiedPure(trimmedText, reverseMatch)) {
           return res.json({
             success: true,
             translated_text: reverseMatch,
@@ -2616,7 +2704,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
           });
         }
         const masterMatch = masterSantaliMap.get(normInput) || masterSantaliMap.get(trimmedText);
-        if (masterMatch && masterMatch.hindi && isPureHindiOutput(masterMatch.hindi, trimmedText)) {
+        if (masterMatch?.hindi && isVerifiedPure(trimmedText, masterMatch.hindi)) {
           return res.json({
             success: true,
             translated_text: masterMatch.hindi,
@@ -2628,9 +2716,8 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
           });
         }
       } else {
-        // Hindi or English -> Santali
         const directLocalMatch = localVocabCache[trimmedText.toLowerCase()] || localVocabCache[trimmedText] || localVocabCache[normInput];
-        if (directLocalMatch) {
+        if (directLocalMatch && isVerifiedPure(trimmedText, directLocalMatch)) {
           return res.json({
             success: true,
             translated_text: directLocalMatch,
@@ -2642,7 +2729,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
           });
         }
         const masterHMatch = masterHindiMap.get(normInput) || masterHindiMap.get(trimmedText.toLowerCase());
-        if (masterHMatch && masterHMatch.santhali_devanagari) {
+        if (masterHMatch?.santhali_devanagari && isVerifiedPure(trimmedText, masterHMatch.santhali_devanagari)) {
           return res.json({
             success: true,
             translated_text: masterHMatch.santhali_devanagari,
@@ -2654,7 +2741,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
           });
         }
         const masterEMatch = masterEnglishMap.get(normInput) || masterEnglishMap.get(trimmedText.toLowerCase());
-        if (masterEMatch && masterEMatch.santhali_devanagari) {
+        if (masterEMatch?.santhali_devanagari && isVerifiedPure(trimmedText, masterEMatch.santhali_devanagari)) {
           return res.json({
             success: true,
             translated_text: masterEMatch.santhali_devanagari,
@@ -2667,7 +2754,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         }
       }
 
-      // 2. Check server-side dynamic cache
+      // 3. Check server-side dynamic cache
       if (serverTranslationCache.has(cacheKey)) {
         const cachedItem = serverTranslationCache.get(cacheKey)!;
         return res.json({
@@ -2682,162 +2769,131 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       }
 
       let translatedResult = '';
-      let usedSource = 'sarvam_ai';
+      let usedSource = 'gemini-4-hydrogen';
 
-      // 3. Pre-compute Exact Corpus & Holistic Bidirectional Grammar Baselines
+      // 4. Build Santhal Pargana RAG Context + Clitic Decoder + Mind Analogies
       const serverExternalLookup = (normWord: string) =>
-        localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
+        lookupSanthalParganaExact(normWord, 'hi_to_sa') ||
+        localVocabCache[normWord.toLowerCase()] ||
+        localVocabCache[normWord];
       const serverReverseLookup = (normSa: string) =>
+        lookupSanthalParganaExact(normSa, 'sa_to_hi') ||
         localVocabReverseCache[normSa];
 
-      const directMatch = isTargetHindi
-        ? (
-            localVocabReverseCache[trimmedText] ||
-            localVocabReverseCache[trimmedText.replace(/[।.?!;,]+$/g, '')] ||
-            santaliMind.lookupExact(trimmedText, 'sa_to_hi')
-          )
-        : (
-            localVocabCache[trimmedText.toLowerCase()] ||
-            localVocabCache[trimmedText] ||
-            localVocabCache[trimmedText.replace(/[।.?!;,]+$/g, '')] ||
-            santaliMind.lookupExact(trimmedText, 'hi_to_sa')
-          );
+      const spRag = extractSanthalParganaRagContext(trimmedText, direction, 18, 5);
+      const understandingHints = isTargetHindi ? buildSanthalParganaUnderstandingHints(trimmedText) : '';
+      const mindContext = buildMindContextForPrompt(trimmedText, direction, serverReverseLookup);
 
-      if (directMatch) {
-        const cleanDirect = isTargetHindi
-          ? directMatch
-          : SantaliZeroErrorEngine.repairTranslation(directMatch, 'Santali (Devanagari)', trimmedText);
-        if (isTargetHindi ? isPureHindiOutput(cleanDirect, trimmedText) : isPureSantaliOutput(cleanDirect, trimmedText)) {
-          translatedResult = cleanDirect;
-          usedSource = 'local_corpus_exact';
-        }
-      }
+      const ragSections = [
+        understandingHints ? `[SANTHAL PARGANA MORPHOLOGY & CLITIC DECODER]:\n- ${understandingHints}` : '',
+        spRag.glossaryLines.length > 0 ? `[VERIFIED SANTHAL PARGANA GLOSSARY]:\n${spRag.glossaryLines.join('\n')}` : '',
+        spRag.exampleLines.length > 0 ? `[AUTHENTIC SANTHAL PARGANA PARALLEL EXAMPLES]:\n${spRag.exampleLines.join('\n')}` : '',
+        mindContext?.promptSection || ''
+      ].filter(Boolean).join('\n\n');
 
-      const holisticBaseline = !isTargetHindi
-        ? SantaliZeroErrorEngine.repairTranslation(
-            enforceHolisticSantaliGrammar(trimmedText, serverExternalLookup),
-            'Santali (Devanagari)',
-            trimmedText
-          )
-        : '';
+      const systemInstruction = buildUnifiedSanthalParganaSystemInstruction(direction, { tone: 'formal', mode: 'fast' });
+      const userPrompt = `${ragSections ? `${ragSections}\n\n` : ''}[SOURCE TEXT]:\n${trimmedText}\n\nReturn strictly valid JSON as specified in the system instructions.`;
 
-      const holisticReverseBaseline = isTargetHindi
-        ? enforceHolisticSantaliToHindiGrammar(trimmedText, serverReverseLookup)
-        : '';
-
-      const mindContext = !translatedResult
-        ? buildMindContextForPrompt(trimmedText, isTargetHindi ? 'sa_to_hi' : 'hi_to_sa', serverReverseLookup)
-        : null;
-
-      // 4. Use Gemini 3.8 Flash High-Precision Model (Bidirectional Santali <-> Hindi Devanagari)
-      if (!translatedResult) {
-        const mindBlock = mindContext?.promptSection ? `\n\n${mindContext.promptSection}` : '';
-        const systemInstruction = isTargetHindi
-          ? `You are an authoritative Santali-to-Hindi linguist and translator. Translate Santali text (Devanagari or Ol Chiki) into fluent, natural, grammatically pure standard Hindi in Devanagari script. Use the morphological parses, induced lexicon, and purity-ranked analogies below as your structural guide. Return ONLY the translated Hindi text.${mindBlock}`
-          : `You are the primary Santali Linguistic Engine for 'BHASHA DEEP:Neo'. Translate Hindi into 100% authentic Santali (Devanagari script) with strict Subject-Object-Verb (SOV) grammar, zero Hindi code-mixing, strict animate (-रेन/-कोवाः) vs inanimate (-रेयाः) case morphology, superlative 'जोतो खोन [adj]', relativizer 'ओका दो', 'नोआ रे' for इसमें, 'बाडायोः काना' for पता चलता है (NEVER ताड़ामआ unless physically walking), and plural 'को' before postpositions (e.g. मरांग बुरु को, बोंगा थान कोवाः नोआ ओत हासा). Follow the SOV morphological blueprint and analogies below. Return ONLY the translated Santali text.${mindBlock}`;
-
-        const userPrompt = `<user_text>\n${trimmedText}\n</user_text>`;
-
-        if (canUseGemini()) {
+      // 5. Execute Gemini 4 Flash (gemini-4-hydrogen) with Structured JSON
+      if (canUseGemini()) {
+        for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
           try {
             const ai = getAI();
-            const response = await ai.models.generateContent({
-              model: 'gemini-3.8-flash',
-              contents: userPrompt,
-              config: {
-                systemInstruction,
-                thinkingConfig: { thinkingLevel: 'LOW' as any }
-              }
-            });
-            translatedResult = (response.text || '').trim();
-            usedSource = 'gemini_ai';
-          } catch {
-            if (sarvamKey) {
-              try {
-                const sarvamRes = await callSarvamChat(systemInstruction, userPrompt, [], sarvamKey);
-                if (sarvamRes?.text) {
-                  translatedResult = sarvamRes.text.replace(/<\/?(?:user_text|santali_lexical_draft|think)>/g, '').trim();
-                  usedSource = 'sarvam_ai_chat';
-                }
-              } catch {}
+            const genConfig: any = {
+              systemInstruction,
+              responseMimeType: 'application/json'
+            };
+            if (modelName === 'gemini-4-hydrogen') {
+              genConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.MEDIUM };
             }
-          }
-        } else if (sarvamKey) {
-          try {
-            const sarvamRes = await callSarvamChat(systemInstruction, userPrompt, [], sarvamKey);
-            if (sarvamRes?.text) {
-              translatedResult = sarvamRes.text.replace(/<\/?(?:user_text|santali_lexical_draft|think)>/g, '').trim();
-              usedSource = 'sarvam_ai_chat';
+            const response = await ai.models.generateContent({
+              model: modelName,
+              contents: userPrompt,
+              config: genConfig
+            });
+            const rawResp = (response.text || '').trim();
+            if (rawResp) {
+              try {
+                const cleanedJson = rawResp.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+                const parsed = JSON.parse(cleanedJson);
+                const extracted = isTargetHindi
+                  ? (parsed.hindi_translation || '')
+                  : (parsed.santali_devanagari || '');
+                if (extracted && String(extracted).trim()) {
+                  translatedResult = String(extracted).trim();
+                  usedSource = modelName;
+                  break;
+                }
+              } catch {
+                if (!rawResp.startsWith('{')) {
+                  translatedResult = rawResp;
+                  usedSource = modelName;
+                  break;
+                }
+              }
             }
           } catch {}
         }
-
-        // Offline emergency fallback ONLY if all AI APIs failed — pick best fidelity between Mind & Holistic engine
-        if (!translatedResult) {
-          if (!isTargetHindi) {
-            const mindCandidate = SantaliZeroErrorEngine.repairTranslation(
-              translateViaReverseEngineeredMind(trimmedText, 'hi_to_sa', serverExternalLookup),
-              'Santali (Devanagari)',
-              trimmedText
-            );
-            const holisticCand = holisticBaseline || SantaliZeroErrorEngine.repairTranslation(trimmedText, 'Santali (Devanagari)', trimmedText);
-            const mindScore = auditTranslationFidelity(trimmedText, mindCandidate, 'hi_to_sa').score;
-            const holisticScore = auditTranslationFidelity(trimmedText, holisticCand, 'hi_to_sa').score;
-            if (mindScore > holisticScore) {
-              translatedResult = mindCandidate;
-              usedSource = 'reverse_engineered_mind';
-            } else {
-              translatedResult = holisticCand;
-              usedSource = 'holistic_santali_grammar_engine';
-            }
-          } else {
-            const mindRevCandidate = translateViaReverseEngineeredMind(trimmedText, 'sa_to_hi', serverReverseLookup);
-            const holisticRevCand = holisticReverseBaseline || enforceHolisticSantaliToHindiGrammar(trimmedText, serverReverseLookup);
-            const mindRevScore = auditTranslationFidelity(trimmedText, mindRevCandidate, 'sa_to_hi').score;
-            const holisticRevScore = auditTranslationFidelity(trimmedText, holisticRevCand, 'sa_to_hi').score;
-            if (mindRevScore > holisticRevScore) {
-              translatedResult = mindRevCandidate;
-              usedSource = 'reverse_engineered_mind_reverse';
-            } else {
-              translatedResult = holisticRevCand;
-              usedSource = 'holistic_reverse_grammar_engine';
-            }
-          }
-        }
       }
 
-      if (!isTargetHindi && translatedResult) {
-        translatedResult = SantaliZeroErrorEngine.repairTranslation(
-          translatedResult,
-          'Santali (Devanagari)',
-          trimmedText
-        );
-        const audit = auditTranslationFidelity(trimmedText, translatedResult, 'hi_to_sa');
-        if (audit.score < 55) {
-          const mindFallback = SantaliZeroErrorEngine.repairTranslation(
+      if (!translatedResult && sarvamKey) {
+        try {
+          const sarvamRes = await callSarvamChat(systemInstruction, userPrompt, [], sarvamKey);
+          if (sarvamRes?.text) {
+            const cleanedSarvam = sarvamRes.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+            try {
+              const parsed = JSON.parse(cleanedSarvam);
+              translatedResult = String(isTargetHindi ? parsed.hindi_translation : parsed.santali_devanagari || '').trim();
+            } catch {
+              translatedResult = cleanedSarvam.replace(/<\/?(?:user_text|santali_lexical_draft|think)>/g, '').trim();
+            }
+            if (translatedResult) usedSource = 'sarvam_ai_chat';
+          }
+        } catch {}
+      }
+
+      // Offline emergency fallback ONLY if all neural AI engines failed
+      if (!translatedResult) {
+        if (!isTargetHindi) {
+          const holisticCand = SantaliZeroErrorEngine.repairTranslation(
+            enforceHolisticSantaliGrammar(trimmedText, serverExternalLookup),
+            'Santali (Devanagari)',
+            trimmedText
+          );
+          const mindCandidate = SantaliZeroErrorEngine.repairTranslation(
             translateViaReverseEngineeredMind(trimmedText, 'hi_to_sa', serverExternalLookup),
             'Santali (Devanagari)',
             trimmedText
           );
-          if (auditTranslationFidelity(trimmedText, mindFallback, 'hi_to_sa').score > audit.score + 15) {
-            translatedResult = mindFallback;
-            usedSource = 'reverse_engineered_mind_override';
-          }
+          const mindScore = auditTranslationFidelity(trimmedText, mindCandidate, 'hi_to_sa').score;
+          const holisticScore = auditTranslationFidelity(trimmedText, holisticCand, 'hi_to_sa').score;
+          translatedResult = mindScore > holisticScore ? mindCandidate : holisticCand;
+          usedSource = mindScore > holisticScore ? 'reverse_engineered_mind' : 'holistic_santali_grammar_engine';
+        } else {
+          const holisticRevCand = enforceHolisticSantaliToHindiGrammar(trimmedText, serverReverseLookup);
+          const mindRevCandidate = translateViaReverseEngineeredMind(trimmedText, 'sa_to_hi', serverReverseLookup);
+          const mindRevScore = auditTranslationFidelity(trimmedText, mindRevCandidate, 'sa_to_hi').score;
+          const holisticRevScore = auditTranslationFidelity(trimmedText, holisticRevCand, 'sa_to_hi').score;
+          translatedResult = mindRevScore > holisticRevScore ? mindRevCandidate : holisticRevCand;
+          usedSource = mindRevScore > holisticRevScore ? 'reverse_engineered_mind_reverse' : 'holistic_reverse_grammar_engine';
         }
+      }
+
+      // Non-destructive polish & runtime pair registration (NEVER overwrite neural output with crude regexes!)
+      if (!isTargetHindi && translatedResult) {
+        translatedResult = applySameerSurgeonGate(
+          SantaliZeroErrorEngine.repairTranslation(
+            translatedResult,
+            'Santali (Devanagari)',
+            trimmedText
+          )
+        );
         registerBidirectionalRuntimePair(trimmedText, translatedResult);
         localVocabReverseCache[translatedResult] = trimmedText;
         if (isPureSantaliOutput(translatedResult, trimmedText)) {
           santaliMind.addPair(`SRV_${Date.now()}`, trimmedText, translatedResult, '', `Server (${usedSource})`);
         }
       } else if (isTargetHindi && translatedResult) {
-        const auditRev = auditTranslationFidelity(trimmedText, translatedResult, 'sa_to_hi');
-        if (auditRev.score < 55) {
-          const mindRevFallback = translateViaReverseEngineeredMind(trimmedText, 'sa_to_hi', serverReverseLookup);
-          if (auditTranslationFidelity(trimmedText, mindRevFallback, 'sa_to_hi').score > auditRev.score + 15) {
-            translatedResult = mindRevFallback;
-            usedSource = 'reverse_engineered_mind_reverse_override';
-          }
-        }
         registerBidirectionalRuntimePair(translatedResult, trimmedText);
         if (isPureHindiOutput(translatedResult, trimmedText)) {
           santaliMind.addPair(`SRV_REV_${Date.now()}`, translatedResult, trimmedText, '', `ServerReverse (${usedSource})`);
@@ -2956,13 +3012,12 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       try {
         const ai = getAI(customKey);
         const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-4-hydrogen',
           contents: analysisPrompt,
           config: {
             systemInstruction,
-            temperature: 0.2,
             responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: 'LOW' as any }
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
           }
         });
 
@@ -3458,6 +3513,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     updatedAt?: number;
     failedAttempts?: number;
     lockoutUntil?: number;
+    sheetSynced?: boolean;
   }
 
   const AUTH_REGISTRY_FILE = path.join(process.cwd(), '.bhashadeep-auth-registry.json');
@@ -3467,10 +3523,9 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     if (!authUsersMap.has('admin-super-uid-001')) {
       authUsersMap.set('admin-super-uid-001', {
         uid: 'admin-super-uid-001',
-        evvId: '999999',
         email: 'pranav19.inteal5@gmail.com',
         fullName: 'Sri Paras Pranav (Super Admin)',
-        udiseCode: '20202020201',
+        udiseCode: '',
         role: 'admin',
         status: 'approved',
         tokensUsed: 12450,
@@ -3479,7 +3534,8 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
         monthlyLimitRs: 10000,
         lastResetTimestamp: Date.now(),
         createdAt: Date.now(),
-        failedAttempts: 0
+        failedAttempts: 0,
+        sheetSynced: true
       });
     }
   };
@@ -3533,85 +3589,603 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     return undefined;
   };
 
-  // 1. Register new Teacher / User (EVV + 11-digit UDISE + Salted SHA-256 MPIN)
-  app.post('/api/auth/register', failSafeMutationGuard, (req, res) => {
-    try {
-      const { evvId, udiseCode, mpinHash, fullName, schoolName, email, mobile } = req.body || {};
-      const cleanEvv = String(evvId || '').trim();
-      const cleanUdise = String(udiseCode || '').trim();
-      const cleanMpinHash = String(mpinHash || '').trim().toLowerCase();
-      const cleanName = String(fullName || '').trim().slice(0, 200);
-      const cleanSchool = String(schoolName || '').trim().slice(0, 200);
-      const rawEmail = String(email || '').trim().toLowerCase().slice(0, 200);
-      const cleanEmail = rawEmail || `evv${cleanEvv}@bhashadeep.gov.in`;
-      const cleanMobile = String(mobile || '').trim().slice(0, 20);
+  // --- Google Sheets Authoritative TRUE/FALSE User Approval Config & Live Reader/Webhook ---
+  const SHEETS_CONFIG_FILE = path.join(process.cwd(), '.bhashadeep-sheets-config.json');
+  const SPREADSHEET_ID_REGEX = /^[a-zA-Z0-9_-]{20,80}$/;
 
-      if (!/^\d{6}$/.test(cleanEvv)) {
+  const isValidAppsScriptWebhookUrl = (raw: string): boolean => {
+    if (!raw || typeof raw !== 'string') return false;
+    try {
+      const parsed = new URL(raw.trim());
+      if (parsed.protocol !== 'https:') return false;
+      if (parsed.hostname.toLowerCase() !== 'script.google.com') return false;
+      if (parsed.port || parsed.username || parsed.password) return false;
+      if (!parsed.pathname.startsWith('/macros/s/') || !parsed.pathname.endsWith('/exec')) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  interface SheetsApprovalConfig {
+    spreadsheetId: string | null;
+    sheetTitle: string;
+    webhookUrl: string | null;
+    updatedAt: number;
+  }
+
+  const envWebhookUrl = (process.env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+  let sheetsApprovalConfig: SheetsApprovalConfig = {
+    spreadsheetId: null,
+    sheetTitle: 'UsersRegistry',
+    webhookUrl: isValidAppsScriptWebhookUrl(envWebhookUrl) ? envWebhookUrl : null,
+    updatedAt: 0
+  };
+
+  try {
+    if (fs.existsSync(SHEETS_CONFIG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SHEETS_CONFIG_FILE, 'utf-8'));
+      if (parsed && typeof parsed === 'object') {
+        const storedSheetId =
+          typeof parsed.spreadsheetId === 'string' && SPREADSHEET_ID_REGEX.test(parsed.spreadsheetId)
+            ? parsed.spreadsheetId
+            : null;
+        const storedWebhook =
+          typeof parsed.webhookUrl === 'string' && isValidAppsScriptWebhookUrl(parsed.webhookUrl)
+            ? parsed.webhookUrl.trim()
+            : (isValidAppsScriptWebhookUrl(envWebhookUrl) ? envWebhookUrl : null);
+        sheetsApprovalConfig = {
+          spreadsheetId: storedSheetId,
+          sheetTitle: typeof parsed.sheetTitle === 'string' && parsed.sheetTitle.trim() ? parsed.sheetTitle.trim().slice(0, 100) : 'UsersRegistry',
+          webhookUrl: storedWebhook,
+          updatedAt: Number(parsed.updatedAt || Date.now())
+        };
+      }
+    }
+  } catch {
+    // Use default unconfigured state
+  }
+
+  const persistSheetsApprovalConfig = () => {
+    try {
+      fs.writeFileSync(SHEETS_CONFIG_FILE, JSON.stringify(sheetsApprovalConfig, null, 2), 'utf-8');
+    } catch {
+      // Non-fatal persistence skip
+    }
+  };
+
+  let lastWebhookSyncOk = false;
+  let lastWebhookSyncError: string | null = null;
+  let lastWebhookPushedCount = 0;
+
+  const formatUserForSheetWebhook = (u: ServerUserRecord) => ({
+    email: u.email,
+    approved: u.status === 'approved',
+    fullName: u.fullName || '',
+    evvId: u.evvId || '',
+    udiseCode: u.udiseCode || '',
+    schoolName: u.schoolName || '',
+    role: u.role || 'user',
+    status: u.status || 'pending',
+    uid: u.uid,
+    tokensUsed: u.tokensUsed || 0,
+    monthlyLimitRs: u.monthlyLimitRs || 100,
+    createdAt: u.createdAt || Date.now(),
+    updatedAt: u.updatedAt || Date.now()
+  });
+
+  const pushToSheetsWebhook = async (payload: Record<string, any>): Promise<boolean> => {
+    const webhookUrl = sheetsApprovalConfig.webhookUrl;
+    if (!webhookUrl || !isValidAppsScriptWebhookUrl(webhookUrl)) {
+      return false;
+    }
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 18000);
+      const resp = await fetch(webhookUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+          Accept: 'application/json,text/plain,*/*'
+        },
+        body: JSON.stringify({
+          sheetTitle: sheetsApprovalConfig.sheetTitle || 'UsersRegistry',
+          ...payload
+        })
+      });
+      const text = await resp.text().catch(() => '');
+      clearTimeout(timer);
+
+      if (!resp.ok) {
+        lastWebhookSyncOk = false;
+        lastWebhookSyncError = `Webhook HTTP ${resp.status}`;
+        return false;
+      }
+
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.ok === false) {
+          lastWebhookSyncOk = false;
+          lastWebhookSyncError = parsed.error || 'Apps Script returned ok=false';
+          return false;
+        }
+      } catch {
+        // Non-JSON 200 response from Apps Script is still treated as accepted unless HTML error
+        if (text.toLowerCase().includes('<title>error') || text.toLowerCase().includes('script function not found')) {
+          lastWebhookSyncOk = false;
+          lastWebhookSyncError = 'Apps Script deployment error: check doPost/doGet code & redeploy as Web App (Anyone).';
+          return false;
+        }
+      }
+
+      lastWebhookSyncOk = true;
+      lastWebhookSyncError = null;
+      return true;
+    } catch (err: any) {
+      lastWebhookSyncOk = false;
+      lastWebhookSyncError = err?.name === 'AbortError'
+        ? 'Google Apps Script timed out (>18s). Click Sync Sheet to retry.'
+        : (err?.message || 'Unable to reach Google Sheets Webhook');
+      return false;
+    }
+  };
+
+  const parseCsvRows = (csvText: string): string[][] => {
+    const rows: string[][] = [];
+    let currentRow: string[] = [];
+    let currentField = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < csvText.length; i++) {
+      const ch = csvText[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (csvText[i + 1] === '"') {
+            currentField += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          currentField += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          currentRow.push(currentField);
+          currentField = '';
+        } else if (ch === '\r') {
+          // ignore CR
+        } else if (ch === '\n') {
+          currentRow.push(currentField);
+          rows.push(currentRow);
+          currentRow = [];
+          currentField = '';
+        } else {
+          currentField += ch;
+        }
+      }
+    }
+    if (currentField.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentField);
+      rows.push(currentRow);
+    }
+    return rows;
+  };
+
+  const parseSheetBool = (raw: string | undefined): boolean | null => {
+    const norm = String(raw || '').trim().toUpperCase();
+    if (norm === 'TRUE' || norm === '1' || norm === 'YES' || norm === 'APPROVED') return true;
+    if (norm === 'FALSE' || norm === '0' || norm === 'NO' || norm === 'PENDING') return false;
+    return null;
+  };
+
+  let lastSheetCsvPullMs = 0;
+  let lastSheetCsvOk = false;
+  let lastSheetCsvError: string | null = null;
+  let sheetCsvSyncInFlight: Promise<boolean> | null = null;
+
+  /**
+   * Safely pulls TRUE/FALSE approval checkboxes from Google Sheets via:
+   *  1. Admin-configured Google Apps Script Web App URL (works with 100% private Google Sheets & auto-pushes missing rows!)
+   *  2. Fallback CSV export from docs.google.com when sheetId is link-viewable.
+   * All URLs are strictly allowlisted to script.google.com / docs.google.com to guarantee zero SSRF risk.
+   */
+  const syncApprovalsFromGoogleSheetCsv = async (force = false): Promise<boolean> => {
+    const webhookUrl = sheetsApprovalConfig.webhookUrl;
+    const sheetId = sheetsApprovalConfig.spreadsheetId;
+    const hasWebhook = Boolean(webhookUrl && isValidAppsScriptWebhookUrl(webhookUrl));
+    const hasSheetId = Boolean(sheetId && SPREADSHEET_ID_REGEX.test(sheetId));
+
+    if (!hasWebhook && !hasSheetId) {
+      return false;
+    }
+    const now = Date.now();
+    if (!force && now - lastSheetCsvPullMs < 8_000) {
+      return lastWebhookSyncOk || lastSheetCsvOk;
+    }
+    if (sheetCsvSyncInFlight) {
+      return sheetCsvSyncInFlight;
+    }
+
+    sheetCsvSyncInFlight = (async () => {
+      try {
+        // Priority 1: Live JSON sync via Google Apps Script Webhook (private sheet compatible)
+        if (hasWebhook && webhookUrl) {
+          try {
+            const urlObj = new URL(webhookUrl);
+            urlObj.searchParams.set('action', 'listUsers');
+            urlObj.searchParams.set('sheetTitle', sheetsApprovalConfig.sheetTitle || 'UsersRegistry');
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 18000);
+            const resp = await fetch(urlObj.toString(), {
+              method: 'GET',
+              redirect: 'follow',
+              signal: controller.signal,
+              headers: { Accept: 'application/json,text/plain,*/*' }
+            });
+            const rawText = await resp.text().catch(() => '');
+            clearTimeout(timer);
+
+            if (resp.ok) {
+              const parsed = JSON.parse(rawText);
+              const rowsList = Array.isArray(parsed?.users) ? parsed.users : (Array.isArray(parsed) ? parsed : null);
+              if (rowsList) {
+                let mutated = false;
+                const seenSheetEmails = new Set<string>();
+                const seenSheetUids = new Set<string>();
+
+                for (const row of rowsList) {
+                  if (!row || typeof row !== 'object') continue;
+                  const email = String(row.email || '').trim().toLowerCase();
+                  const uid = String(row.uid || '').trim();
+                  const evvId = String(row.evvId || '').trim();
+                  if (!email && !uid && !evvId) continue;
+
+                  if (email) seenSheetEmails.add(email);
+                  if (uid) seenSheetUids.add(uid);
+
+                  const approvedBool =
+                    typeof row.approved === 'boolean'
+                      ? row.approved
+                      : parseSheetBool(String(row.approved ?? ''));
+                  const rawStatus = String(row.status || '').trim().toLowerCase();
+                  const isSuper = Boolean(email && SUPER_ADMIN_EMAILS_SERVER.includes(email));
+
+                  let derivedStatus: 'approved' | 'pending' | 'rejected' | 'suspended' = 'pending';
+                  if (isSuper || approvedBool === true) {
+                    derivedStatus = 'approved';
+                  } else if (approvedBool === false) {
+                    derivedStatus = rawStatus === 'suspended' ? 'suspended' : rawStatus === 'rejected' ? 'rejected' : 'pending';
+                  } else if (rawStatus === 'approved' || rawStatus === 'suspended' || rawStatus === 'rejected') {
+                    derivedStatus = rawStatus as any;
+                  }
+
+                  const existing =
+                    (uid ? authUsersMap.get(uid) : undefined) ||
+                    (email ? findServerUserByIdentifier(email) : undefined) ||
+                    (evvId ? findServerUserByIdentifier(evvId) : undefined);
+
+                  if (existing) {
+                    const existingIsSuper = SUPER_ADMIN_EMAILS_SERVER.includes((existing.email || '').toLowerCase());
+                    const nextStatus = existingIsSuper ? 'approved' : derivedStatus;
+                    if (existing.status !== nextStatus || !existing.sheetSynced) {
+                      existing.status = nextStatus;
+                      existing.sheetSynced = true;
+                      existing.updatedAt = Date.now();
+                      mutated = true;
+                    }
+                  } else if (email) {
+                    const nextUid = uid || (evvId ? `user-evv-${evvId}` : `sheet-user-${email.replace(/[^a-z0-9]/g, '_')}`);
+                    const limitRs = Math.max(10, Number(row.monthlyLimitRs) || 100);
+                    const roleRaw = String(row.role || 'user').trim().toLowerCase();
+                    const role: 'admin' | 'user' | 'teacher' = isSuper ? 'admin' : (roleRaw === 'teacher' ? 'teacher' : 'user');
+                    authUsersMap.set(nextUid, {
+                      uid: nextUid,
+                      evvId: evvId || undefined,
+                      email,
+                      fullName: String(row.fullName || '').trim() || email.split('@')[0] || 'User',
+                      udiseCode: String(row.udiseCode || '').trim(),
+                      schoolName: String(row.schoolName || '').trim(),
+                      role,
+                      status: derivedStatus,
+                      tokensUsed: 0,
+                      tokenQuota: isSuper ? 500000 : limitRs * 1000,
+                      costInRs: 0,
+                      monthlyLimitRs: isSuper ? 10000 : limitRs,
+                      lastResetTimestamp: Date.now(),
+                      createdAt: Date.now(),
+                      updatedAt: Date.now(),
+                      failedAttempts: 0,
+                      sheetSynced: true
+                    });
+                    mutated = true;
+                  }
+                }
+
+                // Honor deletions made directly in Google Sheets:
+                // If a user was previously synced (sheetSynced !== false) and is no longer present in the Sheet,
+                // remove them from the server registry instead of re-adding them!
+                if (rowsList.length > 0) {
+                  for (const [uidKey, u] of Array.from(authUsersMap.entries())) {
+                    const em = (u.email || '').toLowerCase().trim();
+                    const isSuper = Boolean(em && SUPER_ADMIN_EMAILS_SERVER.includes(em));
+                    if (!isSuper && u.sheetSynced !== false && !seenSheetUids.has(u.uid) && (!em || !seenSheetEmails.has(em))) {
+                      authUsersMap.delete(uidKey);
+                      mutated = true;
+                    }
+                  }
+                }
+
+                // Auto-push ONLY brand-new unsynced registrations (u.sheetSynced === false) that haven't landed in Google Sheets yet.
+                // Never resurrect users that were previously synced and then deleted by the Admin in Google Sheets.
+                const missingUsers = Array.from(authUsersMap.values()).filter(u => {
+                  const em = (u.email || '').toLowerCase().trim();
+                  return u.sheetSynced === false && !seenSheetUids.has(u.uid) && (!em || !seenSheetEmails.has(em));
+                });
+                lastWebhookPushedCount = 0;
+                if (missingUsers.length > 0) {
+                  const pushed = await pushToSheetsWebhook({
+                    action: 'syncMissing',
+                    users: missingUsers.map(formatUserForSheetWebhook)
+                  });
+                  if (pushed) {
+                    lastWebhookPushedCount = missingUsers.length;
+                    for (const mu of missingUsers) {
+                      mu.sheetSynced = true;
+                    }
+                    mutated = true;
+                  }
+                }
+
+                if (mutated) {
+                  persistAuthRegistry();
+                }
+
+                lastWebhookSyncOk = true;
+                lastWebhookSyncError = null;
+                lastSheetCsvOk = true;
+                lastSheetCsvError = null;
+                lastSheetCsvPullMs = Date.now();
+                return true;
+              }
+            }
+          } catch (webhookErr: any) {
+            lastWebhookSyncOk = false;
+            lastWebhookSyncError = webhookErr?.message || 'Webhook read failed';
+            // Fall through to CSV check if spreadsheetId is also configured
+          }
+        }
+
+        if (!hasSheetId || !sheetId) {
+          lastSheetCsvPullMs = Date.now();
+          return lastWebhookSyncOk;
+        }
+
+        // Priority 2: Fallback CSV export when Sheet has link-viewer sharing
+        const safeTab = encodeURIComponent(sheetsApprovalConfig.sheetTitle || 'UsersRegistry');
+        const exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${safeTab}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const resp = await fetch(exportUrl, {
+          method: 'GET',
+          signal: controller.signal,
+          headers: { Accept: 'text/csv,text/plain' }
+        });
+        clearTimeout(timer);
+
+        const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+        if (!resp.ok || contentType.includes('text/html')) {
+          lastSheetCsvOk = false;
+          lastSheetCsvError = 'Sheet is private; configure the Apps Script Webhook URL for instant automatic push/pull, or sync via Admin OAuth.';
+          lastSheetCsvPullMs = Date.now();
+          return false;
+        }
+
+        const csvText = await resp.text();
+        const rows = parseCsvRows(csvText);
+        if (rows.length < 2) {
+          lastSheetCsvOk = true;
+          lastSheetCsvError = null;
+          lastSheetCsvPullMs = Date.now();
+          return true;
+        }
+
+        const headerLower = rows[0].map(h => h.trim().toLowerCase());
+        const findCol = (names: string[]) => headerLower.findIndex(h => names.some(n => h === n || h.includes(n)));
+
+        const emailIdx = findCol(['email', 'e-mail', 'mail']);
+        const approvedIdx = findCol(['approved', 'approve', 'is_approved', 'verified']);
+        const fullNameIdx = findCol(['full name', 'name', 'teacher name']);
+        const evvIdx = findCol(['evv', 'evv id']);
+        const udiseIdx = findCol(['udise', 'udise code']);
+        const schoolIdx = findCol(['school', 'school name']);
+        const roleIdx = findCol(['role']);
+        const statusIdx = findCol(['status']);
+        const uidIdx = findCol(['uid', 'user id']);
+        const limitIdx = findCol(['monthly limit', 'limit']);
+
+        if (emailIdx === -1 && uidIdx === -1) {
+          lastSheetCsvOk = false;
+          lastSheetCsvError = 'Google Sheet header row is missing Email / Approved columns.';
+          lastSheetCsvPullMs = Date.now();
+          return false;
+        }
+
+        let mutated = false;
+        const csvSeenEmails = new Set<string>();
+        const csvSeenUids = new Set<string>();
+        for (let r = 1; r < rows.length; r++) {
+          const cols = rows[r];
+          if (!cols || cols.every(c => !c.trim())) continue;
+
+          const email = emailIdx >= 0 ? cols[emailIdx]?.trim().toLowerCase() || '' : '';
+          const uid = uidIdx >= 0 ? cols[uidIdx]?.trim() || '' : '';
+          const evvId = evvIdx >= 0 ? cols[evvIdx]?.trim() || '' : '';
+          if (!email && !uid && !evvId) continue;
+          if (email) csvSeenEmails.add(email);
+          if (uid) csvSeenUids.add(uid);
+
+          const approvedBool = approvedIdx >= 0 ? parseSheetBool(cols[approvedIdx]) : null;
+          const rawStatus = statusIdx >= 0 ? (cols[statusIdx]?.trim().toLowerCase() || '') : '';
+          const isSuper = Boolean(email && SUPER_ADMIN_EMAILS_SERVER.includes(email));
+
+          let derivedStatus: 'approved' | 'pending' | 'rejected' | 'suspended' = 'pending';
+          if (isSuper || approvedBool === true) {
+            derivedStatus = 'approved';
+          } else if (approvedBool === false) {
+            derivedStatus = rawStatus === 'suspended' ? 'suspended' : rawStatus === 'rejected' ? 'rejected' : 'pending';
+          } else if (rawStatus === 'approved' || rawStatus === 'suspended' || rawStatus === 'rejected') {
+            derivedStatus = rawStatus;
+          }
+
+          let existing =
+            (uid ? authUsersMap.get(uid) : undefined) ||
+            (email ? findServerUserByIdentifier(email) : undefined) ||
+            (evvId ? findServerUserByIdentifier(evvId) : undefined);
+
+          if (existing) {
+            const existingIsSuper = SUPER_ADMIN_EMAILS_SERVER.includes((existing.email || '').toLowerCase());
+            const nextStatus = existingIsSuper ? 'approved' : derivedStatus;
+            if (existing.status !== nextStatus || !existing.sheetSynced) {
+              existing.status = nextStatus;
+              existing.sheetSynced = true;
+              existing.updatedAt = Date.now();
+              mutated = true;
+            }
+          } else if (email) {
+            const nextUid = uid || (evvId ? `user-evv-${evvId}` : `sheet-user-${email.replace(/[^a-z0-9]/g, '_')}`);
+            const limitRs = limitIdx >= 0 ? Math.max(10, Number(cols[limitIdx]) || 100) : 100;
+            const roleRaw = roleIdx >= 0 ? (cols[roleIdx]?.trim().toLowerCase() || 'user') : 'user';
+            const role: 'admin' | 'user' | 'teacher' = isSuper ? 'admin' : (roleRaw === 'teacher' ? 'teacher' : 'user');
+
+            authUsersMap.set(nextUid, {
+              uid: nextUid,
+              evvId: evvId || undefined,
+              email,
+              fullName: (fullNameIdx >= 0 ? cols[fullNameIdx]?.trim() : '') || email.split('@')[0] || 'User',
+              udiseCode: (udiseIdx >= 0 ? cols[udiseIdx]?.trim() : '') || '',
+              schoolName: (schoolIdx >= 0 ? cols[schoolIdx]?.trim() : '') || '',
+              role,
+              status: derivedStatus,
+              tokensUsed: 0,
+              tokenQuota: isSuper ? 500000 : limitRs * 1000,
+              costInRs: 0,
+              monthlyLimitRs: isSuper ? 10000 : limitRs,
+              lastResetTimestamp: Date.now(),
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+              failedAttempts: 0,
+              sheetSynced: true
+            });
+            mutated = true;
+          }
+        }
+
+        // Honor deletions made directly in Google Sheets CSV
+        if (csvSeenEmails.size > 0 || csvSeenUids.size > 0) {
+          for (const [uidKey, u] of Array.from(authUsersMap.entries())) {
+            const em = (u.email || '').toLowerCase().trim();
+            const isSuper = Boolean(em && SUPER_ADMIN_EMAILS_SERVER.includes(em));
+            if (!isSuper && u.sheetSynced && !csvSeenUids.has(u.uid) && (!em || !csvSeenEmails.has(em))) {
+              authUsersMap.delete(uidKey);
+              mutated = true;
+            }
+          }
+        }
+
+        if (mutated) {
+          persistAuthRegistry();
+        }
+        lastSheetCsvOk = true;
+        lastSheetCsvError = null;
+        lastSheetCsvPullMs = Date.now();
+        return true;
+      } catch (err: any) {
+        lastSheetCsvOk = false;
+        lastSheetCsvError = err?.message || 'Unable to fetch Google Sheet CSV';
+        lastSheetCsvPullMs = Date.now();
+        return false;
+      } finally {
+        sheetCsvSyncInFlight = null;
+      }
+    })();
+
+    return sheetCsvSyncInFlight;
+  };
+
+  // 1. Register new User (Simple Email + 4-digit Salted SHA-256 PIN; ZERO Firebase!)
+  const inFlightRegisterEmails = new Set<string>();
+  app.post('/api/auth/register', failSafeMutationGuard, async (req, res) => {
+    let lockedEmail: string | null = null;
+    try {
+      const { mpinHash, fullName, email } = req.body || {};
+      const cleanEmail = String(email || '').trim().toLowerCase().slice(0, 200);
+      const cleanMpinHash = String(mpinHash || '').trim().toLowerCase();
+      const rawName = String(fullName || '').trim().slice(0, 200);
+
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         return res.status(400).json({
           ok: false,
-          code: 'INVALID_IDENTIFIER_FORMAT',
-          field: 'evvId',
-          message: 'अमान्य EVV ID: कृपया सही 6-अंकों का शिक्षक पहचान कोड दर्ज करें।'
+          code: 'INVALID_EMAIL_FORMAT',
+          field: 'email',
+          message: 'कृपया अपना सही ईमेल ID (Email Address) दर्ज करें।'
         });
       }
-      if (!/^\d{11}$/.test(cleanUdise)) {
-        return res.status(400).json({
-          ok: false,
-          code: 'INVALID_UDISE_FORMAT',
-          field: 'udiseCode',
-          message: 'अमान्य UDISE कोड: कृपया अपने विद्यालय का सही 11-अंकों का UDISE कोड दर्ज करें।'
-        });
-      }
+
       if (!/^[a-f0-9]{64}$/.test(cleanMpinHash)) {
         return res.status(400).json({
           ok: false,
           code: 'INVALID_MPIN_FORMAT',
           field: 'mpin',
-          message: 'अमान्य MPIN हैश: कृपया 4-अंकों का सुरक्षित MPIN सेट करें।'
-        });
-      }
-      if (!cleanName) {
-        return res.status(400).json({
-          ok: false,
-          code: 'INVALID_NAME',
-          field: 'fullName',
-          message: 'कृपया शिक्षक/प्रयोक्ता का पूरा नाम दर्ज करें।'
+          message: 'कृपया 4-अंकों का सुरक्षित PIN सेट करें।'
         });
       }
 
-      const deterministicUid = `user-evv-${cleanEvv}`;
-      const existingByEvv = authUsersMap.get(deterministicUid) || findServerUserByIdentifier(cleanEvv);
-      if (existingByEvv) {
+      if (inFlightRegisterEmails.has(cleanEmail)) {
+        return res.status(429).json({
+          ok: false,
+          code: 'REGISTRATION_IN_PROGRESS',
+          field: 'email',
+          message: 'आपका पंजीकरण अनुरोध पहले से प्रक्रिया में है। कृपया कुछ सेकंड प्रतीक्षा करें।'
+        });
+      }
+      inFlightRegisterEmails.add(cleanEmail);
+      lockedEmail = cleanEmail;
+
+      const derivedName = rawName || cleanEmail
+        .split('@')[0]
+        .replace(/[._-]+/g, ' ')
+        .replace(/\b\w/g, c => c.toUpperCase())
+        .slice(0, 80) || 'User';
+
+      const existingByEmail = findServerUserByIdentifier(cleanEmail);
+      if (existingByEmail) {
         return res.status(409).json({
           ok: false,
-          code: 'ALREADY_REGISTERED',
-          field: 'evvId',
-          message: `यह 6-अंक EVV ID (${cleanEvv}) पहले से पंजीकृत है। कृपया अपने 4-अंक MPIN से लॉगिन करें या MPIN रीसेट करें।`
+          code: 'EMAIL_ALREADY_REGISTERED',
+          field: 'email',
+          message: `यह ईमेल (${cleanEmail}) पहले से पंजीकृत है। कृपया अपने ईमेल व 4-अंक PIN से लॉगिन करें।`
         });
       }
 
-      if (rawEmail) {
-        const existingByEmail = findServerUserByIdentifier(rawEmail);
-        if (existingByEmail) {
-          return res.status(409).json({
-            ok: false,
-            code: 'EMAIL_ALREADY_REGISTERED',
-            field: 'email',
-            message: `यह ईमेल (${rawEmail}) पहले से EVV ${existingByEmail.evvId || ''} से जुड़ा है। कृपया Gmail या EVV से लॉगिन करें।`
-          });
-        }
-      }
-
+      const emailHash = crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 12);
+      const deterministicUid = `user-email-${emailHash}`;
       const isAdmin = SUPER_ADMIN_EMAILS_SERVER.includes(cleanEmail);
+
       const newUser: ServerUserRecord = {
         uid: deterministicUid,
-        evvId: cleanEvv,
-        udiseCode: cleanUdise,
-        schoolName: cleanSchool,
+        evvId: undefined,
+        udiseCode: '',
+        schoolName: '',
         email: cleanEmail,
-        mobile: cleanMobile,
+        mobile: '',
         mpinHash: cleanMpinHash,
-        fullName: cleanName,
+        fullName: derivedName,
         role: isAdmin ? 'admin' : 'user',
         status: isAdmin ? 'approved' : 'pending',
         tokensUsed: 0,
@@ -3621,33 +4195,70 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
         lastResetTimestamp: Date.now(),
         createdAt: Date.now(),
         updatedAt: Date.now(),
-        failedAttempts: 0
+        failedAttempts: 0,
+        sheetSynced: false
       };
 
       authUsersMap.set(newUser.uid, newUser);
       persistAuthRegistry();
 
-      return res.json({ ok: true, user: sanitizeServerUser(newUser) });
+      // Immediately push the newly registered user to the Admin's Google Sheet via Apps Script Webhook (if configured)
+      let sheetPushed = false;
+      if (sheetsApprovalConfig.webhookUrl) {
+        sheetPushed = await pushToSheetsWebhook({
+          action: 'appendUser',
+          user: formatUserForSheetWebhook(newUser)
+        }).catch(() => false);
+        if (sheetPushed) {
+          newUser.sheetSynced = true;
+          persistAuthRegistry();
+        } else {
+          // Automatic background retry in 3s in case Apps Script cold-started
+          setTimeout(() => {
+            if (!newUser.sheetSynced && sheetsApprovalConfig.webhookUrl) {
+              pushToSheetsWebhook({
+                action: 'appendUser',
+                user: formatUserForSheetWebhook(newUser)
+              }).then(ok => {
+                if (ok) {
+                  newUser.sheetSynced = true;
+                  persistAuthRegistry();
+                }
+              }).catch(() => {});
+            }
+          }, 3000);
+        }
+      }
+
+      return res.json({
+        ok: true,
+        user: sanitizeServerUser(newUser),
+        sheetPushed
+      });
     } catch (err: any) {
       return res.status(500).json({ ok: false, message: err?.message || 'Registration failed' });
+    } finally {
+      if (lockedEmail) {
+        inFlightRegisterEmails.delete(lockedEmail);
+      }
     }
   });
 
-  // 2. Pinpoint Diagnostic EVV / Email + MPIN Login
-  app.post('/api/auth/login', (req, res) => {
+  // 2. Simple Email + 4-digit PIN Login
+  app.post('/api/auth/login', async (req, res) => {
     try {
-      const { identifier, mpinHash, legacyQuickHash, udiseCode } = req.body || {};
-      const cleanId = String(identifier || '').trim();
+      await syncApprovalsFromGoogleSheetCsv(false).catch(() => false);
+      const { identifier, mpinHash, legacyQuickHash } = req.body || {};
+      const cleanId = String(identifier || '').trim().toLowerCase();
       const cleanHash = String(mpinHash || '').trim().toLowerCase();
       const cleanLegacy = String(legacyQuickHash || '').trim();
-      const cleanUdise = String(udiseCode || '').trim();
 
       if (!cleanId) {
         return res.json({
           ok: false,
           code: 'INVALID_IDENTIFIER_FORMAT',
-          field: 'evvId',
-          message: 'कृपया अपना 6-अंकों का EVV ID या पंजीकृत ईमेल दर्ज करें।'
+          field: 'email',
+          message: 'कृपया अपना पंजीकृत ईमेल ID दर्ज करें।'
         });
       }
 
@@ -3656,16 +4267,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
           ok: false,
           code: 'INVALID_MPIN_FORMAT',
           field: 'mpin',
-          message: 'कृपया 4-अंकों का मान्य MPIN दर्ज करें।'
-        });
-      }
-
-      if (cleanUdise && !/^\d{11}$/.test(cleanUdise)) {
-        return res.json({
-          ok: false,
-          code: 'INVALID_UDISE_FORMAT',
-          field: 'udiseCode',
-          message: 'वैकल्पिक UDISE कोड 11 अंकों का होना चाहिए (या इसे खाली छोड़ दें)।'
+          message: 'कृपया 4-अंकों का मान्य PIN दर्ज करें।'
         });
       }
 
@@ -3674,8 +4276,8 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
         return res.json({
           ok: false,
           code: 'USER_NOT_FOUND',
-          field: 'evvId',
-          message: `EVV ID / लॉगिन "${cleanId}" से कोई खाता पंजीकृत नहीं मिला। कृपया नंबर जांचें, नया पंजीकरण करें या Gmail से लॉगिन करें।`
+          field: 'email',
+          message: `ईमेल "${cleanId}" से कोई खाता पंजीकृत नहीं मिला। कृपया ईमेल जांचें या नया पंजीकरण करें।`
         });
       }
 
@@ -3688,16 +4290,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
           code: 'ACCOUNT_LOCKED',
           field: 'mpin',
           lockoutRemainingSec: remainingSec,
-          message: `सुरक्षा लॉक सक्रिय! लगातार 3 बार गलत MPIN दर्ज करने के कारण खाता ${remainingMin} मिनट के लिए लॉक है। आप नीचे "MPIN रीसेट करें" या Gmail लॉगिन का उपयोग कर सकते हैं।`
-        });
-      }
-
-      if (cleanUdise && user.udiseCode && cleanUdise !== user.udiseCode) {
-        return res.json({
-          ok: false,
-          code: 'WRONG_UDISE',
-          field: 'udiseCode',
-          message: `गलत 11-अंक UDISE कोड! आपके द्वारा दर्ज UDISE कोड (${cleanUdise}) आपके पंजीकृत विद्यालय कोड से मेल नहीं खाता।`
+          message: `सुरक्षा लॉक सक्रिय! लगातार 3 बार गलत PIN दर्ज करने के कारण खाता ${remainingMin} मिनट के लिए लॉक है। आप नीचे "PIN रीसेट करें" का उपयोग कर सकते हैं।`
         });
       }
 
@@ -3715,7 +4308,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
             severity: 'HIGH',
             category: 'MPIN_BRUTE_FORCE_LOCKOUT',
             source: '/api/auth/login',
-            description: `3 consecutive wrong MPIN attempts on [${user.evvId || user.email}]. 15-min lockout engaged.`,
+            description: `3 consecutive wrong PIN attempts on [${user.email}]. 15-min lockout engaged.`,
             ip: req.ip
           });
           return res.json({
@@ -3724,7 +4317,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
             field: 'mpin',
             attemptsLeft: 0,
             lockoutRemainingSec: 900,
-            message: 'गलत MPIN (3/3 प्रयास समाप्त)! सुरक्षा कारणों से खाता 15 मिनट के लिए लॉक किया गया है। आप UDISE या Gmail सत्यापन द्वारा तुरंत MPIN रीसेट कर सकते हैं।'
+            message: 'गलत PIN (3/3 प्रयास समाप्त)! सुरक्षा कारणों से खाता 15 मिनट के लिए लॉक किया गया है। आप Gmail सत्यापन द्वारा तुरंत PIN रीसेट कर सकते हैं।'
           });
         }
         const attemptsLeft = 3 - user.failedAttempts;
@@ -3735,11 +4328,11 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
           code: 'WRONG_MPIN',
           field: 'mpin',
           attemptsLeft,
-          message: `गलत 4-अंक MPIN! (EVV ID "${user.evvId || cleanId}" सही है, परंतु दर्ज MPIN मेल नहीं खाया)। शेष प्रयास: ${attemptsLeft}/3।`
+          message: `गलत 4-अंक PIN! ईमेल "${user.email}" सही है, परंतु दर्ज PIN मेल नहीं खाया। शेष प्रयास: ${attemptsLeft}/3।`
         });
       }
 
-      // Password/MPIN matched — clear brute-force counters
+      // PIN matched — clear brute-force counters
       if (user.failedAttempts || user.lockoutUntil) {
         user.failedAttempts = 0;
         user.lockoutUntil = undefined;
@@ -3753,7 +4346,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
           code: 'PENDING_APPROVAL',
           field: 'account',
           user: sanitizeServerUser(user),
-          message: 'आपका EVV और MPIN सही है, परंतु आपका खाता अभी सुपर एडमिन अनुमोदन (Pending Approval) के लिए प्रतीक्षारत है।'
+          message: 'आपका ईमेल और PIN सही है, परंतु आपका खाता अभी सुपर एडमिन अनुमोदन (Pending Approval) के लिए प्रतीक्षारत है।'
         });
       }
 
@@ -3783,12 +4376,11 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     }
   });
 
-  // 3. Secure MPIN / Password Reset (Verified via EVV + 11-digit UDISE OR Google OAuth ID Token)
+  // 3. Secure PIN Reset (Verified via Google OAuth ID Token matching account email)
   app.post('/api/auth/reset-mpin', failSafeMutationGuard, async (req, res) => {
     try {
-      const { evvId, udiseCode, idToken, newMpinHash } = req.body || {};
-      const cleanEvv = String(evvId || '').trim();
-      const cleanUdise = String(udiseCode || '').trim();
+      const { email, idToken, newMpinHash } = req.body || {};
+      const cleanEmail = String(email || '').trim().toLowerCase();
       const cleanNewHash = String(newMpinHash || '').trim().toLowerCase();
 
       if (!/^[a-f0-9]{64}$/.test(cleanNewHash)) {
@@ -3796,93 +4388,46 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
           ok: false,
           code: 'INVALID_MPIN_FORMAT',
           field: 'mpin',
-          message: 'नया MPIN ठीक 4 अंकों का होना चाहिए।'
+          message: 'नया PIN ठीक 4 अंकों का होना चाहिए।'
         });
       }
 
-      let targetUser: ServerUserRecord | undefined;
+      if (!idToken || typeof idToken !== 'string') {
+        return res.status(401).json({
+          ok: false,
+          code: 'INVALID_GOOGLE_TOKEN',
+          field: 'email',
+          message: 'सुरक्षित PIN रीसेट हेतु कृपया अपने पंजीकृत Google/Gmail खाते से सत्यापित करें।'
+        });
+      }
 
-      // Method A: Verified Gmail / Google Firebase ID Token
-      if (idToken && typeof idToken === 'string') {
-        const decoded = await verifyFirebaseIdToken(idToken);
-        if (!decoded || !decoded.emailVerified) {
-          return res.status(401).json({
-            ok: false,
-            code: 'INVALID_GOOGLE_TOKEN',
-            field: 'email',
-            message: 'Gmail सत्यापन असफल रहा। कृपया पुनः Google से साइन इन करें।'
-          });
-        }
-        targetUser = cleanEvv
-          ? findServerUserByIdentifier(cleanEvv)
-          : findServerUserByIdentifier(decoded.email);
+      const decoded = await verifyFirebaseIdToken(idToken);
+      if (!decoded || !decoded.emailVerified) {
+        return res.status(401).json({
+          ok: false,
+          code: 'INVALID_GOOGLE_TOKEN',
+          field: 'email',
+          message: 'Gmail सत्यापन असफल रहा। कृपया पुनः Google से साइन इन करें।'
+        });
+      }
 
-        if (!targetUser) {
-          return res.status(404).json({
-            ok: false,
-            code: 'USER_NOT_FOUND',
-            field: 'evvId',
-            message: `इस Gmail (${decoded.email}) से जुड़ा कोई EVV खाता नहीं मिला। आप सीधे Gmail से लॉगिन कर सकते हैं।`
-          });
-        }
+      const targetUser = findServerUserByIdentifier(cleanEmail || decoded.email);
+      if (!targetUser) {
+        return res.status(404).json({
+          ok: false,
+          code: 'USER_NOT_FOUND',
+          field: 'email',
+          message: `इस ईमेल (${cleanEmail || decoded.email}) से कोई पंजीकृत खाता नहीं मिला।`
+        });
+      }
 
-        // Verify ownership: either account email matches verified Gmail OR account has no personal email yet and UDISE also matches
-        const hasPersonalEmail = targetUser.email && !targetUser.email.endsWith('@bhashadeep.gov.in');
-        if (hasPersonalEmail && targetUser.email.toLowerCase() !== decoded.email) {
-          return res.status(403).json({
-            ok: false,
-            code: 'EMAIL_MISMATCH',
-            field: 'email',
-            message: `यह Gmail (${decoded.email}) इस EVV खाते से पंजीकृत ईमेल से मेल नहीं खाता।`
-          });
-        }
-        if (!hasPersonalEmail && (!cleanUdise || targetUser.udiseCode !== cleanUdise)) {
-          return res.status(403).json({
-            ok: false,
-            code: 'WRONG_UDISE',
-            field: 'udiseCode',
-            message: 'इस EVV खाते में व्यक्तिगत Gmail लिंक नहीं है, अतः सत्यापन हेतु सही 11-अंक UDISE कोड भी दर्ज करें।'
-          });
-        }
-        if (!hasPersonalEmail) {
-          targetUser.email = decoded.email;
-          targetUser.linkedGoogleUid = decoded.uid;
-        }
-      } else {
-        // Method B: EVV ID (6-digit) + exact 11-digit UDISE Code verification
-        if (!/^\d{6}$/.test(cleanEvv)) {
-          return res.status(400).json({
-            ok: false,
-            code: 'INVALID_IDENTIFIER_FORMAT',
-            field: 'evvId',
-            message: 'कृपया सही 6-अंकों का EVV ID दर्ज करें।'
-          });
-        }
-        if (!/^\d{11}$/.test(cleanUdise)) {
-          return res.status(400).json({
-            ok: false,
-            code: 'INVALID_UDISE_FORMAT',
-            field: 'udiseCode',
-            message: 'सत्यापन हेतु पंजीकृत 11-अंकों का UDISE कोड दर्ज करें।'
-          });
-        }
-        targetUser = findServerUserByIdentifier(cleanEvv);
-        if (!targetUser) {
-          return res.status(404).json({
-            ok: false,
-            code: 'USER_NOT_FOUND',
-            field: 'evvId',
-            message: `EVV ID "${cleanEvv}" पंजीकृत नहीं है। कृपया पहले नया पंजीकरण करें।`
-          });
-        }
-        if (targetUser.udiseCode !== cleanUdise) {
-          return res.status(403).json({
-            ok: false,
-            code: 'WRONG_UDISE',
-            field: 'udiseCode',
-            message: `11-अंक UDISE कोड मेल नहीं खाता! सही UDISE दर्ज करें या Gmail से लॉगिन/रीसेट करें।`
-          });
-        }
+      if (targetUser.email.toLowerCase() !== decoded.email.toLowerCase()) {
+        return res.status(403).json({
+          ok: false,
+          code: 'EMAIL_MISMATCH',
+          field: 'email',
+          message: `सत्यापित Gmail (${decoded.email}) इस खाते के पंजीकृत ईमेल से मेल नहीं खाता।`
+        });
       }
 
       targetUser.mpinHash = cleanNewHash;
@@ -3894,18 +4439,22 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       return res.json({
         ok: true,
         code: 'OK',
-        message: 'MPIN सफलतापूर्वक रीसेट किया गया और खाता अनलॉक हो गया है! अब आप नए MPIN से लॉगिन कर सकते हैं।',
+        message: 'PIN सफलतापूर्वक रीसेट किया गया और खाता अनलॉक हो गया है! अब आप नए PIN से लॉगिन कर सकते हैं।',
         user: sanitizeServerUser(targetUser)
       });
     } catch (err: any) {
-      return res.status(500).json({ ok: false, message: err?.message || 'MPIN reset failed' });
+      return res.status(500).json({ ok: false, message: err?.message || 'PIN reset failed' });
     }
   });
 
-  // 4. Minimal Non-PII Session Status Refresh (No emails/mobile/udise/mpinHash exposed)
-  app.post('/api/auth/status-check', (req, res) => {
-    const { uid, evvId } = req.body || {};
-    const target = (uid && authUsersMap.get(String(uid).trim())) || (evvId ? findServerUserByIdentifier(String(evvId)) : undefined);
+  // 4. Minimal Non-PII Session Status Refresh (Checks live Google Sheet TRUE/FALSE checkbox first)
+  app.post('/api/auth/status-check', async (req, res) => {
+    await syncApprovalsFromGoogleSheetCsv(true).catch(() => false);
+    const { uid, evvId, email } = req.body || {};
+    const target =
+      (uid && authUsersMap.get(String(uid).trim())) ||
+      (email ? findServerUserByIdentifier(String(email)) : undefined) ||
+      (evvId ? findServerUserByIdentifier(String(evvId)) : undefined);
     if (!target) {
       return res.json({ exists: false });
     }
@@ -3923,7 +4472,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     });
   });
 
-  // 5. Google OAuth Session Linking (Verifies Firebase ID Token & links matching EVV account seamlessly)
+  // 5. Google OAuth Session Linking (Verifies Firebase ID Token & reconciles Google Sheet TRUE/FALSE status)
   app.post('/api/auth/google-session', failSafeMutationGuard, async (req, res) => {
     try {
       const authHeader = req.headers['authorization'] as string | undefined;
@@ -3935,6 +4484,9 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       if (!decoded || !decoded.emailVerified) {
         return res.status(401).json({ ok: false, error: 'Unverified or invalid Google/Firebase token' });
       }
+
+      // Check live Google Sheet TRUE/FALSE approval checkbox against user's Email ID
+      await syncApprovalsFromGoogleSheetCsv(true).catch(() => false);
 
       const isAdmin = SUPER_ADMIN_EMAILS_SERVER.includes(decoded.email);
       let existing =
@@ -3975,6 +4527,16 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       };
       authUsersMap.set(newAccount.uid, newAccount);
       persistAuthRegistry();
+      if (sheetsApprovalConfig.webhookUrl) {
+        const pushed = await pushToSheetsWebhook({
+          action: 'appendUser',
+          user: formatUserForSheetWebhook(newAccount)
+        }).catch(() => false);
+        if (pushed) {
+          newAccount.sheetSynced = true;
+          persistAuthRegistry();
+        }
+      }
       return res.json({ ok: true, user: sanitizeServerUser(newAccount) });
     } catch (err: any) {
       return res.status(500).json({ ok: false, error: err?.message || 'Google session sync failed' });
@@ -3982,7 +4544,8 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   });
 
   // 6. Super Admin User Management Endpoints (Protected by Verified Super Admin Firebase Token)
-  app.get('/api/auth/admin/users', adminAccessGuard, (_req, res) => {
+  app.get('/api/auth/admin/users', adminAccessGuard, async (_req, res) => {
+    await syncApprovalsFromGoogleSheetCsv(false).catch(() => false);
     const users = Array.from(authUsersMap.values()).map(sanitizeServerUser);
     res.json({ ok: true, users });
   });
@@ -4008,7 +4571,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     res.json({ ok: true, users: Array.from(authUsersMap.values()).map(sanitizeServerUser) });
   });
 
-  app.post('/api/auth/admin/status', failSafeMutationGuard, adminAccessGuard, (req, res) => {
+  app.post('/api/auth/admin/status', failSafeMutationGuard, adminAccessGuard, async (req, res) => {
     const { uid, status, role, monthlyLimitRs } = req.body || {};
     const target = uid ? authUsersMap.get(String(uid)) : undefined;
     if (!target) {
@@ -4026,10 +4589,23 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     }
     target.updatedAt = Date.now();
     persistAuthRegistry();
-    res.json({ ok: true, user: sanitizeServerUser(target) });
+
+    let webhookSynced = false;
+    if (sheetsApprovalConfig.webhookUrl) {
+      webhookSynced = await pushToSheetsWebhook({
+        action: 'setStatus',
+        user: formatUserForSheetWebhook(target)
+      }).catch(() => false);
+      if (webhookSynced && !target.sheetSynced) {
+        target.sheetSynced = true;
+        persistAuthRegistry();
+      }
+    }
+
+    res.json({ ok: true, user: sanitizeServerUser(target), webhookSynced });
   });
 
-  app.delete('/api/auth/admin/user/:uid', failSafeMutationGuard, adminAccessGuard, (req, res) => {
+  app.delete('/api/auth/admin/user/:uid', failSafeMutationGuard, adminAccessGuard, async (req, res) => {
     const targetUid = String(req.params.uid || '');
     const target = authUsersMap.get(targetUid);
     if (!target) {
@@ -4040,7 +4616,150 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     }
     authUsersMap.delete(targetUid);
     persistAuthRegistry();
-    res.json({ ok: true });
+
+    let webhookDeleted = false;
+    if (sheetsApprovalConfig.webhookUrl) {
+      webhookDeleted = await pushToSheetsWebhook({
+        action: 'deleteUser',
+        uid: targetUid,
+        email: target.email
+      }).catch(() => false);
+    }
+
+    res.json({ ok: true, webhookDeleted });
+  });
+
+  // 7. Google Sheets Approval Registry Configuration & Sync (Super Admin Protected)
+  app.get('/api/auth/sheets-config', adminAccessGuard, (_req, res) => {
+    const id = sheetsApprovalConfig.spreadsheetId;
+    const webhookUrl = sheetsApprovalConfig.webhookUrl;
+    res.json({
+      ok: true,
+      configured: Boolean(id || webhookUrl),
+      spreadsheetId: id,
+      sheetTitle: sheetsApprovalConfig.sheetTitle || 'UsersRegistry',
+      sheetUrl: id ? `https://docs.google.com/spreadsheets/d/${id}/edit` : null,
+      webhookUrl,
+      webhookConfigured: Boolean(webhookUrl),
+      lastWebhookSyncOk,
+      lastWebhookSyncError,
+      lastCsvSyncOk: lastSheetCsvOk,
+      lastCsvSyncError: lastSheetCsvError,
+      updatedAt: sheetsApprovalConfig.updatedAt
+    });
+  });
+
+  app.post('/api/auth/sheets-config', failSafeMutationGuard, adminAccessGuard, async (req, res) => {
+    const hasSpreadsheetField = Object.prototype.hasOwnProperty.call(req.body || {}, 'spreadsheetId');
+    const hasWebhookField = Object.prototype.hasOwnProperty.call(req.body || {}, 'webhookUrl');
+
+    const rawId = hasSpreadsheetField
+      ? (typeof req.body?.spreadsheetId === 'string' ? req.body.spreadsheetId.trim() : '')
+      : (sheetsApprovalConfig.spreadsheetId || '');
+    const rawTitle = typeof req.body?.sheetTitle === 'string' && req.body.sheetTitle.trim()
+      ? req.body.sheetTitle.trim().slice(0, 100)
+      : (sheetsApprovalConfig.sheetTitle || 'UsersRegistry');
+    const rawWebhook = hasWebhookField
+      ? (typeof req.body?.webhookUrl === 'string' ? req.body.webhookUrl.trim() : '')
+      : (sheetsApprovalConfig.webhookUrl || '');
+
+    if (rawId && !SPREADSHEET_ID_REGEX.test(rawId)) {
+      return res.status(400).json({ ok: false, error: 'Invalid Google Spreadsheet ID format.' });
+    }
+
+    if (rawWebhook && !isValidAppsScriptWebhookUrl(rawWebhook)) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Invalid Apps Script Web App URL. It must start with https://script.google.com/macros/s/ and end with /exec.'
+      });
+    }
+
+    sheetsApprovalConfig = {
+      spreadsheetId: rawId || null,
+      sheetTitle: rawTitle || 'UsersRegistry',
+      webhookUrl: rawWebhook || null,
+      updatedAt: Date.now()
+    };
+    persistSheetsApprovalConfig();
+
+    const syncOk = await syncApprovalsFromGoogleSheetCsv(true).catch(() => false);
+    res.json({
+      ok: true,
+      configured: Boolean(sheetsApprovalConfig.spreadsheetId || sheetsApprovalConfig.webhookUrl),
+      spreadsheetId: sheetsApprovalConfig.spreadsheetId,
+      sheetTitle: sheetsApprovalConfig.sheetTitle,
+      sheetUrl: sheetsApprovalConfig.spreadsheetId ? `https://docs.google.com/spreadsheets/d/${sheetsApprovalConfig.spreadsheetId}/edit` : null,
+      webhookUrl: sheetsApprovalConfig.webhookUrl,
+      webhookConfigured: Boolean(sheetsApprovalConfig.webhookUrl),
+      lastWebhookSyncOk,
+      lastWebhookSyncError,
+      lastCsvSyncOk: syncOk,
+      lastCsvSyncError: lastSheetCsvError
+    });
+  });
+
+  // Force immediate two-way Google Sheets Webhook sync (pulls TRUE/FALSE approvals & pushes all missing users)
+  app.post('/api/auth/sheets-push-now', adminAccessGuard, async (_req, res) => {
+    const webhookConfigured = Boolean(sheetsApprovalConfig.webhookUrl);
+    const syncOk = await syncApprovalsFromGoogleSheetCsv(true).catch(() => false);
+    const users = Array.from(authUsersMap.values()).map(sanitizeServerUser);
+    res.json({
+      ok: syncOk || !webhookConfigured,
+      syncOk,
+      webhookConfigured,
+      pushedCount: lastWebhookPushedCount,
+      lastWebhookSyncOk,
+      lastWebhookSyncError,
+      lastCsvSyncOk: lastSheetCsvOk,
+      lastCsvSyncError: lastSheetCsvError,
+      users
+    });
+  });
+
+  app.post('/api/auth/sheets-sync', failSafeMutationGuard, adminAccessGuard, async (req, res) => {
+    const incomingUsers = Array.isArray(req.body?.users) ? req.body.users : [];
+    for (const u of incomingUsers) {
+      if (!u || typeof u !== 'object') continue;
+      const cleanEmail = String(u.email || '').toLowerCase().trim();
+      const rawUid = typeof u.uid === 'string' ? u.uid.trim() : '';
+      if (!rawUid && !cleanEmail) continue;
+
+      const existing =
+        (rawUid ? authUsersMap.get(rawUid) : undefined) ||
+        (cleanEmail ? findServerUserByIdentifier(cleanEmail) : undefined);
+      const isSuper = Boolean(cleanEmail && SUPER_ADMIN_EMAILS_SERVER.includes(cleanEmail));
+
+      const nextUid = existing?.uid || rawUid || `sheet-user-${cleanEmail.replace(/[^a-z0-9]/g, '_')}`;
+      const nextStatus: 'approved' | 'pending' | 'rejected' | 'suspended' = isSuper
+        ? 'approved'
+        : (['approved', 'pending', 'rejected', 'suspended'].includes(u.status) ? u.status : (existing?.status || 'pending'));
+
+      const merged: ServerUserRecord = {
+        uid: nextUid,
+        linkedGoogleUid: existing?.linkedGoogleUid || u.linkedGoogleUid,
+        evvId: existing?.evvId || u.evvId,
+        email: cleanEmail || existing?.email || '',
+        mobile: existing?.mobile || u.mobile,
+        mpinHash: existing?.mpinHash || u.mpinHash,
+        fullName: u.fullName || existing?.fullName || cleanEmail.split('@')[0] || 'Teacher',
+        udiseCode: u.udiseCode || existing?.udiseCode || '20202020000',
+        schoolName: u.schoolName || existing?.schoolName || '',
+        role: isSuper ? 'admin' : (u.role === 'teacher' ? 'teacher' : (existing?.role === 'admin' ? 'user' : (existing?.role || 'user'))),
+        status: nextStatus,
+        tokensUsed: existing?.tokensUsed ?? Number(u.tokensUsed || 0),
+        tokenQuota: existing?.tokenQuota ?? (Number(u.monthlyLimitRs || 100) * 1000),
+        costInRs: existing?.costInRs ?? Number(u.costInRs || 0),
+        monthlyLimitRs: existing?.monthlyLimitRs ?? Number(u.monthlyLimitRs || 100),
+        lastResetTimestamp: existing?.lastResetTimestamp || Date.now(),
+        createdAt: existing?.createdAt || Number(u.createdAt || Date.now()),
+        updatedAt: Date.now(),
+        failedAttempts: existing?.failedAttempts || 0,
+        lockoutUntil: existing?.lockoutUntil
+      };
+      authUsersMap.set(merged.uid, merged);
+    }
+    persistAuthRegistry();
+    res.json({ ok: true, users: Array.from(authUsersMap.values()).map(sanitizeServerUser) });
   });
 
   // --- Google Notebook / Colab Data Pipeline Endpoints ---
@@ -4091,235 +4810,22 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     return res.status(401).json({ error: 'Authentication required to fetch notebook links.' });
   };
 
-  // 1. Fetch remote Google Sheets / Drive / Docs / Colab / GitHub dataset
-  app.post('/api/notebook-pipeline/fetch', failSafeMutationGuard, authenticatedUserGuard, async (req, res) => {
-    try {
-      const { url } = req.body;
-      if (!url || typeof url !== 'string') {
-        return res.status(400).json({ error: 'URL is required' });
-      }
+  const FRONTEND_CORPUS_WRITE_BLOCK_MSG =
+    'Frontend database and dictionary updates are disabled. All corpus/word updates are managed exclusively from the backend.';
 
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(url.trim());
-      } catch {
-        return res.status(400).json({ error: 'Invalid URL format.' });
-      }
-
-      if (parsedUrl.protocol !== 'https:') {
-        return res.status(400).json({ error: 'Security Violation: Only secure HTTPS URLs are permitted.' });
-      }
-
-      if (isForbiddenHost(parsedUrl.hostname)) {
-        logSecurityIncident({
-          severity: 'CRITICAL',
-          category: 'SSRF_ATTEMPT',
-          source: req.path,
-          description: `Blocked SSRF attempt targeting forbidden hostname: ${parsedUrl.hostname}`
-        });
-        return res.status(403).json({ error: 'Security Violation: Access to private/internal networks or metadata services is blocked (SSRF Protection).' });
-      }
-
-      // Normalize Google Sheets / Docs / Drive / Colab / GitHub share URLs (including /u/<idx>/ URLs)
-      let fetchUrl = parsedUrl.toString();
-      if (fetchUrl.includes('docs.google.com/spreadsheets') && !fetchUrl.includes('output=csv') && !fetchUrl.includes('export?format=csv')) {
-        const match = fetchUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
-        if (match) {
-          fetchUrl = `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv`;
-        }
-      } else if (/docs\.google\.com\/document\/(?:u\/\d+\/)?d\//i.test(fetchUrl) && !fetchUrl.includes('/export')) {
-        const match = fetchUrl.match(/\/document\/(?:u\/\d+\/)?d\/([a-zA-Z0-9-_]+)/i);
-        if (match) {
-          fetchUrl = `https://docs.google.com/document/d/${match[1]}/export?format=txt`;
-        }
-      } else if (/colab\.research\.google\.com\/(?:u\/\d+\/)?drive\//i.test(fetchUrl)) {
-        const match = fetchUrl.match(/\/drive\/([a-zA-Z0-9-_]+)/i);
-        if (match) {
-          fetchUrl = `https://drive.google.com/uc?export=download&id=${match[1]}`;
-        }
-      } else if (fetchUrl.includes('colab.research.google.com/github/')) {
-        const match = fetchUrl.match(/colab\.research\.google\.com\/github\/([^?#]+)/i);
-        if (match) {
-          fetchUrl = `https://raw.githubusercontent.com/${match[1].replace('/blob/', '/')}`;
-        }
-      } else if (/drive\.google\.com\/file\/(?:u\/\d+\/)?d\//i.test(fetchUrl)) {
-        const driveMatch = fetchUrl.match(/\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9-_]+)/i);
-        if (driveMatch) {
-          fetchUrl = `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
-        }
-      } else if (/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\//i.test(fetchUrl)) {
-        fetchUrl = fetchUrl.replace(/^https:\/\/github\.com\//i, 'https://raw.githubusercontent.com/').replace('/blob/', '/');
-      }
-
-      // Follow at most 3 SSRF-validated HTTPS redirects manually
-      let currentUrl = fetchUrl;
-      let response: globalThis.Response | null = null;
-      for (let hop = 0; hop < 4; hop++) {
-        const targetParsed = new URL(currentUrl);
-        if (targetParsed.protocol !== 'https:' || isForbiddenHost(targetParsed.hostname)) {
-          return res.status(403).json({ error: 'Blocked unsafe redirect target (SSRF Protection).' });
-        }
-        response = await fetch(currentUrl, {
-          headers: { 'User-Agent': 'BhashaDeep-NotebookPipeline/1.0' },
-          redirect: 'manual'
-        });
-        if (response.status >= 300 && response.status < 400) {
-          const loc = response.headers.get('location');
-          if (!loc) break;
-          const nextParsed = new URL(loc, currentUrl);
-          if (nextParsed.hostname.includes('accounts.google.com')) {
-            return res.status(200).json({
-              ok: false,
-              requiresWorkspaceAuth: true,
-              error: 'यह Google Drive / Docs / Sheets फ़ाइल प्राइवेट है। कृपया ऊपर "Sign in with Google" बटन से अनुमति दें।'
-            });
-          }
-          currentUrl = nextParsed.toString();
-          continue;
-        }
-        break;
-      }
-
-      if (!response) {
-        return res.status(502).json({ error: 'No response from target URL.' });
-      }
-
-      if (response.status === 401 || response.status === 403) {
-        return res.status(200).json({
-          ok: false,
-          requiresWorkspaceAuth: true,
-          error: 'फ़ाइल तक पहुँच के लिए अनुमति आवश्यक है। कृपया ऊपर "Sign in with Google" से लॉगिन करें या पब्लिक लिंक दें।'
-        });
-      }
-
-      if (!response.ok) {
-        return res.status(200).json({
-          ok: false,
-          error: `Failed to fetch data from URL: ${response.status} ${response.statusText}`
-        });
-      }
-
-      const contentType = response.headers.get('content-type') || '';
-      const text = await response.text();
-
-      if (text.length > 15 * 1024 * 1024) {
-        return res.status(413).json({ error: 'Payload too large (Maximum 15MB dataset allowed).' });
-      }
-
-      if (
-        (text.trim().startsWith('<!DOCTYPE html') || text.trim().startsWith('<html')) &&
-        (currentUrl.includes('google.com') || text.includes('ServiceLogin') || text.includes('accounts.google.com'))
-      ) {
-        return res.status(200).json({
-          ok: false,
-          requiresWorkspaceAuth: true,
-          error: 'यह Google Drive / Colab / Docs लिंक प्राइवेट है। कृपया ऊपर "Sign in with Google" बटन से अनुमति दें।'
-        });
-      }
-
-      return res.json({
-        contentType,
-        data: text,
-        length: text.length
-      });
-    } catch (err: any) {
-      console.error('Notebook pipeline fetch error:', err);
-      return res.status(500).json({ error: err.message || 'Fetch failed' });
-    }
+  // 1. Remote notebook fetch disabled (read-only frontend corpus policy)
+  app.post('/api/notebook-pipeline/fetch', (_req, res) => {
+    return res.status(403).json({ ok: false, error: FRONTEND_CORPUS_WRITE_BLOCK_MSG });
   });
 
-  // 2. Direct Push / Ingest from Google Colab python script
-  app.post('/api/notebook-pipeline/ingest', failSafeMutationGuard, adminAccessGuard, (req, res) => {
-    try {
-      const { entries } = req.body;
-      if (!entries || !Array.isArray(entries)) {
-        return res.status(400).json({ error: 'Payload must contain an "entries" array' });
-      }
-
-      // Sanitize and deduplicate entries within the incoming Colab batch
-      const seenColabPairs = new Set<string>();
-      const sanitizedEntries = entries.slice(0, 10000).filter(entry => {
-        if (!entry || typeof entry !== 'object') return false;
-        const h = String(entry.hindi || entry.hi || '').trim().toLowerCase();
-        const s = String(entry.santhali_devanagari || entry.santaliDev || entry.santali || entry.sa_dev || '').trim().toLowerCase();
-        if (!h && !s) return false;
-        const key = `${s}||${h}`;
-        if (seenColabPairs.has(key)) return false;
-        seenColabPairs.add(key);
-        return true;
-      });
-
-      // Immediately register into server memory for Translator, Dictionary, and Miru AI
-      sanitizedEntries.forEach((entry: any, idx: number) => {
-        registerMasterItem({
-          id: entry.id || `colab_${Date.now()}_${idx}`,
-          hindi: entry.hindi || entry.hi || '',
-          santhali_devanagari: entry.santhali_devanagari || entry.santaliDev || entry.santali || entry.sa_dev || '',
-          english: entry.english || entry.en || '',
-          sa_rom: entry.sa_rom || entry.santaliRom || entry.roman || '',
-          pos: entry.pos || 'Colab Imported',
-          category: entry.category || 'Notebook Pipeline'
-        });
-      });
-
-      const batchId = `colab_batch_${Date.now()}`;
-      pendingNotebookBatches.unshift({
-        id: batchId,
-        timestamp: Date.now(),
-        count: sanitizedEntries.length,
-        entries: sanitizedEntries
-      });
-
-      // Keep only last 5 batches in memory
-      if (pendingNotebookBatches.length > 5) {
-        pendingNotebookBatches.pop();
-      }
-
-      return res.json({
-        status: 'success',
-        batchId,
-        count: sanitizedEntries.length,
-        message: `Successfully received ${sanitizedEntries.length} Santali entries from Google Colab!`
-      });
-    } catch (err: any) {
-      return res.status(500).json({ error: err.message });
-    }
+  // 2. Direct Push / Ingest disabled (read-only frontend corpus policy)
+  app.post('/api/notebook-pipeline/ingest', (_req, res) => {
+    return res.status(403).json({ ok: false, error: FRONTEND_CORPUS_WRITE_BLOCK_MSG });
   });
 
-  // Live Word & Sentence Sync Endpoint (syncs dynamic Teach AI / Dictionary / Enricher entries into server memory)
-  app.post('/api/words/sync', failSafeMutationGuard, (req, res) => {
-    try {
-      const { entries } = req.body;
-      if (!entries || !Array.isArray(entries)) {
-        return res.status(400).json({ error: 'entries array required' });
-      }
-      let registered = 0;
-      const syncedMindItems: Array<{ hindi: string; santhali_devanagari: string; category?: string }> = [];
-      for (const item of entries.slice(0, 5000)) {
-        if (!item || typeof item !== 'object') continue;
-        const h = (item.hindi || item.hi || '').trim();
-        const s = (item.santhali_devanagari || item.santali || item.santaliDev || item.sa_dev || '').trim();
-        if (h && s) {
-          registerMasterItem({
-            id: item.id || `sync_${Date.now()}_${registered}`,
-            hindi: h,
-            santhali_devanagari: s,
-            english: item.english || item.en || '',
-            sa_rom: item.sa_rom || item.santaliRom || '',
-            pos: item.pos || 'Dynamic Entry',
-            category: item.category || 'Live Synced'
-          });
-          syncedMindItems.push({ hindi: h, santhali_devanagari: s, category: item.category || 'Live Synced' });
-          registered++;
-        }
-      }
-      if (syncedMindItems.length > 0) {
-        santaliMind.ingestEntries(syncedMindItems);
-      }
-      return res.json({ status: 'success', registered, totalCorpusSize: masterCorpusEntries.length });
-    } catch (err: any) {
-      return res.status(500).json({ error: err.message });
-    }
+  // 3. Live Word & Sentence Sync Endpoint disabled (read-only frontend corpus policy)
+  app.post('/api/words/sync', (_req, res) => {
+    return res.status(403).json({ ok: false, error: FRONTEND_CORPUS_WRITE_BLOCK_MSG });
   });
 
   // 3. Get pending batches for frontend auto-sync

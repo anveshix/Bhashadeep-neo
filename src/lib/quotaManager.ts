@@ -1,9 +1,8 @@
 // Admin Approval & API Quota Management System for Bhasha Deep
-// Master Architect Edition - Distributed Firestore Sync & Cryptographic Security
+// Master Architect Edition - Google Sheets TRUE/FALSE Checkbox Registry & Cryptographic Security
 
 import { securitySandbox } from './securitySandbox';
-import { db, auth, deleteDoc } from '../firebase';
-import { collection, doc, setDoc, onSnapshot, getDoc } from 'firebase/firestore';
+import { auth } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { googleSheetsSync } from './googleSheetsUserSync';
 
@@ -31,6 +30,7 @@ export interface UserAccount {
   failedAttempts?: number;
   lockoutUntil?: number;
   integritySignature?: string;
+  sheetSynced?: boolean;
 }
 
 export interface AuthDiagnosticResult {
@@ -60,7 +60,6 @@ export interface AuthDiagnosticResult {
 const STORAGE_USERS_KEY = 'bhashadeep_users_registry_v3';
 const STORAGE_SIGNATURE_KEY = 'bhashadeep_users_integrity_sig_v1';
 const GLOBAL_MONTHLY_LIMIT_KEY = 'bhashadeep_global_monthly_limit_v1';
-const ADMIN_SESSION_STORAGE_KEY = 'bhashadeep_admin_session_token_v1';
 export const SUPER_ADMINS = ['pranav19.inteal5@gmail.com'];
 const SALT = 'bhashadeep_secure_indic_salt_v3';
 
@@ -188,7 +187,9 @@ class QuotaManager {
   private users: UserAccount[] = [];
   private listeners = new Set<() => void>();
   private defaultMonthlyLimitRs: number = 100; // ₹100 per month per user default limit
-  private firestoreSubscribed = false;
+  private authSessionSubscribed = false;
+  private inMemoryAdminSessionToken: string | null = null;
+  private lastAdminSyncError: string | null = null;
 
   constructor() {
     this.init();
@@ -264,194 +265,321 @@ class QuotaManager {
       }
 
       this.checkMonthlyResets();
-      this.initFirestoreSync();
+      this.initAuthSessionSync();
     } catch {
       // Non-fatal local storage initialization fallback
     }
   }
 
   /**
-   * Distributed Real-Time Cloud Synchronization via Firestore + Server Auth Registry
-   * Subscribes according to authenticated RBAC level (Admin: full users list; User: own user doc)
+   * Synchronizes Google Sign-In sessions with Server + Google Sheets TRUE/FALSE Approval Registry.
+   * Zero Firestore dependency for user registrations or approvals.
    */
-  private initFirestoreSync() {
-    if (this.firestoreSubscribed || typeof window === 'undefined' || !db || !auth) return;
-    this.firestoreSubscribed = true;
-
-    let activeUnsubscribe: (() => void) | null = null;
+  private initAuthSessionSync() {
+    if (this.authSessionSubscribed || typeof window === 'undefined' || !auth) return;
+    this.authSessionSubscribed = true;
 
     onAuthStateChanged(auth, (currentUser) => {
-      if (activeUnsubscribe) {
-        activeUnsubscribe();
-        activeUnsubscribe = null;
-      }
-
       if (!currentUser) return;
 
       const email = (currentUser.email || '').toLowerCase().trim();
       const isSuperAdmin = SUPER_ADMINS.includes(email);
 
-      try {
-        if (isSuperAdmin) {
-          // Pull server-registered EVV users so Admin sees cross-browser/cross-device registrations immediately
-          this.syncAdminUsersFromServerAsync().catch(() => {});
-
-          const usersCol = collection(db, 'users');
-          activeUnsubscribe = onSnapshot(usersCol, (snapshot) => {
-            let hasChanges = false;
-            snapshot.docChanges().forEach((change) => {
-              const cloudData = change.doc.data() as UserAccount;
-              if (!cloudData || !cloudData.uid) return;
-
-              const existingIndex = this.users.findIndex(
-                u => u.uid === cloudData.uid || (cloudData.email && u.email?.toLowerCase() === cloudData.email.toLowerCase())
-              );
-
-              if (change.type === 'added' || change.type === 'modified') {
-                if (existingIndex >= 0) {
-                  this.users[existingIndex] = {
-                    ...this.users[existingIndex],
-                    ...cloudData,
-                    role: SUPER_ADMINS.includes(cloudData.email?.toLowerCase()) ? 'admin' : cloudData.role,
-                    status: SUPER_ADMINS.includes(cloudData.email?.toLowerCase()) ? 'approved' : cloudData.status
-                  };
-                } else {
-                  this.users.push(cloudData);
-                }
-                hasChanges = true;
-              } else if (change.type === 'removed') {
-                if (existingIndex >= 0 && !SUPER_ADMINS.includes(this.users[existingIndex].email?.toLowerCase())) {
-                  this.users.splice(existingIndex, 1);
-                  hasChanges = true;
-                }
-              }
-            });
-
-            if (hasChanges) {
-              this.saveLocal();
-              this.notifyListeners();
-            }
-          }, () => {
-            // Quietly ignore transient offline / rule transitions
-          });
-        } else {
-          // Regular signed-in user: subscribe strictly to their own user document
-          const ownDocRef = doc(db, 'users', currentUser.uid);
-          activeUnsubscribe = onSnapshot(ownDocRef, (snap) => {
-            if (!snap.exists()) return;
-            const cloudData = snap.data() as UserAccount;
-            if (!cloudData || !cloudData.uid) return;
-            const existingIndex = this.users.findIndex(
-              u => u.uid === cloudData.uid || u.linkedGoogleUid === currentUser.uid
-            );
-            if (existingIndex >= 0) {
-              this.users[existingIndex] = { ...this.users[existingIndex], ...cloudData };
-            } else {
-              this.users.push(cloudData);
-            }
-            this.saveLocal();
-            this.notifyListeners();
-          }, () => {});
-        }
-      } catch {
-        // Non-fatal listener attachment skip
+      if (isSuperAdmin) {
+        this.syncAdminUsersFromServerAsync().catch(() => {});
+      } else {
+        this.refreshUserApprovalStatusAsync(currentUser.uid, email).catch(() => {});
       }
     });
   }
 
-  private async getAuthBearerToken(): Promise<string | null> {
+  private async getAuthBearerToken(forceRefresh = false): Promise<string | null> {
     try {
       if (!auth?.currentUser) return null;
-      return await auth.currentUser.getIdToken();
+      return await auth.currentUser.getIdToken(forceRefresh);
     } catch {
       return null;
     }
   }
 
   private getAdminSessionToken(): string | null {
-    try {
-      if (typeof window === 'undefined') return null;
-      return sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
-    } catch {
-      return null;
-    }
+    return this.inMemoryAdminSessionToken;
   }
 
   public setAdminSessionToken(token: string | null) {
-    try {
-      if (typeof window === 'undefined') return;
-      if (token) sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, token);
-      else sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
-    } catch {}
+    this.inMemoryAdminSessionToken = token;
   }
 
-  private async getAdminRequestHeaders(includeJson = false): Promise<Record<string, string>> {
+  public getLastAdminSyncError(): string | null {
+    return this.lastAdminSyncError;
+  }
+
+  private async getAdminRequestHeaders(includeJson = false, forceTokenRefresh = false): Promise<Record<string, string>> {
     const headers: Record<string, string> = {};
     if (includeJson) headers['Content-Type'] = 'application/json';
-    const token = await this.getAuthBearerToken();
+    const token = await this.getAuthBearerToken(forceTokenRefresh);
     if (token) headers['Authorization'] = `Bearer ${token}`;
     const adminSession = this.getAdminSessionToken();
     if (adminSession) headers['x-admin-session'] = adminSession;
     return headers;
   }
 
-  public async syncAdminUsersFromServerAsync(options?: { interactiveGoogleSheet?: boolean }): Promise<void> {
-    if (typeof window === 'undefined') return;
-    const headers = await this.getAdminRequestHeaders(false);
+  public async getServerSheetsConfigAsync(): Promise<{
+    configured: boolean;
+    spreadsheetId: string | null;
+    sheetTitle: string;
+    sheetUrl: string | null;
+    webhookUrl: string | null;
+    webhookConfigured: boolean;
+    lastWebhookSyncOk: boolean;
+    lastWebhookSyncError: string | null;
+    lastCsvSyncOk: boolean;
+    lastCsvSyncError: string | null;
+  }> {
+    const fallbackId = googleSheetsSync.getSpreadsheetId();
+    const fallback = {
+      configured: Boolean(fallbackId),
+      spreadsheetId: fallbackId,
+      sheetTitle: googleSheetsSync.getTabTitle(),
+      sheetUrl: googleSheetsSync.getSpreadsheetUrl(),
+      webhookUrl: null as string | null,
+      webhookConfigured: false,
+      lastWebhookSyncOk: false,
+      lastWebhookSyncError: null as string | null,
+      lastCsvSyncOk: false,
+      lastCsvSyncError: null as string | null
+    };
+    if (typeof window === 'undefined') return fallback;
     try {
-      const resp = await fetch('/api/auth/admin/users', { headers });
+      const headers = await this.getAdminRequestHeaders(false);
+      if (!headers['Authorization'] && !headers['x-admin-session']) return fallback;
+      const resp = await fetch('/api/auth/sheets-config', { headers });
+      if (!resp.ok) return fallback;
+      const data = await resp.json();
+      if (data?.ok) {
+        if (data.spreadsheetId && data.spreadsheetId !== googleSheetsSync.getSpreadsheetId()) {
+          googleSheetsSync.setSpreadsheetId(data.spreadsheetId);
+        }
+        return {
+          configured: Boolean(data.configured || data.spreadsheetId || data.webhookUrl),
+          spreadsheetId: data.spreadsheetId || null,
+          sheetTitle: data.sheetTitle || 'UsersRegistry',
+          sheetUrl: data.sheetUrl || null,
+          webhookUrl: data.webhookUrl || null,
+          webhookConfigured: Boolean(data.webhookConfigured || data.webhookUrl),
+          lastWebhookSyncOk: Boolean(data.lastWebhookSyncOk),
+          lastWebhookSyncError: data.lastWebhookSyncError || null,
+          lastCsvSyncOk: Boolean(data.lastCsvSyncOk),
+          lastCsvSyncError: data.lastCsvSyncError || null
+        };
+      }
+    } catch {
+      // Fallback to local state
+    }
+    return fallback;
+  }
+
+  public async saveSheetsConfigToServerAsync(
+    spreadsheetId: string | null,
+    sheetTitle?: string,
+    webhookUrl?: string | null
+  ): Promise<{
+    configured: boolean;
+    spreadsheetId: string | null;
+    sheetUrl: string | null;
+    webhookUrl: string | null;
+    webhookConfigured: boolean;
+    lastWebhookSyncOk: boolean;
+    lastWebhookSyncError: string | null;
+    lastCsvSyncOk: boolean;
+    lastCsvSyncError: string | null;
+  }> {
+    const headers = await this.getAdminRequestHeaders(true);
+    if (!headers['Authorization'] && !headers['x-admin-session']) {
+      throw new Error('एडमिन सत्र सत्यापित नहीं है। कृपया Super Admin Google खाते से पुनः साइन इन करें।');
+    }
+    const payload: Record<string, any> = {
+      sheetTitle: sheetTitle || 'UsersRegistry'
+    };
+    if (spreadsheetId !== undefined) payload.spreadsheetId = spreadsheetId || '';
+    if (webhookUrl !== undefined) payload.webhookUrl = webhookUrl || '';
+
+    const resp = await fetch('/api/auth/sheets-config', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data?.error || 'Google Sheet कॉन्फ़िगरेशन सहेजने में त्रुटि');
+    }
+    return {
+      configured: Boolean(data.configured),
+      spreadsheetId: data.spreadsheetId || null,
+      sheetUrl: data.sheetUrl || null,
+      webhookUrl: data.webhookUrl || null,
+      webhookConfigured: Boolean(data.webhookConfigured || data.webhookUrl),
+      lastWebhookSyncOk: Boolean(data.lastWebhookSyncOk),
+      lastWebhookSyncError: data.lastWebhookSyncError || null,
+      lastCsvSyncOk: Boolean(data.lastCsvSyncOk),
+      lastCsvSyncError: data.lastCsvSyncError || null
+    };
+  }
+
+  public async saveSheetsWebhookUrlAsync(webhookUrl: string) {
+    const clean = (webhookUrl || '').trim();
+    const res = await this.saveSheetsConfigToServerAsync(undefined as any, undefined, clean);
+    await this.syncAdminUsersFromServerAsync().catch(() => {});
+    return res;
+  }
+
+  /**
+   * Connects/creates the Google Sheet for User Approvals (TRUE/FALSE checkboxes),
+   * persists its Sheet ID on the server, and runs a full bi-directional sync.
+   */
+  public async connectGoogleSheetAsync(existingUrlOrId?: string): Promise<{
+    spreadsheetId: string;
+    sheetUrl: string;
+    sheetTitle: string;
+    syncedCount: number;
+    lastCsvSyncOk: boolean;
+  }> {
+    const meta = existingUrlOrId?.trim()
+      ? await googleSheetsSync.connectExistingSpreadsheet(existingUrlOrId.trim(), true)
+      : await googleSheetsSync.getOrCreateSpreadsheet(true);
+
+    if (!meta) {
+      throw new Error('Google Sheet कनेक्ट नहीं हो पाई। कृपया Google Workspace अनुमति दें।');
+    }
+
+    const serverCfg = await this.saveSheetsConfigToServerAsync(meta.spreadsheetId, meta.tabTitle);
+    const syncedCount = await this.syncAdminUsersFromServerAsync({ interactiveGoogleSheet: true });
+    return {
+      spreadsheetId: meta.spreadsheetId,
+      sheetUrl: `https://docs.google.com/spreadsheets/d/${meta.spreadsheetId}/edit`,
+      sheetTitle: meta.tabTitle,
+      syncedCount,
+      lastCsvSyncOk: serverCfg.lastCsvSyncOk
+    };
+  }
+
+  public async forcePushAndSyncWebhookAsync(): Promise<{
+    syncOk: boolean;
+    webhookConfigured: boolean;
+    pushedCount: number;
+    lastWebhookSyncOk: boolean;
+    lastWebhookSyncError: string | null;
+    lastCsvSyncOk: boolean;
+    lastCsvSyncError: string | null;
+    sheetTitle: string;
+  }> {
+    let headers = await this.getAdminRequestHeaders(true, false);
+    if (!headers['Authorization'] && !headers['x-admin-session']) {
+      throw new Error('एडमिन सत्र सत्यापित नहीं है। कृपया Super Admin Google खाते से पुनः साइन इन करें।');
+    }
+
+    let resp = await fetch('/api/auth/sheets-push-now', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({})
+    });
+    if ((resp.status === 401 || resp.status === 403) && auth?.currentUser) {
+      headers = await this.getAdminRequestHeaders(true, true);
+      resp = await fetch('/api/auth/sheets-push-now', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({})
+      });
+    }
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data?.error || 'Google Sheet Webhook सिंक करने में त्रुटि हुई।');
+    }
+
+    if (Array.isArray(data.users)) {
+      const serverUsers = data.users as UserAccount[];
+      const localByUid = new Map(this.users.map(u => [u.uid, u]));
+      this.users = serverUsers.map(srvUser => {
+        const localU = localByUid.get(srvUser.uid);
+        return {
+          ...(localU || {}),
+          ...srvUser,
+          mpinHash: localU?.mpinHash || srvUser.mpinHash
+        };
+      });
+      this.lastAdminSyncError = null;
+      this.saveLocal();
+      this.notifyListeners();
+    }
+
+    return {
+      syncOk: Boolean(data.syncOk),
+      webhookConfigured: Boolean(data.webhookConfigured),
+      pushedCount: Number(data.pushedCount || 0),
+      lastWebhookSyncOk: Boolean(data.lastWebhookSyncOk),
+      lastWebhookSyncError: data.lastWebhookSyncError || null,
+      lastCsvSyncOk: Boolean(data.lastCsvSyncOk),
+      lastCsvSyncError: data.lastCsvSyncError || null,
+      sheetTitle: data.sheetTitle || 'UsersRegistry'
+    };
+  }
+
+  public async syncAdminUsersFromServerAsync(options?: { interactiveGoogleSheet?: boolean }): Promise<number> {
+    if (typeof window === 'undefined') return this.users.length;
+    let headers = await this.getAdminRequestHeaders(false, false);
+
+    // 1. Pull server-stored Sheet ID / Webhook config so all Admin browsers stay connected
+    const serverCfg = await this.getServerSheetsConfigAsync().catch(() => null);
+
+    // If Admin explicitly clicked "Sync Sheet" and a server-side Apps Script Webhook is configured,
+    // force an unthrottled two-way webhook push/pull directly (no OAuth popup needed).
+    if (options?.interactiveGoogleSheet && serverCfg?.webhookConfigured) {
+      await this.forcePushAndSyncWebhookAsync();
+      return this.users.length;
+    }
+
+    // 2. Fetch authoritative server user registry (with automatic token refresh retry on 401/403)
+    try {
+      let resp = await fetch('/api/auth/admin/users', { headers });
+      if ((resp.status === 401 || resp.status === 403) && auth?.currentUser) {
+        headers = await this.getAdminRequestHeaders(false, true);
+        resp = await fetch('/api/auth/admin/users', { headers });
+      }
+
       if (resp.status === 403 || resp.status === 401) {
+        this.lastAdminSyncError = 'सुपर एडमिन सर्वर सत्र सत्यापित नहीं हुआ। कृपया Super Admin Google खाते से पुनः साइन इन करें।';
         if (!headers['Authorization'] && headers['x-admin-session']) {
           this.setAdminSessionToken(null);
         }
+        this.notifyListeners();
       } else if (resp.ok) {
+        this.lastAdminSyncError = null;
         const data = await resp.json();
         if (data?.ok && Array.isArray(data.users)) {
-          let changed = false;
-          for (const srvUser of data.users as UserAccount[]) {
-            if (!srvUser?.uid) continue;
-            const idx = this.users.findIndex(
-              u => u.uid === srvUser.uid || (srvUser.evvId && u.evvId === srvUser.evvId)
-            );
-            if (idx >= 0) {
-              const localU = this.users[idx];
-              const merged: UserAccount = {
-                ...localU,
-                ...srvUser,
-                mpinHash: localU.mpinHash || srvUser.mpinHash,
-                status: (srvUser.updatedAt || 0) >= (localU.updatedAt || 0) ? srvUser.status : localU.status
-              };
-              this.users[idx] = merged;
-              changed = true;
-            } else {
-              this.users.push(srvUser);
-              changed = true;
-              this.syncDocToFirestore(srvUser).catch(() => {});
-            }
-          }
-
-          const serverUids = new Set((data.users as UserAccount[]).map(u => u.uid));
-          const missingOnServer = this.users.filter(u => !serverUids.has(u.uid));
-          if (missingOnServer.length > 0) {
-            const syncHeaders = await this.getAdminRequestHeaders(true);
-            await fetch('/api/auth/admin/sync', {
-              method: 'POST',
-              headers: syncHeaders,
-              body: JSON.stringify({ users: missingOnServer })
-            }).catch(() => {});
-          }
-
-          if (changed) {
-            this.saveLocal();
-            this.notifyListeners();
-          }
+          // Server registry is the authoritative source of truth for all registered users
+          const serverUsers = data.users as UserAccount[];
+          const localByUid = new Map(this.users.map(u => [u.uid, u]));
+          this.users = serverUsers.map(srvUser => {
+            const localU = localByUid.get(srvUser.uid);
+            return {
+              ...(localU || {}),
+              ...srvUser,
+              mpinHash: localU?.mpinHash || srvUser.mpinHash
+            };
+          });
+          this.saveLocal();
+          this.notifyListeners();
         }
       }
     } catch {
-      // Quietly fallback to local/Firestore cache
+      this.lastAdminSyncError = 'सर्वर से उपयोगकर्ता सूची प्राप्त नहीं हो सकी। कृपया इंटरनेट/सर्वर जांचें।';
+      this.notifyListeners();
     }
-    // Sync bidirectionally with Google Sheets only if already authorized or explicitly requested interactively
+
+    // 3. Bi-directional sync with Google Sheets (TRUE/FALSE checkboxes against Email ID)
     await this.syncFromGoogleSheetAsync(Boolean(options?.interactiveGoogleSheet)).catch(() => {});
+    return this.users.length;
   }
 
   public async syncFromGoogleSheetAsync(interactive = false): Promise<void> {
@@ -459,63 +587,88 @@ class QuotaManager {
       return;
     }
     try {
+      const meta = await googleSheetsSync.getOrCreateSpreadsheet(interactive);
+      if (meta?.spreadsheetId) {
+        this.saveSheetsConfigToServerAsync(meta.spreadsheetId, meta.tabTitle).catch(() => {});
+      }
+
       const sheetUsers = await googleSheetsSync.fetchAllUsersFromSheet(interactive);
       if (sheetUsers.length > 0) {
         let changed = false;
+        const sheetEmails = new Set<string>();
+        const sheetUids = new Set<string>();
         for (const su of sheetUsers) {
-          const idx = this.users.findIndex(u => u.uid === su.uid || (su.evvId && u.evvId === su.evvId));
+          const suEmail = (su.email || '').toLowerCase().trim();
+          if (suEmail) sheetEmails.add(suEmail);
+          if (su.uid) sheetUids.add(su.uid);
+          const isSuper = Boolean(suEmail && SUPER_ADMINS.includes(suEmail));
+          const idx = this.users.findIndex(
+            u =>
+              u.uid === su.uid ||
+              (suEmail && u.email?.toLowerCase().trim() === suEmail) ||
+              (su.evvId && u.evvId === su.evvId)
+          );
           if (idx >= 0) {
-            this.users[idx] = { ...this.users[idx], ...su, mpinHash: this.users[idx].mpinHash || su.mpinHash };
+            this.users[idx] = {
+              ...this.users[idx],
+              fullName: su.fullName || this.users[idx].fullName,
+              email: suEmail || this.users[idx].email,
+              udiseCode: su.udiseCode || this.users[idx].udiseCode,
+              schoolName: su.schoolName || this.users[idx].schoolName,
+              role: isSuper ? 'admin' : (su.role === 'admin' ? 'user' : su.role),
+              status: isSuper ? 'approved' : su.status,
+              sheetSynced: true,
+              updatedAt: Date.now()
+            };
             changed = true;
           } else {
-            this.users.push(su);
+            this.users.push({
+              ...su,
+              role: isSuper ? 'admin' : (su.role === 'admin' ? 'user' : su.role),
+              status: isSuper ? 'approved' : su.status,
+              sheetSynced: true
+            });
             changed = true;
           }
         }
+
+        // Honor deletions made directly in Google Sheets (never resurrect previously synced deleted rows)
+        const beforeLen = this.users.length;
+        this.users = this.users.filter(u => {
+          const em = (u.email || '').toLowerCase().trim();
+          const isSuper = Boolean(em && SUPER_ADMINS.includes(em));
+          if (!isSuper && u.sheetSynced && !sheetUids.has(u.uid) && (!em || !sheetEmails.has(em))) {
+            return false;
+          }
+          return true;
+        });
+        if (this.users.length !== beforeLen) {
+          changed = true;
+        }
+
+        // Push Google Sheets TRUE/FALSE checkbox decisions back to the server registry
+        const headers = await this.getAdminRequestHeaders(true);
+        if (headers['Authorization'] || headers['x-admin-session']) {
+          await fetch('/api/auth/sheets-sync', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ users: this.users })
+          }).catch(() => {});
+        }
+
         if (changed) {
           this.saveLocal();
           this.notifyListeners();
         }
       }
-      // Also push any new teacher accounts registered on server/local that are missing from Google Sheet
-      await googleSheetsSync.syncMissingUsersToSheet(this.users, false).catch(() => {});
-    } catch {}
-  }
 
-  private async syncDocToFirestore(user: UserAccount) {
-    if (!db || !auth?.currentUser || typeof window === 'undefined') return;
-    const currentEmail = (auth.currentUser.email || '').toLowerCase().trim();
-    const isSuperAdmin = SUPER_ADMINS.includes(currentEmail);
-    // Only write to Firestore when authenticated as Super Admin or updating own authenticated UID
-    if (!isSuperAdmin && auth.currentUser.uid !== user.uid) return;
-
-    try {
-      const safePayload: Record<string, any> = {
-        uid: user.uid,
-        email: (user.email || '').toLowerCase(),
-        fullName: user.fullName || 'User',
-        udiseCode: user.udiseCode || '20202020000',
-        role: user.role || 'user',
-        status: user.status || 'pending',
-        tokensUsed: Number(user.tokensUsed || 0),
-        tokenQuota: Number(user.tokenQuota || 100000),
-        costInRs: Number(user.costInRs || 0),
-        monthlyLimitRs: Number(user.monthlyLimitRs || 100),
-        lastResetTimestamp: Number(user.lastResetTimestamp || Date.now()),
-        createdAt: Number(user.createdAt || Date.now())
-      };
-      if (user.evvId) safePayload.evvId = user.evvId;
-      if (user.schoolName) safePayload.schoolName = user.schoolName;
-      if (user.mobile) safePayload.mobile = user.mobile;
-      if (user.linkedGoogleUid) safePayload.linkedGoogleUid = user.linkedGoogleUid;
-      if (user.mpinHash) safePayload.mpinHash = user.mpinHash;
-      if (typeof user.failedAttempts === 'number') safePayload.failedAttempts = user.failedAttempts;
-      if (typeof user.lockoutUntil === 'number') safePayload.lockoutUntil = user.lockoutUntil;
-
-      const userDocRef = doc(db, 'users', user.uid);
-      await setDoc(userDocRef, safePayload, { merge: true });
-    } catch {
-      // Quietly fallback to local storage when offline or restricted
+      // Push ONLY newly registered unsynced users (!u.sheetSynced) to the Google Sheet
+      const unsyncedOnly = this.users.filter(u => !u.sheetSynced);
+      if (unsyncedOnly.length > 0) {
+        await googleSheetsSync.syncMissingUsersToSheet(unsyncedOnly, false).catch(() => {});
+      }
+    } catch (err) {
+      if (interactive) throw err;
     }
   }
 
@@ -602,177 +755,110 @@ class QuotaManager {
     this.setDefaultMonthlyLimit(limitRs);
   }
 
+  private inFlightRegistrations = new Map<string, Promise<{ user: UserAccount; sheetPushed?: boolean; generatedPassword?: string }>>();
+
   /**
-   * Registers a new teacher / user account.
-   * Primary Credential: 6-Digit EVV (Employee/Teacher ID).
-   * Mandatory Field: 11-Digit UDISE Code (School Code).
-   * Security: 4-digit MPIN salted & hashed with SHA-256 (plaintext NEVER stored or transmitted).
-   * Default Status: 'pending' (requires Super Admin approval).
-   * Persistence: Persisted to backend Server Auth Registry + localStorage + Firestore (when signed in).
+   * Registers a new user account directly via Server Registry + Google Sheets (ZERO Firebase!).
+   * Credentials: Email ID (required) + 4-digit Salted SHA-256 PIN (required).
+   * Default Status: 'pending' (appears immediately in Admin Panel, Anumodan & Google Sheets with Approved = FALSE checkbox).
    */
   public async registerUserAsync(params: {
-    evvId: string;
-    udiseCode: string;
+    email: string;
     mpin: string;
-    fullName: string;
-    email?: string;
-    mobile?: string;
-    schoolName?: string;
-  }): Promise<{ user: UserAccount; generatedPassword?: string }> {
-    const cleanEvv = (params.evvId || '').trim();
-    if (!/^\d{6}$/.test(cleanEvv)) {
-      throw new Error('अमान्य EVV ID: कृपया सही 6-अंकों का शिक्षक/कर्मचारी पहचान कोड (6-Digit EVV ID) दर्ज करें।');
+    fullName?: string;
+  }): Promise<{ user: UserAccount; sheetPushed?: boolean; generatedPassword?: string }> {
+    const cleanEmail = (params.email || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('कृपया सही ईमेल ID दर्ज करें।');
     }
 
-    const cleanUdise = (params.udiseCode || '').trim();
-    if (!/^\d{11}$/.test(cleanUdise)) {
-      throw new Error('अमान्य UDISE कोड: कृपया अपने विद्यालय का सही 11-अंकों का UDISE कोड दर्ज करें।');
+    const existingFlight = this.inFlightRegistrations.get(cleanEmail);
+    if (existingFlight) {
+      return existingFlight;
     }
+
+    const cleanName = (params.fullName || '').trim() || cleanEmail
+      .split('@')[0]
+      .replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase())
+      .slice(0, 80) || 'User';
 
     const cleanMpin = (params.mpin || '').trim();
     if (!/^\d{4}$/.test(cleanMpin)) {
-      throw new Error('अमान्य MPIN: कृपया 4-अंकों का MPIN सेट करें।');
+      throw new Error('कृपया 4-अंकों का सुरक्षित PIN सेट करें।');
     }
 
-    const rawEmail = (params.email || '').trim().toLowerCase();
-    const cleanEmail = rawEmail || `evv${cleanEvv}@bhashadeep.gov.in`;
-    const cleanMobile = params.mobile ? params.mobile.trim() : '';
-    const hashed = await hashMpin(cleanMpin);
-    const deterministicUid = `user-evv-${cleanEvv}`;
+    const flight = (async () => {
+      const hashed = await hashMpin(cleanMpin);
 
-    // 1. Register via authoritative server endpoint so cross-browser / cross-device Admin approval works
-    if (typeof window !== 'undefined') {
-      try {
-        const resp = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            evvId: cleanEvv,
-            udiseCode: cleanUdise,
-            mpinHash: hashed,
-            fullName: params.fullName?.trim() || `Teacher (${cleanEvv})`,
-            schoolName: params.schoolName?.trim() || '',
-            email: rawEmail,
-            mobile: cleanMobile
-          })
-        });
-        const data = await resp.json().catch(() => null);
-        if (data && data.ok && data.user) {
-          const registeredUser: UserAccount = {
-            ...data.user,
-            mpinHash: hashed
-          };
-          const idx = this.users.findIndex(u => u.uid === registeredUser.uid || u.evvId === cleanEvv);
-          if (idx >= 0) this.users[idx] = { ...this.users[idx], ...registeredUser };
-          else this.users.push(registeredUser);
-          this.saveLocal();
-          await this.syncDocToFirestore(registeredUser);
-          return { user: registeredUser };
-        } else if (resp.status === 409 || resp.status === 400) {
-          throw new Error(data?.message || 'पंजीकरण असफल रहा।');
-        }
-      } catch (e: any) {
-        if (e?.message && (e.message.includes('पहले से पंजीकृत') || e.message.includes('अमान्य') || e.message.includes('पहले से EVV'))) {
-          throw e;
-        }
-        // Fallback cleanly to local/Firestore registration when offline
+      // Authoritative server registration (NEVER silently fall back to local-only storage!)
+      const resp = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleanEmail,
+          fullName: cleanName,
+          mpinHash: hashed
+        })
+      });
+
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.ok || !data?.user) {
+        throw new Error(data?.message || data?.error || 'सर्वर पर पंजीकरण सहेजने में त्रुटि हुई। कृपया पुनः प्रयास करें।');
       }
-    }
 
-    // 2. Check cloud Firestore if authenticated (Admin or matching user)
-    if (db && auth?.currentUser && typeof window !== 'undefined') {
-      try {
-        const snap = await getDoc(doc(db, 'users', deterministicUid));
-        if (snap.exists()) {
-          const cloudUser = snap.data() as UserAccount;
-          const idx = this.users.findIndex(u => u.uid === cloudUser.uid || u.evvId === cleanEvv);
-          if (idx >= 0) this.users[idx] = { ...this.users[idx], ...cloudUser };
-          else this.users.push(cloudUser);
-          this.saveLocal();
-          throw new Error(`यह 6-अंक EVV ID (${cleanEvv}) पहले से पंजीकृत है। कृपया अपने 4-अंक MPIN से लॉगिन करें।`);
-        }
-      } catch (e: any) {
-        if (e.message && e.message.includes('पहले से पंजीकृत')) throw e;
+      const registeredUser: UserAccount = {
+        ...data.user,
+        mpinHash: hashed
+      };
+      const idx = this.users.findIndex(
+        u => u.uid === registeredUser.uid || (cleanEmail && u.email?.toLowerCase() === cleanEmail)
+      );
+      if (idx >= 0) this.users[idx] = { ...this.users[idx], ...registeredUser };
+      else this.users.push(registeredUser);
+      this.saveLocal();
+
+      // If Admin is testing from their own OAuth-connected browser and webhook wasn't already pushed, append via OAuth too
+      if (!data.sheetPushed && googleSheetsSync.hasActiveSession()) {
+        googleSheetsSync.appendUserRow(registeredUser, false).catch(() => {});
       }
+
+      return { user: registeredUser, sheetPushed: Boolean(data.sheetPushed) };
+    })();
+
+    this.inFlightRegistrations.set(cleanEmail, flight);
+    try {
+      return await flight;
+    } finally {
+      this.inFlightRegistrations.delete(cleanEmail);
     }
-
-    // 3. Check local registry
-    const existing = this.users.find(u =>
-      (u.evvId && u.evvId === cleanEvv) ||
-      (rawEmail && u.email?.toLowerCase() === rawEmail)
-    );
-
-    if (existing) {
-      throw new Error(`यह 6-अंक EVV ID (${cleanEvv}) पहले से पंजीकृत है। कृपया अपने 4-अंक MPIN से लॉगिन करें।`);
-    }
-
-    const isAdmin = SUPER_ADMINS.includes(cleanEmail);
-
-    const newUser: UserAccount = {
-      uid: deterministicUid,
-      evvId: cleanEvv,
-      udiseCode: cleanUdise,
-      schoolName: params.schoolName?.trim() || '',
-      email: cleanEmail,
-      mobile: cleanMobile,
-      mpinHash: hashed,
-      fullName: params.fullName?.trim() || `Teacher (${cleanEvv})`,
-      role: isAdmin ? 'admin' : 'user',
-      status: isAdmin ? 'approved' : 'pending',
-      tokensUsed: 0,
-      tokenQuota: isAdmin ? 500000 : 100000,
-      costInRs: 0,
-      monthlyLimitRs: isAdmin ? 10000 : this.defaultMonthlyLimitRs,
-      lastResetTimestamp: Date.now(),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      failedAttempts: 0
-    };
-
-    this.users.push(newUser);
-    this.saveLocal();
-    await this.syncDocToFirestore(newUser);
-    googleSheetsSync.appendUserRow(newUser).catch(() => {});
-
-    return { user: newUser };
   }
 
   // Synchronous wrapper for registration with pure SHA-256
   public registerUser(params: {
-    evvId?: string;
-    udiseCode: string;
+    email: string;
     mpin?: string;
-    fullName: string;
-    email?: string;
-    mobile?: string;
-    schoolName?: string;
+    fullName?: string;
   }): { user: UserAccount; generatedPassword?: string } {
-    const cleanEvv = (params.evvId || (params.email?.includes('evv') ? params.email.replace(/\D/g, '').slice(0, 6) : '100001')).trim();
-    const cleanUdise = (params.udiseCode || '20010100101').trim();
+    const cleanEmail = (params.email || '').trim().toLowerCase();
     const cleanMpin = (params.mpin || '1234').trim();
     const hashed = hashMpinSync(cleanMpin);
-    const cleanEmail = (params.email || `evv${cleanEvv}@bhashadeep.gov.in`).trim().toLowerCase();
-    const cleanMobile = params.mobile ? params.mobile.trim() : '';
+    const derivedName = (params.fullName || '').trim() || cleanEmail.split('@')[0] || 'User';
 
-    const existing = this.users.find(u =>
-      (u.evvId && u.evvId === cleanEvv) ||
-      (cleanEmail && u.email.toLowerCase() === cleanEmail)
-    );
-
+    const existing = this.users.find(u => cleanEmail && u.email.toLowerCase() === cleanEmail);
     if (existing) {
       return { user: existing };
     }
 
     const isAdmin = SUPER_ADMINS.includes(cleanEmail);
     const newUser: UserAccount = {
-      uid: `user-evv-${cleanEvv}`,
-      evvId: cleanEvv,
-      udiseCode: cleanUdise,
-      schoolName: params.schoolName?.trim() || '',
+      uid: `user-email-${sha256Sync(cleanEmail).slice(0, 12)}`,
+      udiseCode: '',
+      schoolName: '',
       email: cleanEmail,
-      mobile: cleanMobile,
+      mobile: '',
       mpinHash: hashed,
-      fullName: params.fullName?.trim() || `Teacher (${cleanEvv})`,
+      fullName: derivedName,
       role: isAdmin ? 'admin' : 'user',
       status: isAdmin ? 'approved' : 'pending',
       tokensUsed: 0,
@@ -787,30 +873,27 @@ class QuotaManager {
 
     this.users.push(newUser);
     this.saveLocal();
-    this.syncDocToFirestore(newUser);
+    googleSheetsSync.appendUserRow(newUser, false).catch(() => {});
     return { user: newUser };
   }
 
   /**
-   * Pinpoint Diagnostic Authentication:
-   * Identifies the EXACT wrong field (EVV ID vs 4-digit MPIN vs 11-digit UDISE vs Lockout vs Pending/Suspended)
-   * Checks server registry first (cross-device authoritative), with seamless local/Firestore fallback.
+   * Simple Email + 4-digit PIN Authentication
+   * Checks server registry first (cross-device authoritative), with local cache fallback.
    */
   public async authenticateDetailedAsync(
     identifier: string,
-    mpin: string,
-    udiseCode?: string
+    mpin: string
   ): Promise<AuthDiagnosticResult> {
-    const cleanId = (identifier || '').trim();
+    const cleanId = (identifier || '').trim().toLowerCase();
     const cleanMpin = (mpin || '').trim();
-    const cleanUdise = (udiseCode || '').trim();
 
-    if (!cleanId || (!cleanId.includes('@') && !/^\d{6,10}$/.test(cleanId))) {
+    if (!cleanId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId)) {
       return {
         ok: false,
         code: 'INVALID_IDENTIFIER_FORMAT',
-        field: 'evvId',
-        message: 'कृपया सही 6-अंकों का EVV शिक्षक ID (या पंजीकृत ईमेल) दर्ज करें।'
+        field: 'email',
+        message: 'कृपया अपना पंजीकृत ईमेल ID दर्ज करें।'
       };
     }
 
@@ -819,16 +902,7 @@ class QuotaManager {
         ok: false,
         code: 'INVALID_MPIN_FORMAT',
         field: 'mpin',
-        message: 'कृपया ठीक 4-अंकों का सुरक्षा MPIN दर्ज करें।'
-      };
-    }
-
-    if (cleanUdise && !/^\d{11}$/.test(cleanUdise)) {
-      return {
-        ok: false,
-        code: 'INVALID_UDISE_FORMAT',
-        field: 'udiseCode',
-        message: 'वैकल्पिक UDISE कोड 11 अंकों का होना चाहिए (या इसे खाली छोड़ दें)।'
+        message: 'कृपया ठीक 4-अंकों का PIN दर्ज करें।'
       };
     }
 
@@ -844,8 +918,7 @@ class QuotaManager {
           body: JSON.stringify({
             identifier: cleanId,
             mpinHash: inputHash,
-            legacyQuickHash,
-            udiseCode: cleanUdise || undefined
+            legacyQuickHash
           })
         });
         if (resp.ok) {
@@ -855,7 +928,7 @@ class QuotaManager {
               this.setAdminSessionToken(data.adminSessionToken);
             }
             if (data.user) {
-              const idx = this.users.findIndex(u => u.uid === data.user!.uid || (data.user!.evvId && u.evvId === data.user!.evvId));
+              const idx = this.users.findIndex(u => u.uid === data.user!.uid || u.email.toLowerCase() === data.user!.email.toLowerCase());
               if (idx >= 0) {
                 this.users[idx] = {
                   ...this.users[idx],
@@ -870,7 +943,6 @@ class QuotaManager {
               }
               this.saveLocal();
             }
-            // If server doesn't have the user yet (e.g., created strictly offline/localStorage before server restart), check local registry
             if (data.code !== 'USER_NOT_FOUND') {
               return data;
             }
@@ -881,35 +953,15 @@ class QuotaManager {
       }
     }
 
-    // 2. Fallback: Check Firestore if authenticated, then local registry
-    if (db && auth?.currentUser && typeof window !== 'undefined' && /^\d{6}$/.test(cleanId)) {
-      try {
-        const snap = await getDoc(doc(db, 'users', `user-evv-${cleanId}`));
-        if (snap.exists()) {
-          const cloudData = snap.data() as UserAccount;
-          const idx = this.users.findIndex(u => u.uid === cloudData.uid || u.evvId === cleanId);
-          if (idx >= 0) this.users[idx] = { ...this.users[idx], ...cloudData };
-          else this.users.push(cloudData);
-          this.saveLocal();
-        }
-      } catch {
-        // Proceed with local cache
-      }
-    }
-
-    const cleanLower = cleanId.toLowerCase();
-    const user = this.users.find(u =>
-      (u.evvId && u.evvId.toLowerCase() === cleanLower) ||
-      u.email.toLowerCase() === cleanLower ||
-      (u.mobile && u.mobile === cleanId)
-    );
+    // 2. Offline fallback: Check local registry cache
+    const user = this.users.find(u => u.email.toLowerCase() === cleanId);
 
     if (!user) {
       return {
         ok: false,
         code: 'USER_NOT_FOUND',
-        field: 'evvId',
-        message: `EVV ID / लॉगिन "${cleanId}" से कोई खाता पंजीकृत नहीं मिला। कृपया नंबर जांचें, नया पंजीकरण करें या Gmail से लॉगिन करें।`
+        field: 'email',
+        message: `ईमेल "${cleanId}" से कोई खाता पंजीकृत नहीं मिला। कृपया ईमेल जांचें या नया पंजीकरण करें।`
       };
     }
 
@@ -922,16 +974,7 @@ class QuotaManager {
         code: 'ACCOUNT_LOCKED',
         field: 'mpin',
         lockoutRemainingSec: remainingSec,
-        message: `खाता लॉक है! लगातार 3 बार गलत MPIN डालने के कारण यह ${waitMin} मिनट के लिए लॉक है। आप "MPIN रीसेट करें" या Gmail से लॉगिन कर सकते हैं।`
-      };
-    }
-
-    if (cleanUdise && user.udiseCode && cleanUdise !== user.udiseCode) {
-      return {
-        ok: false,
-        code: 'WRONG_UDISE',
-        field: 'udiseCode',
-        message: `गलत 11-अंक UDISE कोड! आपके द्वारा दर्ज (${cleanUdise}) पंजीकृत विद्यालय कोड से मेल नहीं खाता।`
+        message: `खाता लॉक है! लगातार 3 बार गलत PIN डालने के कारण यह ${waitMin} मिनट के लिए लॉक है। आप "PIN रीसेट करें" का उपयोग कर सकते हैं।`
       };
     }
 
@@ -947,29 +990,27 @@ class QuotaManager {
           severity: 'HIGH',
           category: 'UNAUTHORIZED_MUTATION',
           source: 'MPIN_BruteForce_Defense',
-          description: `3 consecutive failed MPIN attempts on user EVV/Account: [${user.evvId || user.email}]. 15-minute brute-force lockout engaged.`,
+          description: `3 consecutive failed PIN attempts on user [${user.email}]. 15-minute brute-force lockout engaged.`,
           mitigated: true
         });
         this.saveLocal();
-        this.syncDocToFirestore(user);
         return {
           ok: false,
           code: 'ACCOUNT_LOCKED',
           field: 'mpin',
           attemptsLeft: 0,
           lockoutRemainingSec: 900,
-          message: 'गलत MPIN (3/3 प्रयास समाप्त)! सुरक्षा कारणों से खाता 15 मिनट के लिए लॉक किया गया है। आप UDISE या Gmail द्वारा MPIN रीसेट कर सकते हैं।'
+          message: 'गलत PIN (3/3 प्रयास समाप्त)! सुरक्षा कारणों से खाता 15 मिनट के लिए लॉक किया गया है। आप Gmail सत्यापन द्वारा PIN रीसेट कर सकते हैं।'
         };
       }
       const attemptsLeft = 3 - user.failedAttempts;
       this.saveLocal();
-      this.syncDocToFirestore(user);
       return {
         ok: false,
         code: 'WRONG_MPIN',
         field: 'mpin',
         attemptsLeft,
-        message: `गलत 4-अंक MPIN! (EVV ID "${user.evvId || cleanId}" सही है, परंतु MPIN मेल नहीं खाया)। शेष प्रयास: ${attemptsLeft}/3।`
+        message: `गलत 4-अंक PIN! ईमेल "${user.email}" सही है, परंतु PIN मेल नहीं खाया। शेष प्रयास: ${attemptsLeft}/3।`
       };
     }
 
@@ -977,7 +1018,6 @@ class QuotaManager {
       user.failedAttempts = 0;
       user.lockoutUntil = undefined;
       this.saveLocal();
-      this.syncDocToFirestore(user);
     }
 
     if (user.status === 'pending' && user.role !== 'admin') {
@@ -986,7 +1026,7 @@ class QuotaManager {
         code: 'PENDING_APPROVAL',
         field: 'account',
         user,
-        message: 'आपका EVV और MPIN सही है, परंतु आपका खाता अभी सुपर एडमिन अनुमोदन (Pending Approval) हेतु प्रतीक्षारत है।'
+        message: 'आपका ईमेल और PIN सही है, परंतु आपका खाता अभी सुपर एडमिन अनुमोदन (Pending Approval) हेतु प्रतीक्षारत है।'
       };
     }
 
@@ -1009,16 +1049,14 @@ class QuotaManager {
   }
 
   /**
-   * Resets 4-digit MPIN & clears brute-force lockout via (A) 6-digit EVV + 11-digit UDISE OR (B) Verified Gmail Token
+   * Resets 4-digit PIN & clears brute-force lockout via verified Google/Gmail ID Token
    */
   public async resetMpinAsync(params: {
-    evvId?: string;
-    udiseCode?: string;
+    email?: string;
     newMpin: string;
     useGoogleToken?: boolean;
   }): Promise<AuthDiagnosticResult> {
-    const cleanEvv = (params.evvId || '').trim();
-    const cleanUdise = (params.udiseCode || '').trim();
+    const cleanEmail = (params.email || '').trim().toLowerCase();
     const cleanNewMpin = (params.newMpin || '').trim();
 
     if (!/^\d{4}$/.test(cleanNewMpin)) {
@@ -1026,12 +1064,12 @@ class QuotaManager {
         ok: false,
         code: 'INVALID_MPIN_FORMAT',
         field: 'mpin',
-        message: 'नया MPIN ठीक 4 अंकों का होना चाहिए।'
+        message: 'नया PIN ठीक 4 अंकों का होना चाहिए।'
       };
     }
 
     const newMpinHash = await hashMpin(cleanNewMpin);
-    const idToken = params.useGoogleToken ? await this.getAuthBearerToken() : null;
+    const idToken = params.useGoogleToken ? await this.getAuthBearerToken(true) : null;
 
     if (typeof window !== 'undefined') {
       try {
@@ -1039,8 +1077,7 @@ class QuotaManager {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            evvId: cleanEvv || undefined,
-            udiseCode: cleanUdise || undefined,
+            email: cleanEmail || undefined,
             idToken: idToken || undefined,
             newMpinHash
           })
@@ -1048,7 +1085,7 @@ class QuotaManager {
         const data = (await resp.json().catch(() => null)) as AuthDiagnosticResult | null;
         if (data) {
           if (data.ok && data.user) {
-            const idx = this.users.findIndex(u => u.uid === data.user!.uid || (data.user!.evvId && u.evvId === data.user!.evvId));
+            const idx = this.users.findIndex(u => u.uid === data.user!.uid || u.email.toLowerCase() === data.user!.email.toLowerCase());
             const updated: UserAccount = {
               ...(idx >= 0 ? this.users[idx] : {}),
               ...data.user,
@@ -1059,90 +1096,51 @@ class QuotaManager {
             if (idx >= 0) this.users[idx] = updated;
             else this.users.push(updated);
             this.saveLocal();
-            await this.syncDocToFirestore(updated);
             return { ...data, user: updated };
           }
-          if (data.code && data.code !== 'USER_NOT_FOUND') {
+          if (data.code) {
             return data;
           }
         }
       } catch {
-        // Fallback to local verification
+        // Network error fallback below
       }
     }
 
-    // Local fallback verification if user exists strictly locally
-    if (!/^\d{6}$/.test(cleanEvv)) {
-      return {
-        ok: false,
-        code: 'INVALID_IDENTIFIER_FORMAT',
-        field: 'evvId',
-        message: 'कृपया सही 6-अंकों का EVV ID दर्ज करें।'
-      };
-    }
-    if (!/^\d{11}$/.test(cleanUdise)) {
-      return {
-        ok: false,
-        code: 'INVALID_UDISE_FORMAT',
-        field: 'udiseCode',
-        message: 'सत्यापन हेतु 11-अंकों का UDISE कोड दर्ज करें।'
-      };
-    }
-    const localUser = this.users.find(u => u.evvId === cleanEvv);
-    if (!localUser) {
-      return {
-        ok: false,
-        code: 'USER_NOT_FOUND',
-        field: 'evvId',
-        message: `EVV ID "${cleanEvv}" पंजीकृत नहीं मिला। कृपया नया पंजीकरण करें या Gmail से लॉगिन करें।`
-      };
-    }
-    if (localUser.udiseCode !== cleanUdise) {
-      return {
-        ok: false,
-        code: 'WRONG_UDISE',
-        field: 'udiseCode',
-        message: '11-अंक UDISE कोड आपके पंजीकृत विद्यालय कोड से मेल नहीं खाता।'
-      };
-    }
-
-    localUser.mpinHash = newMpinHash;
-    localUser.failedAttempts = 0;
-    localUser.lockoutUntil = undefined;
-    localUser.updatedAt = Date.now();
-    this.saveLocal();
-    await this.syncDocToFirestore(localUser);
-
     return {
-      ok: true,
-      code: 'OK',
-      message: 'MPIN सफलतापूर्वक रीसेट हो गया है! अब आप नए MPIN से लॉगिन कर सकते हैं।',
-      user: localUser
+      ok: false,
+      code: 'INVALID_GOOGLE_TOKEN',
+      field: 'email',
+      message: 'PIN रीसेट करने के लिए सर्वर से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें।'
     };
   }
 
   /**
-   * Refreshes an active or pending EVV user's status from server/Firestore without leaking PII
+  /**
+   * Refreshes any active or pending user's status directly from Server + live Google Sheet TRUE/FALSE checkbox
    */
-  public async refreshEvvSessionAsync(uid: string): Promise<{ exists: boolean; user?: UserAccount }> {
-    if (!uid) return { exists: false };
+  public async refreshUserApprovalStatusAsync(uid: string, email?: string): Promise<{ exists: boolean; user?: UserAccount }> {
+    if (!uid && !email) return { exists: false };
 
     if (typeof window !== 'undefined') {
       try {
         const resp = await fetch('/api/auth/status-check', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ uid })
+          body: JSON.stringify({ uid: uid || undefined, email: email || undefined })
         });
         if (resp.ok) {
           const data = await resp.json();
           if (data?.exists) {
-            const idx = this.users.findIndex(u => u.uid === uid);
+            const cleanEmail = (email || '').toLowerCase().trim();
+            const idx = this.users.findIndex(
+              u => u.uid === uid || u.uid === data.uid || (cleanEmail && u.email?.toLowerCase().trim() === cleanEmail)
+            );
             const merged: UserAccount = {
               ...(idx >= 0 ? this.users[idx] : {
                 uid: data.uid,
                 evvId: data.evvId,
-                email: `evv${data.evvId || ''}@bhashadeep.gov.in`,
+                email: cleanEmail || `evv${data.evvId || ''}@bhashadeep.gov.in`,
                 fullName: data.fullName || 'Teacher',
                 udiseCode: '',
                 role: data.role || 'user',
@@ -1173,8 +1171,16 @@ class QuotaManager {
       }
     }
 
-    const local = this.users.find(u => u.uid === uid);
+    const cleanEmail = (email || '').toLowerCase().trim();
+    const local = this.users.find(u => u.uid === uid || (cleanEmail && u.email?.toLowerCase().trim() === cleanEmail));
     return local ? { exists: true, user: local } : { exists: false };
+  }
+
+  /**
+   * Backward-compatible EVV session status refresh alias
+   */
+  public async refreshEvvSessionAsync(uid: string, email?: string): Promise<{ exists: boolean; user?: UserAccount }> {
+    return this.refreshUserApprovalStatusAsync(uid, email);
   }
 
   /**
@@ -1230,11 +1236,9 @@ class QuotaManager {
             mitigated: true
           });
           this.saveLocal();
-          this.syncDocToFirestore(user);
           throw new Error('लगातार 3 बार गलत MPIN दर्ज किया गया! आपका खाता सुरक्षा कारणों से 15 मिनट के लिए लॉक कर दिया गया है।');
         } else {
           this.saveLocal();
-          this.syncDocToFirestore(user);
           const remaining = 3 - user.failedAttempts;
           throw new Error(`अमान्य 4-अंक MPIN! शेष प्रयास: ${remaining}/3.`);
         }
@@ -1245,95 +1249,111 @@ class QuotaManager {
       user.failedAttempts = 0;
       user.lockoutUntil = undefined;
       this.saveLocal();
-      this.syncDocToFirestore(user);
     }
 
     return user;
   }
 
-  public updateStatus(uid: string, status: 'approved' | 'rejected' | 'suspended', role?: 'admin' | 'user' | 'teacher') {
+  public async updateStatusAsync(
+    uid: string,
+    status: 'approved' | 'pending' | 'rejected' | 'suspended',
+    role?: 'admin' | 'user' | 'teacher'
+  ): Promise<{ sheetSynced: boolean; serverSynced: boolean }> {
     if (securitySandbox.isInReadOnlyMode()) {
       throw new Error('SECURITY FAIL-SAFE ACTIVE: System in Read-Only mode. User status updates blocked.');
     }
     const user = this.users.find(u => u.uid === uid);
-    if (user) {
-      user.status = status;
-      user.updatedAt = Date.now();
-      if (role) {
-        const cleanEmail = user.email.toLowerCase().trim();
-        if (role === 'admin' && !SUPER_ADMINS.includes(cleanEmail)) {
-          throw new Error(`Unauthorized assignment of Admin role to [${cleanEmail}]. Only Super Admin permitted.`);
-        }
-        user.role = role;
-      }
-      this.saveLocal();
-      this.syncDocToFirestore(user);
-      googleSheetsSync.updateUserStatusInSheet(uid, status, user.role, user.evvId).catch(() => {});
-      this.getAdminRequestHeaders(true).then(headers => {
-        if (!headers['Authorization'] && !headers['x-admin-session']) return;
-        fetch('/api/auth/admin/status', {
+    if (!user) return { sheetSynced: false, serverSynced: false };
+
+    const cleanEmail = (user.email || '').toLowerCase().trim();
+    if (role === 'admin' && !SUPER_ADMINS.includes(cleanEmail)) {
+      throw new Error(`Unauthorized assignment of Admin role to [${cleanEmail}]. Only Super Admin permitted.`);
+    }
+
+    user.status = status;
+    user.updatedAt = Date.now();
+    if (role) {
+      user.role = role;
+    }
+    this.saveLocal();
+
+    let serverSynced = false;
+    try {
+      const headers = await this.getAdminRequestHeaders(true);
+      if (headers['Authorization'] || headers['x-admin-session']) {
+        const resp = await fetch('/api/auth/admin/status', {
           method: 'POST',
           headers,
           body: JSON.stringify({ uid, status, role: user.role })
-        }).catch(() => {});
-      });
+        });
+        serverSynced = resp.ok;
+      }
+    } catch {
+      serverSynced = false;
     }
+
+    const sheetSynced = await googleSheetsSync
+      .setUserApprovedCheckbox(user, status === 'approved', status, user.role, false)
+      .catch(() => false);
+
+    return { sheetSynced, serverSynced };
   }
 
-  public deleteUser(uid: string) {
+  public async setUserApprovalCheckboxAsync(
+    uid: string,
+    approved: boolean
+  ): Promise<{ sheetSynced: boolean; serverSynced: boolean }> {
+    const user = this.users.find(u => u.uid === uid);
+    if (!user) return { sheetSynced: false, serverSynced: false };
+    const nextStatus: 'approved' | 'pending' = approved ? 'approved' : 'pending';
+    return this.updateStatusAsync(uid, nextStatus, user.role || 'user');
+  }
+
+  public updateStatus(uid: string, status: 'approved' | 'pending' | 'rejected' | 'suspended', role?: 'admin' | 'user' | 'teacher') {
+    this.updateStatusAsync(uid, status, role).catch(() => {});
+  }
+
+  public async deleteUserAsync(uid: string): Promise<{ sheetDeleted: boolean; serverDeleted: boolean }> {
     if (securitySandbox.isInReadOnlyMode()) {
       throw new Error('SECURITY FAIL-SAFE ACTIVE: System in Read-Only mode. User deletion blocked.');
     }
     const idx = this.users.findIndex(u => u.uid === uid);
-    if (idx >= 0) {
-      const u = this.users[idx];
-      if (SUPER_ADMINS.includes(u.email?.toLowerCase())) {
-        throw new Error('Cannot delete super admin account.');
-      }
-      this.users.splice(idx, 1);
-      this.saveLocal();
+    if (idx < 0) return { sheetDeleted: false, serverDeleted: false };
 
-      // Remove from Firestore, Google Sheets, and Server Registry as Admin so user is not resurrected
-      if (db && auth?.currentUser) {
-        deleteDoc(doc(db, 'users', uid)).catch(() => {});
-      }
-      googleSheetsSync.deleteUserFromSheet(uid).catch(() => {});
-      this.getAdminRequestHeaders(true).then(headers => {
-        if (!headers['Authorization'] && !headers['x-admin-session']) return;
-        fetch(`/api/auth/admin/user/${encodeURIComponent(uid)}`, {
+    const u = this.users[idx];
+    if (SUPER_ADMINS.includes((u.email || '').toLowerCase())) {
+      throw new Error('Cannot delete super admin account.');
+    }
+    this.users.splice(idx, 1);
+    this.saveLocal();
+
+    let serverDeleted = false;
+    try {
+      const headers = await this.getAdminRequestHeaders(true);
+      if (headers['Authorization'] || headers['x-admin-session']) {
+        const resp = await fetch(`/api/auth/admin/user/${encodeURIComponent(uid)}`, {
           method: 'DELETE',
           headers
-        }).catch(() => {});
-      });
-    }
-  }
-
-  public async fetchUserDirectlyFromFirestore(uid: string): Promise<UserAccount | null> {
-    if (!db || !auth?.currentUser || typeof window === 'undefined') return null;
-    try {
-      const snap = await getDoc(doc(db, 'users', uid));
-      if (snap.exists()) {
-        const cloudUser = snap.data() as UserAccount;
-        const idx = this.users.findIndex(u => u.uid === cloudUser.uid);
-        if (idx >= 0) {
-          this.users[idx] = { ...this.users[idx], ...cloudUser };
-        } else {
-          this.users.push(cloudUser);
-        }
-        this.saveLocal();
-        return cloudUser;
+        });
+        serverDeleted = resp.ok;
       }
     } catch {
-      // Silently fallback to local account cache
+      serverDeleted = false;
     }
-    return null;
+
+    const sheetDeleted = await googleSheetsSync.deleteUserFromSheet(uid, u.email).catch(() => false);
+    return { sheetDeleted, serverDeleted };
+  }
+
+  public deleteUser(uid: string) {
+    this.deleteUserAsync(uid).catch(() => {});
   }
 
   public async ensureGoogleUserAccount(firebaseUser: { uid: string; email?: string | null; displayName?: string | null }): Promise<UserAccount> {
     const cleanEmail = (firebaseUser.email || '').toLowerCase().trim();
     const isAdmin = SUPER_ADMINS.includes(cleanEmail);
 
-    // First sync/link with backend server registry using verified Firebase ID token
+    // Sync/link with backend server registry + live Google Sheet TRUE/FALSE checkbox using verified Google ID token
     const token = await this.getAuthBearerToken();
     if (token && typeof window !== 'undefined') {
       try {
@@ -1354,13 +1374,14 @@ class QuotaManager {
             if (idx >= 0) {
               this.users[idx] = { ...this.users[idx], ...srvUser, linkedGoogleUid: firebaseUser.uid };
               this.saveLocal();
-              await this.syncDocToFirestore(this.users[idx]);
+              googleSheetsSync.appendUserRow(this.users[idx], false).catch(() => {});
               return this.users[idx];
             } else {
-              this.users.push({ ...srvUser, linkedGoogleUid: firebaseUser.uid });
+              const merged = { ...srvUser, linkedGoogleUid: firebaseUser.uid };
+              this.users.push(merged);
               this.saveLocal();
-              await this.syncDocToFirestore(srvUser);
-              return srvUser;
+              googleSheetsSync.appendUserRow(merged, false).catch(() => {});
+              return merged;
             }
           }
         }
@@ -1369,7 +1390,7 @@ class QuotaManager {
       }
     }
 
-    let account = this.users.find(u =>
+    const account = this.users.find(u =>
       u.uid === firebaseUser.uid ||
       u.linkedGoogleUid === firebaseUser.uid ||
       (cleanEmail && u.email?.toLowerCase() === cleanEmail)
@@ -1382,26 +1403,8 @@ class QuotaManager {
         account.status = 'approved';
       }
       this.saveLocal();
-      await this.syncDocToFirestore(account);
+      googleSheetsSync.appendUserRow(account, false).catch(() => {});
       return account;
-    }
-
-    if (db && typeof window !== 'undefined') {
-      try {
-        const snap = await getDoc(doc(db, 'users', firebaseUser.uid));
-        if (snap.exists()) {
-          const cloudUser = snap.data() as UserAccount;
-          if (isAdmin) {
-            cloudUser.role = 'admin';
-            cloudUser.status = 'approved';
-          }
-          this.users.push(cloudUser);
-          this.saveLocal();
-          return cloudUser;
-        }
-      } catch {
-        // Silently fallback to local account creation
-      }
     }
 
     const newAccount: UserAccount = {
@@ -1424,7 +1427,7 @@ class QuotaManager {
 
     this.users.push(newAccount);
     this.saveLocal();
-    await this.syncDocToFirestore(newAccount);
+    googleSheetsSync.appendUserRow(newAccount, false).catch(() => {});
     return newAccount;
   }
 
@@ -1438,7 +1441,6 @@ class QuotaManager {
       user.tokenQuota = user.monthlyLimitRs * 1000;
       user.updatedAt = Date.now();
       this.saveLocal();
-      this.syncDocToFirestore(user);
       this.getAdminRequestHeaders(true).then(headers => {
         if (!headers['Authorization'] && !headers['x-admin-session']) return;
         fetch('/api/auth/admin/status', {
@@ -1458,7 +1460,6 @@ class QuotaManager {
       user.tokensUsed += tokens;
       user.costInRs = Number((user.tokensUsed * 0.001).toFixed(2));
       this.saveLocal();
-      this.syncDocToFirestore(user);
     }
   }
 
@@ -1494,7 +1495,6 @@ class QuotaManager {
     user.tokensUsed = (user.tokensUsed || 0) + estimatedTokens;
     user.costInRs = Number(((user.costInRs || 0) + costIncrement).toFixed(2));
     this.saveLocal();
-    this.syncDocToFirestore(user);
 
     return {
       allowed: true,

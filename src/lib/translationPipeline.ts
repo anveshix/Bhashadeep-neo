@@ -721,53 +721,15 @@ export class FastTranslationMemory {
     sa_rom?: string;
     pos?: string;
     category?: string;
-  }, syncServer: boolean = true): void {
-    const h = (entry.hindi || '').trim();
-    const s = (entry.santali || '').trim();
-    const e = (entry.english || '').trim();
-    if (!h && !s) return;
-
-    // 1. Register into FastTranslationMemory with 1.0 verified confidence
-    this.registerCorpusPair(h, s, e, 1.0, true);
-    if (h && s) {
-      santaliMind.addPair(entry.id || `ADDED_${Date.now()}`, h, s, e, entry.category || 'Added Vocabulary');
-    }
-
-    // 2. Register into Tier 1 localDBTranslationCache
-    if (h && s) {
-      localDBTranslationCache.set('hindi', 'santali', h, cleanTargetSantaliText(s), 'user_added_verified').catch(() => {});
-      localDBTranslationCache.set('santali', 'hindi', cleanTargetSantaliText(s), stripCorpusPrefix(h), 'user_added_verified').catch(() => {});
-    }
-    if (e && s) {
-      localDBTranslationCache.set('english', 'santali', e, cleanTargetSantaliText(s), 'user_added_verified').catch(() => {});
-    }
-
-    // 3. Register into MasterCorpusEngine for immediate Dictionary search & IndexedDB storage
-    const masterItem: MasterCorpusEntry = {
-      id: entry.id || `ADDED_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      hindi: h,
-      santhali_devanagari: s,
-      english: e,
-      sa_rom: entry.sa_rom || '',
-      pos: entry.pos || 'Added Term',
-      category: entry.category || 'Added Vocabulary'
-    };
-    masterCorpusEngine.addDynamicEntry(masterItem).catch(() => {});
-
-    // 4. Sync to backend server memory (/api/words/sync)
-    if (syncServer && typeof window !== 'undefined') {
-      fetch('/api/words/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entries: [masterItem] })
-      }).catch(() => {});
-    }
+  }, _syncServer: boolean = false): void {
+    // Frontend word/corpus additions are disabled. Updates are managed exclusively from the backend.
+    return;
   }
 
   /**
-   * Immediately integrates a batch of newly added words or sentences across both Translator and Dictionary
+   * Frontend batch corpus ingestion is disabled (read-only frontend policy).
    */
-  public registerAddedBatch(entries: Array<{
+  public registerAddedBatch(_entries: Array<{
     id?: string;
     hindi: string;
     santali: string;
@@ -776,44 +738,7 @@ export class FastTranslationMemory {
     pos?: string;
     category?: string;
   }>): void {
-    if (!Array.isArray(entries) || entries.length === 0) return;
-    const masterBatch: MasterCorpusEntry[] = [];
-
-    entries.forEach((entry, idx) => {
-      const h = (entry.hindi || '').trim();
-      const s = (entry.santali || '').trim();
-      const e = (entry.english || '').trim();
-      if (!h && !s) return;
-
-      this.registerCorpusPair(h, s, e, 1.0, true);
-
-      if (h && s) {
-        localDBTranslationCache.set('hindi', 'santali', h, cleanTargetSantaliText(s), 'batch_added_verified').catch(() => {});
-        localDBTranslationCache.set('santali', 'hindi', cleanTargetSantaliText(s), stripCorpusPrefix(h), 'batch_added_verified').catch(() => {});
-      }
-
-      masterBatch.push({
-        id: entry.id || `BATCH_${Date.now()}_${idx}`,
-        hindi: h,
-        santhali_devanagari: s,
-        english: e,
-        sa_rom: entry.sa_rom || '',
-        pos: entry.pos || 'Added Term',
-        category: entry.category || 'Added Vocabulary'
-      });
-    });
-
-    if (masterBatch.length > 0) {
-      santaliMind.ingestEntries(masterBatch);
-      masterCorpusEngine.addDynamicBatch(masterBatch).catch(() => {});
-      if (typeof window !== 'undefined') {
-        fetch('/api/words/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entries: masterBatch.slice(0, 5000) })
-        }).catch(() => {});
-      }
-    }
+    return;
   }
 
   /**
@@ -1062,112 +987,28 @@ export class FastTranslationMemory {
   }
 
   /**
-   * Requirement 2: When thumbs-up is clicked, store in FastTranslationMemory with high confidence (1.0)
+   * Frontend feedback database mutations are disabled (read-only frontend policy).
    */
   public recordPositiveFeedback(
-    sourceText: string,
-    translatedText: string,
-    direction: 'hi_to_sa' | 'sa_to_hi' | string,
-    sourceLang?: string,
-    targetLang?: string
+    _sourceText: string,
+    _translatedText: string,
+    _direction: 'hi_to_sa' | 'sa_to_hi' | string,
+    _sourceLang?: string,
+    _targetLang?: string
   ): void {
-    const normSource = normalizeSourceText(sourceText);
-    const cleanTrans = translatedText.trim();
-    if (!normSource || !cleanTrans) return;
-
-    const resolvedDir: 'hi_to_sa' | 'sa_to_hi' =
-      direction === 'sa_to_hi' || (sourceLang && sourceLang.toLowerCase().includes('santali'))
-        ? 'sa_to_hi'
-        : 'hi_to_sa';
-
-    const entry: TMEntry = {
-      targetText: cleanTrans,
-      confidence: 1.0, // High confidence score
-      verified: true,
-      status: 'active',
-      feedbackScore: 1, // Thumbs Up
-      sourceLang: sourceLang || (resolvedDir === 'hi_to_sa' ? 'Hindi' : 'Santali (Devanagari)'),
-      targetLang: targetLang || (resolvedDir === 'hi_to_sa' ? 'Santali (Devanagari)' : 'Hindi'),
-      updatedAt: Date.now()
-    };
-
-    if (resolvedDir === 'hi_to_sa') {
-      this.hindiToSantali.set(normSource, entry);
-      if (normSource.split(' ').length <= 4) {
-        this.santaliToHindi.set(normalizeSourceText(cleanTrans), {
-          targetText: sourceText.trim(),
-          confidence: 0.95,
-          verified: true,
-          status: 'active',
-          feedbackScore: 1,
-          sourceLang: entry.targetLang,
-          targetLang: entry.sourceLang,
-          updatedAt: Date.now()
-        });
-      }
-    } else {
-      this.santaliToHindi.set(normSource, entry);
-      if (normSource.split(' ').length <= 4) {
-        this.hindiToSantali.set(normalizeSourceText(cleanTrans), {
-          targetText: sourceText.trim(),
-          confidence: 0.95,
-          verified: true,
-          status: 'active',
-          feedbackScore: 1,
-          sourceLang: entry.targetLang,
-          targetLang: entry.sourceLang,
-          updatedAt: Date.now()
-        });
-      }
-    }
-
-    this.savePersistentFeedback();
-
-    const sLang = entry.sourceLang || 'Hindi';
-    const tLang = entry.targetLang || 'Santali (Devanagari)';
-    microCache.set(sLang, tLang, sourceText, translatedText);
-    localDBTranslationCache.recordFeedback(sLang, tLang, sourceText, 'up', translatedText).catch(() => {});
+    return;
   }
 
   /**
-   * Requirement 4: When thumbs-down is clicked, mark entry for re-evaluation
+   * Frontend feedback database mutations are disabled (read-only frontend policy).
    */
   public recordNegativeFeedback(
-    sourceText: string,
-    direction: 'hi_to_sa' | 'sa_to_hi' | string,
-    sourceLang?: string,
-    targetLang?: string
+    _sourceText: string,
+    _direction: 'hi_to_sa' | 'sa_to_hi' | string,
+    _sourceLang?: string,
+    _targetLang?: string
   ): void {
-    const normSource = normalizeSourceText(sourceText);
-    if (!normSource) return;
-
-    const resolvedDir: 'hi_to_sa' | 'sa_to_hi' =
-      direction === 'sa_to_hi' || (sourceLang && sourceLang.toLowerCase().includes('santali'))
-        ? 'sa_to_hi'
-        : 'hi_to_sa';
-
-    const map = resolvedDir === 'hi_to_sa' ? this.hindiToSantali : this.santaliToHindi;
-    const existing = map.get(normSource);
-
-    const entry: TMEntry = {
-      targetText: existing ? existing.targetText : '',
-      confidence: 0.1, // Minimal confidence score
-      verified: false,
-      status: 'needs_reevaluation', // Marked for re-evaluation!
-      feedbackScore: -1, // Thumbs Down
-      sourceLang: sourceLang || (resolvedDir === 'hi_to_sa' ? 'Hindi' : 'Santali (Devanagari)'),
-      targetLang: targetLang || (resolvedDir === 'hi_to_sa' ? 'Santali (Devanagari)' : 'Hindi'),
-      updatedAt: Date.now()
-    };
-
-    map.set(normSource, entry);
-    this.savePersistentFeedback();
-
-    const sLang = entry.sourceLang || 'Hindi';
-    const tLang = entry.targetLang || 'Santali (Devanagari)';
-    microCache.delete(sLang, tLang, sourceText);
-    microCache.delete(sLang, tLang, normSource);
-    localDBTranslationCache.recordFeedback(sLang, tLang, sourceText, 'down').catch(() => {});
+    return;
   }
 }
 
@@ -1488,11 +1329,11 @@ export class TranslationRouter {
         let actualOutputTokens = Math.max(4, wordCount * 2);
 
         const requestConfig = {
-          model: 'gemini-3.8-flash',
+          model: 'gemini-4-hydrogen',
           contents: [{ role: 'user', parts: [{ text: userContent }] }],
           config: {
             systemInstruction,
-            temperature: 0.1,
+            thinkingConfig: { thinkingLevel: 'LOW' },
             maxOutputTokens: Math.max(64, wordCount * 8),
           }
         };
@@ -1592,7 +1433,7 @@ export class TranslationRouter {
           inputTokens: actualInputTokens,
           outputTokens: actualOutputTokens,
           latencyMs,
-          model: 'gemini-3.8-flash'
+          model: 'gemini-4-hydrogen'
         });
 
         return {
@@ -1604,7 +1445,7 @@ export class TranslationRouter {
           outputTokens: actualOutputTokens,
           costSavedUsd: 0,
           promptType,
-          model: 'gemini-3.8-flash',
+          model: 'gemini-4-hydrogen',
           sourceLang,
           targetLang,
           wordCount,

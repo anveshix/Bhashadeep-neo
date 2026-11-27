@@ -109,58 +109,39 @@ export async function generateIdempotencyKey(data: any, prefix: string = 'doc'):
 }
 
 /**
- * Sandboxed Security Guards for Writes
+ * Strict Frontend Read-Only Guard:
+ * All database updates from the frontend are disabled.
+ * Corpus, dictionary, and database updates are managed exclusively from the backend.
  */
-function assertMutationAllowed(operation: string, path: string, data?: any) {
+function assertMutationAllowed(operation: string, path: string, _data?: any): never {
   if (securitySandbox.isInReadOnlyMode()) {
     const details = securitySandbox.getLockdownDetails();
     throw new Error(`SECURITY FAIL-SAFE LOCKDOWN ACTIVE: System is in strict Read-Only mode (${details.reason || 'quarantined'}). Mutation [${operation}] on [${path}] is blocked.`);
   }
-
-  // Inspect data for injection vectors
-  if (data && typeof data === 'object') {
-    for (const [key, val] of Object.entries(data)) {
-      if (typeof val === 'string') {
-        const check = securitySandbox.inspectInput(val, `Firestore:${path}:${key}`);
-        if (!check.safe) {
-          throw new Error(`SECURITY THREAT INTERCEPTED: Payload contains dangerous pattern (${check.threat}). Operation blocked.`);
-        }
-      }
-    }
-  }
+  throw new Error(`FRONTEND_DB_READ_ONLY: Database updates from the frontend are disabled. Blocked [${operation}] on [${path}].`);
 }
 
 /**
- * Production-grade Idempotency for Firestore Writes with Sandboxed Fail-Safe protection
+ * Frontend Firestore write wrappers are permanently disabled (read-only frontend).
  */
 export const addDocIdempotent = async (
   collectionRef: any,
   data: any
 ) => {
-  if (!db) throw new Error("Firestore not initialized");
-  const path = collectionRef.path; // e.g. "translations"
+  const path = collectionRef?.path || 'collection';
   assertMutationAllowed('addDocIdempotent', path, data);
-
-  const ik = await generateIdempotencyKey(data, path.split('/').pop());
-  const docRef = doc(collectionRef.firestore, path, ik);
-  
-  await rawSetDoc(docRef, data);
-  return docRef;
 };
 
 export const addDoc = async (collectionRef: any, data: any) => {
-  assertMutationAllowed('addDoc', collectionRef.path || 'collection', data);
-  return rawAddDoc(collectionRef, data);
+  assertMutationAllowed('addDoc', collectionRef?.path || 'collection', data);
 };
 
-export const setDoc = async (docRef: any, data: any, options?: any) => {
-  assertMutationAllowed('setDoc', docRef.path || 'document', data);
-  return rawSetDoc(docRef, data, options);
+export const setDoc = async (docRef: any, data: any, _options?: any) => {
+  assertMutationAllowed('setDoc', docRef?.path || 'document', data);
 };
 
 export const deleteDoc = async (docRef: any) => {
-  assertMutationAllowed('deleteDoc', docRef.path || 'document');
-  return rawDeleteDoc(docRef);
+  assertMutationAllowed('deleteDoc', docRef?.path || 'document');
 };
 
 export { 

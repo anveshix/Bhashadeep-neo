@@ -1,5 +1,5 @@
 import { db, auth } from '../firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 
 export interface Badge {
   id: string;
@@ -330,25 +330,11 @@ class MiruRewardSystem {
   }
 
   /**
-   * Syncs user rewards to Firebase Firestore for authenticated users
+   * Frontend Firestore writes are disabled (read-only frontend policy).
+   * Rewards stay in local browser session only.
    */
-  public async syncToFirebase(userId?: string): Promise<void> {
-    if (!userId || !db || !auth?.currentUser || auth.currentUser.uid !== userId) return;
-    try {
-      const ref = doc(db, 'users', userId, 'rewards', 'miru');
-      await setDoc(ref, {
-        xp: this.state.xp,
-        level: this.state.level,
-        levelTitle: this.state.levelTitle,
-        streak: this.state.streak,
-        lastActiveDate: this.state.lastActiveDate,
-        stats: this.state.stats,
-        badges: this.state.badges,
-        updatedAt: Date.now()
-      }, { merge: true });
-    } catch {
-      // Silently fallback to localStorage
-    }
+  public async syncToFirebase(_userId?: string): Promise<void> {
+    return;
   }
 
   /**

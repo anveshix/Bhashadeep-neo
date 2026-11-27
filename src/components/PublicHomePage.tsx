@@ -106,7 +106,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
 
           <button
             type="button"
-            onClick={() => onOpenLogin('google')}
+            onClick={() => onOpenLogin('evv_login')}
             className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/20 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <span>Sign In</span>
@@ -140,10 +140,10 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => onOpenLogin('google')}
+                onClick={() => onOpenLogin('evv_login')}
                 className="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all shadow-xl shadow-emerald-500/20 inline-flex items-center gap-2 cursor-pointer"
               >
-                <span>Open Teacher Portal / Sign In</span>
+                <span>Open Portal / Sign In</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -151,7 +151,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 onClick={() => onOpenLogin('register')}
                 className="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-100 font-semibold text-sm transition-all cursor-pointer"
               >
-                Register with EVV / UDISE ID
+                New User Registration
               </button>
               <a
                 href="/privacy-policy"
@@ -222,9 +222,9 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
 
           <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/40 transition-colors">
             <FileSpreadsheet className="w-6 h-6 text-cyan-400 mb-3" />
-            <h3 className="font-bold text-white text-base mb-1.5">Google Sheets Teacher Registry</h3>
+            <h3 className="font-bold text-white text-base mb-1.5">Google Sheets User Registry</h3>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Authorized district administrators can optionally synchronize EVV/UDISE teacher registration requests with their own Google Sheet for transparent approval tracking.
+              Authorized district administrators can synchronize user email registration requests with their own Google Sheet for transparent TRUE/FALSE approval tracking.
             </p>
           </div>
         </div>
@@ -383,7 +383,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
             </a>
             <button
               type="button"
-              onClick={() => onOpenLogin('google')}
+              onClick={() => onOpenLogin('evv_login')}
               className="text-amber-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5" />

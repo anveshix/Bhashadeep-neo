@@ -10,9 +10,6 @@
 import { DictionaryEntry } from '../types';
 import { SantaliZeroErrorEngine } from '../utils/santaliZeroErrorEngine';
 import { olChikiToDevanagari, transliterateDevaToRoman } from './bhashiniEnricher';
-import { offlineEngine } from './indexeddb_loader_v3';
-import { modernIndexedDBEngine, ModernVocabEntry } from './indexeddb_modern_loader';
-import SantaliDictionaryCache from './indexeddb_loader';
 import { fastTM } from './translationPipeline';
 import { getAuthenticDictionaryExamples } from './authenticExampleResolver';
 import { parseTextOrMarkdownContent } from '../data/santaliGrammarContext';
@@ -610,226 +607,30 @@ export async function fetchWorkspaceOrPublicUrl(rawUrl: string): Promise<Fetched
   }
 
   // Fallback: Backend SSRF-protected fetch for public URLs / GitHub / Public Sheets & Drive
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  try {
-    if (auth?.currentUser) {
-      const idToken = await auth.currentUser.getIdToken();
-      if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
-    } else if (typeof window !== 'undefined') {
-      const evvUid = localStorage.getItem('bhashadeep_active_evv_uid');
-      if (evvUid) headers['x-user-uid'] = evvUid;
-    }
-  } catch {}
-
-  const res = await fetch('/api/notebook-pipeline/fetch', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ url: normalizedUrl })
-  });
-
-  const payload = await res.json().catch(() => ({}));
-  if (!res.ok || payload?.ok === false || payload?.requiresWorkspaceAuth) {
-    const err: any = new Error(payload?.error || `Failed to fetch URL (${res.status})`);
-    if (payload?.requiresWorkspaceAuth || res.status === 401 || res.status === 403) {
-      err.needsWorkspaceAuth = Boolean(googleFileId || payload?.requiresWorkspaceAuth);
-    }
-    throw err;
-  }
-
-  const rawText = String(payload.data || '');
-  const contentType = String(payload.contentType || '');
-  const fileName = payload.fileName || normalizedUrl.split('/').pop()?.split('?')[0] || 'Notebook_Link';
-  const rows = parseUniversalNotebookContent(rawText, fileName, contentType);
-  const contentHash = await computeContentSha256(rawText);
-
-  return {
-    rawText,
-    contentType,
-    fileName,
-    canonicalId,
-    normalizedUrl,
-    sourceType,
-    contentHash,
-    rows
-  };
+  throw new Error('Frontend database and corpus ingestion is disabled. Updates are managed exclusively from the backend.');
 }
 
 /**
- * Ingests normalized entries into all offline stores after enforcing strict 2-tier deduplication.
+ * Frontend corpus ingestion is disabled (read-only frontend policy).
  */
 export async function ingestNotebookEntries(
   entries: DictionaryEntry[],
   onProgress?: (processed: number, total: number) => void,
-  options: { filterOverlappingSantali?: boolean } = { filterOverlappingSantali: true }
+  _options: { filterOverlappingSantali?: boolean } = { filterOverlappingSantali: true }
 ): Promise<IngestionStats> {
-  const totalInput = entries.length;
-  const dedup = filterDuplicateEntries(entries, {
-    filterOverlappingSantali: options.filterOverlappingSantali !== false
-  });
-
-  const unique = dedup.uniqueEntries;
-  let successCount = 0;
-  let olChikiCount = 0;
-  const samples: DictionaryEntry[] = [];
-
-  const modernBatch: ModernVocabEntry[] = [];
-  const cacheInstance = new SantaliDictionaryCache();
-
-  let localList: any[] = [];
-  try {
-    const raw = localStorage.getItem('cachedDictionary');
-    if (raw) localList = JSON.parse(raw);
-  } catch {}
-
-  const seenKeys = new Set<string>();
-  localList.forEach(item => {
-    if (item.santaliDev) seenKeys.add(item.santaliDev.toLowerCase());
-  });
-
-  if (unique.length === 0) {
-    if (onProgress) onProgress(totalInput, totalInput);
-    return {
-      totalProcessed: totalInput,
-      successfullyIngested: 0,
-      olChikiConverted: 0,
-      duplicatesSkipped: dedup.totalSkipped,
-      exactDuplicatesSkipped: dedup.exactDuplicatesSkipped,
-      withinBatchDuplicatesSkipped: dedup.withinBatchDuplicatesSkipped,
-      overlappingEntriesSkipped: dedup.overlappingEntriesSkipped,
-      skippedSamples: dedup.skippedSamples,
-      offlineCoveragePercent: 80,
-      sampleEntries: []
-    };
-  }
-
-  for (let i = 0; i < unique.length; i++) {
-    const entry = unique[i];
-    if (!entry) continue;
-
-    if ((entry as any)._wasOlChiki) {
-      olChikiCount++;
-    }
-
-    modernBatch.push({
-      id: entry.entry_id,
-      category: (entry as any)._category || 'Notebook Pipeline',
-      domain_code: 'NOTEBOOK_COLAB',
-      en: entry.english[0] || '',
-      hi: entry.hindi[0] || '',
-      sa_dev: entry.santali_deva,
-      sa_rom: entry.roman_student,
-      pron: entry.roman_student,
-      pos: entry.pos
-    });
-
-    try {
-      await offlineEngine.insertOrUpdateEntry({
-        id: entry.entry_id,
-        sa_dev: entry.santali_deva,
-        sa_rom: entry.roman_student,
-        hi: entry.hindi[0] || '',
-        en: entry.english[0] || '',
-        pos: entry.pos,
-        category: (entry as any)._category || 'Notebook Pipeline',
-        pron: entry.roman_student
-      });
-    } catch {}
-
-    try {
-      await cacheInstance.addOrUpdateEntry({
-        id: entry.entry_id,
-        en: entry.english[0] || '',
-        hi: entry.hindi[0] || '',
-        sa_dev: entry.santali_deva,
-        sa_rom: entry.roman_student,
-        pos: entry.pos
-      });
-    } catch {}
-
-    if (!seenKeys.has(entry.santali_deva.toLowerCase()) && localList.length < 350) {
-      seenKeys.add(entry.santali_deva.toLowerCase());
-      localList.unshift({
-        entry_id: entry.entry_id,
-        word: entry.hindi[0] || entry.english[0],
-        hindi: entry.hindi.join(', '),
-        santaliDev: entry.santali_deva,
-        santaliRom: entry.roman_student,
-        english: entry.english.join(', '),
-        pos: entry.pos,
-        verified: true,
-        definitions: entry.definitions,
-        examples: entry.examples
-      });
-    }
-
-    successCount++;
-    if (samples.length < 10) {
-      samples.push(entry);
-    }
-
-    if (onProgress && (i % 25 === 0 || i === unique.length - 1)) {
-      onProgress(i + 1, unique.length);
-    }
-  }
-
-  try {
-    await modernIndexedDBEngine.seedModernDatabase(modernBatch);
-  } catch (err) {
-    console.warn('[Notebook Pipeline] Modern seed error:', err);
-  }
-
-  try {
-    localStorage.setItem('cachedDictionary', JSON.stringify(localList));
-  } catch {}
-
-  try {
-    const unifiedBatch = unique.map(entry => ({
-      id: entry.entry_id,
-      hindi: entry.hindi.join(' / '),
-      santali: entry.santali_deva,
-      english: entry.english.join(' / '),
-      sa_rom: entry.roman_student,
-      pos: entry.pos,
-      category: (entry as any)._category || 'Notebook Pipeline'
-    }));
-    fastTM.registerAddedBatch(unifiedBatch);
-
-    if (typeof window !== 'undefined' && unifiedBatch.length > 0) {
-      fetch('/api/words/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          entries: unifiedBatch.slice(0, 5000).map(u => ({
-            id: u.id,
-            hindi: u.hindi,
-            santhali_devanagari: u.santali,
-            english: u.english,
-            sa_rom: u.sa_rom,
-            pos: u.pos,
-            category: u.category
-          }))
-        })
-      }).catch(() => {});
-    }
-  } catch (err) {
-    console.warn('[Notebook Pipeline] Unified registration warning:', err);
-  }
-
-  const baselineCount = 2150;
-  const currentTotal = baselineCount + successCount;
-  const coveragePercent = Math.min(98, Math.round((currentTotal / 3000) * 80));
-
+  const totalInput = Array.isArray(entries) ? entries.length : 0;
+  if (onProgress) onProgress(totalInput, totalInput);
   return {
     totalProcessed: totalInput,
-    successfullyIngested: successCount,
-    olChikiConverted: olChikiCount,
-    duplicatesSkipped: dedup.totalSkipped,
-    exactDuplicatesSkipped: dedup.exactDuplicatesSkipped,
-    withinBatchDuplicatesSkipped: dedup.withinBatchDuplicatesSkipped,
-    overlappingEntriesSkipped: dedup.overlappingEntriesSkipped,
-    skippedSamples: dedup.skippedSamples,
-    offlineCoveragePercent: Math.max(78, coveragePercent),
-    sampleEntries: samples
+    successfullyIngested: 0,
+    olChikiConverted: 0,
+    duplicatesSkipped: totalInput,
+    exactDuplicatesSkipped: 0,
+    withinBatchDuplicatesSkipped: 0,
+    overlappingEntriesSkipped: 0,
+    skippedSamples: [],
+    offlineCoveragePercent: 80,
+    sampleEntries: []
   };
 }
 

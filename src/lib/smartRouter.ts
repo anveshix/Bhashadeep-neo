@@ -61,7 +61,7 @@ export async function smartRouter(params: SmartRouteParams): Promise<SmartRouteR
     const prompt = `Translate faithfully from ${sourceLang} to ${targetLang}.${targetScriptInstruction}${lineInstruction} Output ONLY the exact translated text without markdown, quotes, explanations, or notes:\n${text}`;
     
     const response = await aiClient.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
     });
 

@@ -49,8 +49,6 @@ export interface MiruBotProps {
   triggerQuery?: string | null;
   onClearTriggerQuery?: () => void;
   onStartQuiz?: () => void;
-  onOpenNotebookPipeline?: () => void;
-  onOpenBhashiniEnricher?: () => void;
 }
 
 export interface MiruMessage {
@@ -93,9 +91,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
   modelName,
   triggerQuery,
   onClearTriggerQuery,
-  onStartQuiz,
-  onOpenNotebookPipeline,
-  onOpenBhashiniEnricher
+  onStartQuiz
 }) => {
   const [messages, setMessages] = useState<MiruMessage[]>([]);
   const [input, setInput] = useState('');
@@ -307,10 +303,6 @@ export const MiruBot: React.FC<MiruBotProps> = ({
 
       if (lower.includes('बेंचमार्क') || lower.includes('benchmark')) {
         onOpenModal('benchmark');
-      } else if (lower.includes('हार्नेस') || lower.includes('harness') || lower.includes('कंटीन्यूअल')) {
-        onOpenModal('harness');
-      } else if (lower.includes('फ़ाइल अपलोड') || lower.includes('teach ai')) {
-        onOpenModal('teach');
       } else if (lower.includes('सेटिंग्स') || lower.includes('settings')) {
         onOpenModal('settings');
       }
@@ -382,8 +374,8 @@ export const MiruBot: React.FC<MiruBotProps> = ({
         responseText = responseText.replace(/<nav>[a-zA-Z]+<\/nav>/gi, '').trim();
       }
 
-      // Check & Execute <modal> tag
-      const modalMatch = responseText.match(/<modal>(benchmark|harness|teach|settings|analysis)<\/modal>/i);
+      // Check & Execute <modal> tag (read-only modals only)
+      const modalMatch = responseText.match(/<modal>(benchmark|settings|analysis)<\/modal>/i);
       if (modalMatch) {
         const targetModal = modalMatch[1].toLowerCase() as any;
         onOpenModal(targetModal);

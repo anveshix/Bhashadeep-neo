@@ -40,7 +40,7 @@ interface LanguageTutorProps {
   voiceTranscript?: string;
 }
 
-const MODEL_NAME = 'gemini-3.8-flash';
+const MODEL_NAME = 'gemini-4-hydrogen';
 
 const TUTOR_SYSTEM_INSTRUCTION = (level: string) => `You are "मि़रु", a culturally rooted, deeply patient, and emotionally warm Language Intelligence Engine acting as a Language Tutor. You possess "God Mode" linguistic capabilities for Santali.
 

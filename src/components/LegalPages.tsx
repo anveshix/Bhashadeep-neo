@@ -91,7 +91,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
                 <strong className="text-white">Google Account Information:</strong> Name, email address, Google UID, and profile photo obtained via Google Sign-In (Firebase Authentication) solely to identify authenticated educators and administrators.
               </li>
               <li>
-                <strong className="text-white">Teacher &amp; School Registration Data:</strong> 6-digit EVV ID, 11-digit school UDISE code, full name, school name, optional email/mobile, and a 4-digit security MPIN (stored exclusively as salted cryptographic hashes via <code>scrypt</code>).
+                <strong className="text-white">User Registration Data:</strong> Email address and a 4-digit security PIN (stored exclusively as salted cryptographic hashes).
               </li>
               <li>
                 <strong className="text-white">Translation, Speech &amp; OCR Inputs:</strong> Text queries, microphone audio clips (only when explicitly activated), and uploaded textbook images are processed transiently solely to generate the requested linguistic output.
@@ -235,7 +235,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
           <section className="space-y-2 text-sm text-slate-300">
             <h2 className="text-lg font-bold text-emerald-400">2. Account Verification &amp; Security</h2>
             <p>
-              Users may authenticate via Google Sign-In or institutional EVV ID / UDISE credentials. Administrative approval may be required to access full workspace features. Users are responsible for safeguarding their login credentials and 4-digit MPIN.
+              Users register and authenticate with their Email ID and 4-digit PIN (or Super Admin Google Sign-In). Administrative approval may be required to access full workspace features. Users are responsible for safeguarding their login email and 4-digit PIN.
             </p>
           </section>
 

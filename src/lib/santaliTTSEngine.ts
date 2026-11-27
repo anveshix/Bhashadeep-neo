@@ -227,6 +227,38 @@ class SantaliTTSService {
   }
 
   /**
+   * Get active engine status information for UI display
+   */
+  public getActiveEngineStatus(): {
+    name: string;
+    type: 'sarvam' | 'offline_neural' | 'browser';
+    badgeClass: string;
+    description: string;
+  } {
+    if (this.preferredEngine === 'sarvam' || (this.preferredEngine === 'auto' && this.isSarvamAvailable())) {
+      return {
+        name: 'Sarvam AI Bulbul v3 (Cloud Neural)',
+        type: 'sarvam',
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        description: 'High-fidelity cloud neural voice synthesis'
+      };
+    } else if (this.preferredEngine === 'browser' || !this.isSarvamAvailable()) {
+      return {
+        name: 'Native Offline Neural (Enhanced Formants)',
+        type: 'offline_neural',
+        badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+        description: 'Locally synthesized neural waveform with formant prosody tuning'
+      };
+    }
+    return {
+      name: 'Browser Web Speech (Fallback)',
+      type: 'browser',
+      badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+      description: 'Standard device speech synthesizer fallback'
+    };
+  }
+
+  /**
    * Get active speaking ID
    */
   public getSpeakingId(): string | null {

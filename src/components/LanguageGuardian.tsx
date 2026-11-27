@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Plus, Check, Search, Trash2, Send, Award, FileText, AlertTriangle, Sparkles, BookOpen, Volume2, Square } from 'lucide-react';
-import { collection, addDoc, onSnapshot, query, limit, orderBy } from 'firebase/firestore';
-import { auth } from '../firebase';
+import { collection, onSnapshot, query, limit, orderBy } from 'firebase/firestore';
 
 interface LanguageGuardianProps {
   user: any;
@@ -88,50 +87,7 @@ export function LanguageGuardian({ user, db, showToast, getAI, speakText, speaki
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!santaliDeva.trim() || !hindi.trim()) {
-      showToast('Please fill in at least the Santali Devanagari and Hindi translation', 'warning');
-      return;
-    }
-
-    setIsSubmitting(true);
-    const newEntry: LocalContribution = {
-      santali_deva: santaliDeva.trim(),
-      roman_student: romanStudent.trim() || santaliDeva.trim(),
-      pos,
-      hindi: hindi.trim(),
-      english: english.trim(),
-      example_santali: exampleSantali.trim(),
-      example_hindi: exampleHindi.trim(),
-      contributed_by: user ? (user.displayName || user.email || 'Anonymous') : 'Local Guardian',
-      timestamp: Date.now()
-    };
-
-    try {
-      if (db && auth.currentUser) {
-        await addDoc(collection(db, 'contributions'), newEntry);
-        showToast('Successfully submitted to District Language Bank! 🎉', 'info');
-      } else {
-        // Save to local list if offline or EVV-only session
-        setContributions(prev => [newEntry, ...prev]);
-        const offlineList = JSON.parse(localStorage.getItem('local_contributions') || '[]');
-        offlineList.unshift(newEntry);
-        localStorage.setItem('local_contributions', JSON.stringify(offlineList));
-        showToast('Saved to Local Language Bank!', 'info');
-      }
-
-      // Reset Form
-      setSantaliDeva('');
-      setRomanStudent('');
-      setHindi('');
-      setEnglish('');
-      setExampleSantali('');
-      setExampleHindi('');
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to submit. Please try again.', 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
+    showToast('Frontend word additions are disabled. Corpus updates are managed exclusively from the backend.', 'warning');
   };
 
   const handleParseGlossary = async () => {
@@ -165,9 +121,9 @@ Schema:
 ]`;
 
       const response = await callGeminiWithRetry(ai, {
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: prompt,
-        config: { temperature: 0.1 }
+        config: { thinkingConfig: { thinkingLevel: 'LOW' } }
       });
 
       const responseText = response.text || '[]';
@@ -194,21 +150,8 @@ Schema:
     }
   };
 
-  const addParsedToBank = async (entry: LocalContribution, index: number) => {
-    try {
-      if (db && auth.currentUser) {
-        await addDoc(collection(db, 'contributions'), entry);
-      } else {
-        const offlineList = JSON.parse(localStorage.getItem('local_contributions') || '[]');
-        offlineList.unshift(entry);
-        localStorage.setItem('local_contributions', JSON.stringify(offlineList));
-      }
-      setContributions(prev => [entry, ...prev]);
-      setParsedEntries(prev => prev.filter((_, i) => i !== index));
-      showToast('Saved to District Language Bank!', 'info');
-    } catch (err) {
-      showToast('Failed to save entry', 'error');
-    }
+  const addParsedToBank = async (_entry: LocalContribution, _index: number) => {
+    showToast('Frontend word additions are disabled. Corpus updates are managed exclusively from the backend.', 'warning');
   };
 
   return (

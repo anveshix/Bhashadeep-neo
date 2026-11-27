@@ -2,12 +2,13 @@ import {
   applyDomanSahuSameerStandard,
   getDomanSahuSameerPromptDirectives
 } from './domanSahuSameerUtrahiRules';
+import { detectInputLanguage } from './santhalParganaEngine';
 
 /**
  * BHASHA DEEP:Neo — Santali Regional Dialect Adapter & Normalizer
  * =================================================================
  * Covers 5 Major Santali Dialect Zones:
- * 1. Santhal Pargana (Standard Literary & Administrative Baseline - Canonical Pivot)
+ * 1. Santhal Pargana (Standard Utrahi Literary & Administrative Baseline - Canonical Pivot)
  * 2. Singhbhum / Kolhan (Southern Jharkhand Variant - Ho/Mundari contact zone)
  * 3. West Bengal / Rarh-Banga (Eastern Contact Variant - Bankura, Purulia, Birbhum, Jhargram)
  * 4. Odisha / Mayurbhanj & Keonjhar (Southern-Eastern Classical & Ol Chiki Heartland Variant)
@@ -29,68 +30,69 @@ export interface DialectAdapterConfig {
   tone?: ToneCode;
 }
 
-// Regional Lexical & Phonological Markers
-const WEST_BENGAL_MARKERS = ['गो', 'ना', 'बा', 'गोए', 'चोलोः', 'हुड़', 'दोः', 'झारग्राम', 'पुरुलिया', 'बांकुरा'];
-const SINGHBHUM_MARKERS = ['हो', 'कोल्हान', 'सिंहभूम', 'सरायकेला', 'चाइबासा', 'दाम्तो', 'इगि'];
-const ODISHA_MARKERS = ['मयूरभंज', 'केओेंझर', 'ओडिशा', 'बरिपदा', 'उलचिकी', 'जाहेर'];
-const ASSAM_MARKERS = ['असम', 'चाय बगान', 'कोकराझार', 'सोनीतपुर', 'साद्री', 'तेजपुर', 'डिब्रूगढ़'];
-const SANTHAL_PARGANA_MARKERS = ['दुमका', 'देवघर', 'साहिबगंज', 'पाकुड़', 'गोड्डा', 'जामताड़ा', 'जोहार', 'गोमके', 'मानोनोर'];
+// Whole-word regional lexical & phonological markers (matched strictly by whole token, NEVER substring!)
+const WEST_BENGAL_WHOLE_WORDS = new Set(['गोए', 'चोलोः', 'चोलोक्', 'हुड़', 'दोः', 'झारग्राम', 'पुरुलिया', 'बांकुरा', 'बीरभूम']);
+const SINGHBHUM_WHOLE_WORDS = new Set(['कोल्हान', 'सिंहभूम', 'सरायकेला', 'चाइबासा', 'दाम्तो', 'इगि']);
+const ODISHA_WHOLE_WORDS = new Set(['मयूरभंज', 'केओंझर', 'केओेंझर', 'ओडिशा', 'बरिपदा', 'उलचिकी']);
+const ASSAM_WHOLE_WORDS = new Set(['असम', 'कोकराझार', 'सोनीतपुर', 'साद्री', 'तेजपुर', 'डिब्रूगढ़']);
+const SANTHAL_PARGANA_WHOLE_WORDS = new Set([
+  'दुमका', 'देवघर', 'साहिबगंज', 'पाकुड़', 'गोड्डा', 'जामताड़ा', 'संताल', 'परगना',
+  'जोहार', 'गोमके', 'मानोनोर', 'चालाः', 'हिजुः', 'मेनाःआ', 'काना', 'ओड़ाः', 'दाः',
+  'तेहेञ्', 'गापा', 'होला', 'चेलेका', 'चिलेका', 'चेत्', 'ओकातेम', 'आडी', 'नापाय'
+]);
+
+function tokenizeDevanagariWords(text: string): string[] {
+  return text
+    .replace(/[।.,!?:;"'“”‘’()[\]{}—–\-/|\\]+/g, ' ')
+    .split(/\s+/)
+    .map(w => w.trim().toLowerCase())
+    .filter(Boolean);
+}
 
 /**
  * 1. Dialect Detection (`detectSantaliDialect`)
+ * Uses strict whole-word token matching so Santhal Pargana words like `काना`, `मेनाः`, `बाबा`,
+ * `बाङ्`, `गोमके` are NEVER misclassified as West Bengal dialect.
  */
 export function detectSantaliDialect(text: string): DialectDetectionResult {
   if (!text || typeof text !== 'string') {
     return { detectedDialect: 'santhal_pargana', confidence: 0.95, markersFound: ['default_baseline'] };
   }
 
-  const lower = text.toLowerCase();
+  const tokens = tokenizeDevanagariWords(text);
   const markersFound: string[] = [];
   let wbScore = 0;
   let sbScore = 0;
   let odScore = 0;
   let asScore = 0;
-  let spScore = 1; // baseline
+  let spScore = 2; // Santhal Pargana Utrahi default baseline
 
-  for (const m of WEST_BENGAL_MARKERS) {
-    if (lower.includes(m.toLowerCase())) {
+  for (const tok of tokens) {
+    if (WEST_BENGAL_WHOLE_WORDS.has(tok)) {
       wbScore += 2;
-      markersFound.push(`wb:${m}`);
+      markersFound.push(`wb:${tok}`);
     }
-  }
-  for (const m of SINGHBHUM_MARKERS) {
-    if (lower.includes(m.toLowerCase())) {
+    if (SINGHBHUM_WHOLE_WORDS.has(tok)) {
       sbScore += 2;
-      markersFound.push(`singhbhum:${m}`);
+      markersFound.push(`singhbhum:${tok}`);
     }
-  }
-  for (const m of ODISHA_MARKERS) {
-    if (lower.includes(m.toLowerCase())) {
+    if (ODISHA_WHOLE_WORDS.has(tok)) {
       odScore += 2;
-      markersFound.push(`odisha:${m}`);
+      markersFound.push(`odisha:${tok}`);
     }
-  }
-  for (const m of ASSAM_MARKERS) {
-    if (lower.includes(m.toLowerCase())) {
+    if (ASSAM_WHOLE_WORDS.has(tok)) {
       asScore += 2;
-      markersFound.push(`assam:${m}`);
+      markersFound.push(`assam:${tok}`);
     }
-  }
-  for (const m of SANTHAL_PARGANA_MARKERS) {
-    if (lower.includes(m.toLowerCase())) {
-      spScore += 1;
-      markersFound.push(`santhal_pargana:${m}`);
+    if (SANTHAL_PARGANA_WHOLE_WORDS.has(tok)) {
+      spScore += 2;
+      markersFound.push(`santhal_pargana:${tok}`);
     }
   }
 
-  // Phonetic rounding / dialectal shibboleths
-  if (/चोलोः|दोः|हुड़/u.test(text)) {
-    wbScore += 3;
-    markersFound.push('wb_vowel_rounding');
-  }
-  if (/मयूरभंज|केओेंझर/u.test(text)) {
-    odScore += 3;
-    markersFound.push('odisha_heartland');
+  if (/चाय\s+बगान/u.test(text)) {
+    asScore += 2;
+    markersFound.push('assam:चाय बगान');
   }
 
   const maxScore = Math.max(spScore, wbScore, sbScore, odScore, asScore);
@@ -107,49 +109,51 @@ export function detectSantaliDialect(text: string): DialectDetectionResult {
     return { detectedDialect: 'assam', confidence: Math.min(0.92, 0.5 + asScore * 0.1), markersFound };
   }
 
-  return { detectedDialect: 'santhal_pargana', confidence: 0.88, markersFound: markersFound.length ? markersFound : ['standard_pargana_baseline'] };
+  return {
+    detectedDialect: 'santhal_pargana',
+    confidence: 0.92,
+    markersFound: markersFound.length ? markersFound : ['standard_pargana_baseline']
+  };
 }
 
 /**
  * 2. Inbound Normalization (`normalizeDialectToCanonical`)
- * Converts regional phonological spellings, vowel shifts, and contact loanwords
- * into Standard Santhal Pargana Canonical Devanagari & Ol Chiki.
+ * ONLY normalizes Santali input! Leaves Hindi and English input 100% untouched.
+ * Converts regional rounded-vowel spellings and inconsistent glottal markers into clean
+ * Santhal Pargana Devanagari without deleting valid words or clitics.
  */
 export function normalizeDialectToCanonical(text: string, sourceDialect?: DialectCode): string {
   if (!text || typeof text !== 'string') return '';
   let cleaned = text.trim();
+  if (!cleaned) return '';
 
-  // West Bengal rounded vowel normalization
-  if (sourceDialect === 'west_bengal' || /चोलोः|हुड़|दोः/u.test(cleaned)) {
-    cleaned = cleaned
-      .replace(/चोलोः/gu, 'चालाः')
-      .replace(/चोलोक्/gu, 'चालाक्')
-      .replace(/हुड़/gu, 'होड़')
-      .replace(/दोः/gu, 'दाः');
+  // CRITICAL GUARD: NEVER normalize Hindi or English source text as Santali!
+  const langInfo = detectInputLanguage(cleaned);
+  if (!langInfo.isSantali || langInfo.language !== 'santali_deva') {
+    return cleaned;
   }
 
-  // Normalize regional discourse tag particles in strict canonical text
-  cleaned = cleaned
-    .replace(/\b(गो|ना|बा|गोए)\b/gu, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+  // West Bengal rounded-vowel normalization (whole-word safe)
+  if (sourceDialect === 'west_bengal' || /(?<![\u0900-\u097F])(चोलोः|चोलोक्|हुड़|दोः)(?![\u0900-\u097F])/u.test(cleaned)) {
+    cleaned = cleaned
+      .replace(/(?<![\u0900-\u097F])चोलोः(?![\u0900-\u097F])/gu, 'चालाः')
+      .replace(/(?<![\u0900-\u097F])चोलोक्(?![\u0900-\u097F])/gu, 'चालाः')
+      .replace(/(?<![\u0900-\u097F])हुड़(?![\u0900-\u097F])/gu, 'होड़')
+      .replace(/(?<![\u0900-\u097F])दोः(?![\u0900-\u097F])/gu, 'दाः');
+  }
 
-  // Standardize inconsistent glottal stops (ऽ -> ः) and checked consonants
-  cleaned = cleaned
-    .replace(/दाऽ/gu, 'दाः')
-    .replace(/ओड़ाक/gu, 'ओड़ाः')
-    .replace(/ओड़ाक्/gu, 'ओड़ाः');
+  // Standardize avagraha glottal stop (ऽ -> ः) cleanly
+  cleaned = cleaned.replace(/([\u0900-\u097F])ऽ/gu, '$1ः');
 
-  // Apply Pandit Doman Sahu Sameer Utrahi Standard (Santhal Pargana norm)
-  cleaned = applyDomanSahuSameerStandard(cleaned);
+  // Apply safe Santhal Pargana Utrahi orthography cleanup
+  cleaned = applyDomanSahuSameerStandard(cleaned, true);
 
   return cleaned;
 }
 
 /**
  * 3. Outbound Tonal & Dialect Adaptation (`adaptOutputToTargetDialect`)
- * Adapts greeting particles, discourse markers, and regional lexical preferences
- * without violating Santali SOV grammar or introducing non-Santali scripts.
+ * Preserves unified Santhal Pargana Devanagari output cleanly without clobbering `ः` <-> `क्`.
  */
 export function adaptOutputToTargetDialect(
   canonicalSantali: string,
@@ -158,20 +162,14 @@ export function adaptOutputToTargetDialect(
 ): string {
   if (!canonicalSantali || typeof canonicalSantali !== 'string') return '';
   let adapted = canonicalSantali.trim();
+  if (!adapted) return '';
 
-  // Enforce Doman Sahu Sameer Utrahi standard on outbound output as well
-  adapted = applyDomanSahuSameerStandard(adapted);
+  // Apply safe Santhal Pargana orthography polish (non-destructive)
+  adapted = applyDomanSahuSameerStandard(adapted, true);
 
-  // Apply tone transformations
-  if (tone === 'formal') {
-    // Elevate with administrative honorifics if applicable
-  } else if (tone === 'conversational') {
-    // Natural cadence
-  }
-
-  // Apply target regional flavor
+  // Apply target regional flavor ONLY when explicitly requested outside Santhal Pargana
   if (targetDialect === 'west_bengal') {
-    if (tone === 'conversational' && !adapted.endsWith('ना')) {
+    if (tone === 'conversational' && !/(?:ना|ना।|ना\?)$/u.test(adapted)) {
       adapted = adapted.replace(/[।᱾]?$/u, ' ना।');
     }
   }
@@ -196,22 +194,15 @@ export function buildDialectAndToneSystemPrompt(config?: PromptTunerConfig): str
   return `
 [DIALECT & TONAL TUNER DIRECTIVES]
 - ACTIVE SOURCE DIALECT: ${src}
-- TARGET OUTPUT DIALECT: ${tgt} (Default: Santhal Pargana Canonical Standard)
-- REGISTER / TONE: ${tone} (Administrative/Formal | Classroom/NCERT | Conversational/Warm | Folk/Cultural)
+- TARGET OUTPUT DIALECT: ${tgt} (Default: Santhal Pargana Utrahi Standard)
+- REGISTER / TONE: ${tone} (formal | conversational | educational | folk)
 
 ${getDomanSahuSameerPromptDirectives()}
 
-STRICT DIALECTAL & TONAL RULES:
-1. PHONOLOGICAL & ORTHOGRAPHIC PRECISION:
-   - Preserve exact checked consonants (\`क्, च्, त्, प्\`), nasalized vowels (\`ँ, ं\`), and strict checked terminal stops per Doman Sahu Sameer.
-   - Never allow Bengali/Odia/Assamese/Hindi script characters or raw loanwords to leak into Santali output.
-2. REGIONAL LEXICAL HARMONIZATION:
-   - If input contains Assam (Sadri/Assamese-influenced), West Bengal (Bankura/Purulia rounded vowels), Odisha (Mayurbhanj), or Singhbhum regional variants, accurately comprehend the regional nuance and map it to authentic Munda semantics.
-   - If target is \`santhal_pargana\` (or default), enforce pure Dumka / Doman Sahu Sameer Santhal Pargana literary standard.
-3. TONAL CALIBRATION:
-   - \`formal\` (प्रशासनिक/औपचारिक): Use respectful honorifics (\`मानोनोर\`, \`गोमके\`, \`सानाम को\`), complete polypersonal verb agreement, and dignified passive/impersonal constructions (\`हुयुःआ\`, \`मेनाःआ\`).
-   - \`conversational\` (दैनिक बोलचाल): Use warm, natural interactive particles (\`गे\`, \`दो\`, \`ना\`, \`या\`, \`हो\`), fluid contractions, and natural inclusive/exclusive pronouns (\`आलाङ\` vs \`आले\`).
-   - \`educational\` (शैक्षणिक / NCERT): Clear, unambiguous, child-friendly SOV sentence structure with standard textbook terminology.
-   - \`folk\` (सांस्कृतिक / लोक-शैली): Rich idiomatic Munda imagery, rhythmic cadence, and traditional Baha/Sohrai cultural register.
+TONAL CALIBRATION:
+- \`formal\` (प्रशासनिक/औपचारिक): Use respectful honorifics (\`गोमके\`, \`सानाम को\`), complete polypersonal verb agreement, and dignified constructions (\`हुयुःआ\`, \`मेनाःआ\`, \`लाकती काना\`).
+- \`conversational\` (दैनिक बोलचाल): Use warm, natural Santhal Pargana cadence, natural pre-verbal subject clitics (\`तेञ्\`, \`तेम\`, \`ओकातेम\`), and natural inclusive/exclusive pronouns (\`आलाङ्\`, \`आबो\` vs \`आले\`).
+- \`educational\` (शैक्षणिक / NCERT): Clear, unambiguous, child-friendly SOV sentence structure with standard textbook terminology.
+- \`folk\` (सांस्कृतिक / लोक-शैली): Rich idiomatic Munda imagery, rhythmic cadence, and traditional Baha/Sohrai cultural register.
 `.trim();
 }

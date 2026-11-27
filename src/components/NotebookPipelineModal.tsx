@@ -33,7 +33,6 @@ import {
   IngestionStats,
   FetchedNotebookSource
 } from '../lib/notebookPipeline';
-import SantaliDictionaryCache from '../lib/indexeddb_loader';
 import {
   checkDuplicateSource,
   recordImportedSource,

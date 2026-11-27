@@ -280,9 +280,16 @@ export function devanagariToOlChiki(text: string): string {
       // Case A: Explicit Halant (्) -> suppress inherent vowel (NO spurious ᱼ!)
       if (normalized[i] === '्') {
         i += 1;
-        // Authentic Santali word-final checked stops: मित् -> ᱢᱤᱫ, चेत् -> ᱪᱮᱫ, लागित् -> ᱞᱟᱹᱜᱤᱫ
+        // Authentic Dr. Doman Sahu 'Sameer' word-final checked stops -> Ol Chiki checked codas:
+        // क् -> ᱜ (दाक् -> ᱫᱟᱜ, ओड़ाक् -> ᱚᱲᱟᱜ, रेयाक् -> ᱨᱮᱭᱟᱜ, चालाक् -> ᱪᱟᱞᱟᱜ, मेनाक् -> ᱢᱮᱱᱟᱜ)
+        // त् -> ᱫ (मित् -> ᱢᱤᱫ, चेत् -> ᱪᱮᱫ, लागित् -> ᱞᱟᱹᱜᱤᱫ)
+        // च् -> ᱡ (हेच् -> ᱦᱮᱡ, गितिच् -> ᱜᱤᱛᱤᱡ, एनेच् -> ᱮᱱᱮᱡ, बाड़िच् -> ᱵᱟᱹᱲᱤᱡ)
+        // प् -> ᱵ (दुड़ुप् -> ᱫᱩᱲᱩᱵ, आयुप् -> ᱟᱹᱭᱩᱵ, साप् -> ᱥᱟᱵ)
         if (isWordBoundary(normalized[i])) {
-          if (baseConsonant === 'त') olConsonant = 'ᱫ';
+          if (baseConsonant === 'क') olConsonant = 'ᱜ';
+          else if (baseConsonant === 'त') olConsonant = 'ᱫ';
+          else if (baseConsonant === 'च') olConsonant = 'ᱡ';
+          else if (baseConsonant === 'प') olConsonant = 'ᱵ';
         }
         out += olConsonant;
         prevWasVowelSound = false;
@@ -443,7 +450,7 @@ export function olChikiToDevanagari(text: string): string {
 
     // 2. Standalone Modifiers
     if (ch === 'ᱽ') {
-      out += 'ः';
+      out += 'क्';
       i += 1;
       continue;
     }
@@ -532,7 +539,8 @@ export function olChikiToDevanagari(text: string): string {
           if (hasMuGaahlaa) out += 'ँ';
         }
 
-        // Check for word-final glottalized stop ᱜ after vowel in standard Ol Chiki (e.g. ᱫᱟᱜ -> दाः, ᱚᱲᱟᱜ -> ओड़ाः, ᱢᱮᱱᱟᱜ -> मेनाः, ᱨᱮᱭᱟᱜ -> रेयाः, ᱵᱟᱰᱟᱭᱚᱜ -> बाडायोः)
+        // Check for word-final checked stop ᱜ after vowel in standard Ol Chiki -> Dr. Doman Sahu 'Sameer' क्
+        // (e.g. ᱫᱟᱜ -> दाक्, ᱚᱲᱟᱜ -> ओड़ाक्, ᱢᱮᱱᱟᱜ -> मेनाक्, ᱨᱮᱭᱟᱜ -> रेयाक्, ᱵᱟᱰᱟᱭᱚᱜ -> बाडायोक्)
         if (
           normalized[i] === 'ᱜ' &&
           normalized[i + 1] !== 'ᱷ' &&
@@ -540,17 +548,25 @@ export function olChikiToDevanagari(text: string): string {
           normalized[i + 1] !== 'ᱼ' &&
           isWordBoundary(normalized[i + 1])
         ) {
-          out += 'ः';
+          out += 'क्';
           i += 1;
         }
         continue;
       }
 
       // Consonant NOT followed by a vowel:
-      // Word-final checked ᱧ -> ञ्, word-final ᱫ in मित्/चेत्/लागित् -> त्, medial cluster -> halant if needed
+      // Word-final checked consonants -> Dr. Doman Sahu 'Sameer' halants (ᱧ->ञ्, ᱫ->त्, ᱡ->च्, ᱵ->प्, ᱜ->क्)
       if (isWordBoundary(normalized[i])) {
         if (rawOlCons === 'ᱧ') {
           out += 'ञ्';
+        } else if (rawOlCons === 'ᱫ') {
+          out += 'त्';
+        } else if (rawOlCons === 'ᱡ') {
+          out += 'च्';
+        } else if (rawOlCons === 'ᱵ') {
+          out += 'प्';
+        } else if (rawOlCons === 'ᱜ') {
+          out += 'क्';
         } else {
           out += devaConsonant;
         }

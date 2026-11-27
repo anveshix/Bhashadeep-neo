@@ -463,7 +463,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
                     <Users className="w-5 h-5 text-cyan-400" />
-                    Teacher & Officer UDISE Approvals ({usersList.length} registered accounts)
+                    User Approvals ({usersList.length} registered accounts)
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Approve incoming teacher registrations, assign roles, and manage API token quotas.
@@ -494,9 +494,6 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                               u.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                             }`}>
                               {u.status}
-                            </span>
-                            <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono">
-                              UDISE: {u.udiseCode}
                             </span>
                           </div>
                           <p className="text-slate-400">{u.email} • Role: <strong className="text-slate-200">{u.role}</strong></p>

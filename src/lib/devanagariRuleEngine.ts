@@ -9,6 +9,7 @@
  */
 
 import { applyDomanSahuSameerStandard } from './domanSahuSameerUtrahiRules';
+import { detectInputLanguage } from './santhalParganaEngine';
 
 // 1. High-frequency Hinglish, Hindi-Roman, Spoken English & Santali-Roman to Devanagari Dictionary
 const HINGLISH_TO_DEVANAGARI_LEXICON: Record<string, string> = {
@@ -294,12 +295,17 @@ export function applySantaliKeyboardUtrahiRules(text: string): string {
 
 /**
  * Synchronously converts any English / Hinglish (Roman script) words in a sentence
- * into Hindi Devanagari while preserving existing Devanagari text, numbers, and punctuation.
+ * into Hindi Devanagari while preserving existing Devanagari text, numbers, punctuation,
+ * and Roman Santali phrases (never corrupts Hindi with Santali orthography rules!).
  */
 export function enforceHindiDevanagariText(text: string, sourceLang: string = 'Auto Detect'): string {
   if (!text || !isDefaultHindiScriptSetup(sourceLang)) return text;
-  const replaced = text.replace(/[a-zA-Z]+/g, (word) => phoneticWordToDevanagari(word));
-  return applyDomanSahuSameerStandard(replaced);
+  // Do NOT apply Hinglish-to-Hindi transliteration if user explicitly selected Santali or is typing Roman Santali
+  if (sourceLang.toLowerCase().includes('santali')) return text;
+  if (/[a-zA-Z]/.test(text) && detectInputLanguage(text).language === 'santali_roman') {
+    return text;
+  }
+  return text.replace(/[a-zA-Z]+/g, (word) => phoneticWordToDevanagari(word));
 }
 
 /**
@@ -310,7 +316,9 @@ export function enforceHindiDevanagariText(text: string, sourceLang: string = 'A
  */
 export function enforceLiveTypingHindiRule(text: string, sourceLang: string = 'Auto Detect'): string {
   if (!text || !isDefaultHindiScriptSetup(sourceLang)) return text;
+  if (sourceLang.toLowerCase().includes('santali')) return text;
   if (!/[a-zA-Z]/.test(text)) return text;
+  if (detectInputLanguage(text).language === 'santali_roman') return text;
 
   // If the user just typed a space, newline, or sentence punctuation at the end, convert all completed words
   if (/[\s।.,!?;:\n]$/.test(text)) {
@@ -335,14 +343,13 @@ const googleTranslitCache = new Map<string, string>();
 
 /**
  * Asynchronous refinement using Google Input Tools (hi-t-i0-und) with instant local fallback.
- * Ensures 100% accurate Hindi Devanagari even for complex Hinglish phrases.
+ * Ensures 100% accurate Hindi Devanagari even for complex Hinglish phrases, without corrupting Roman Santali.
  */
 export async function transliterateToHindiAsync(text: string, sourceLang: string = 'Auto Detect'): Promise<string> {
   if (!text || !isDefaultHindiScriptSetup(sourceLang)) return text;
+  if (sourceLang.toLowerCase().includes('santali')) return text;
   if (!/[a-zA-Z]/.test(text)) return text;
-
-  // Instant local conversion as baseline
-  const localConverted = enforceHindiDevanagariText(text, sourceLang);
+  if (detectInputLanguage(text).language === 'santali_roman') return text;
 
   // Extract unknown Latin words not in our static lexicon to refine via Google Input Tools if online
   const latinWords = Array.from(new Set(text.match(/[a-zA-Z]+/g) || []));

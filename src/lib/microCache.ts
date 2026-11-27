@@ -4,11 +4,15 @@ import { NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_SENTENCE_MATRIX_35 } from '.
 
 class MicroCacheEngine {
   private cache = new Map<string, string>();
-  private STORAGE_KEY = 'miru_micro_cache_v2';
+  private userEntries = new Map<string, string>();
+  private STORAGE_KEY = 'miru_micro_cache_v3';
+  private LEGACY_STORAGE_KEY = 'miru_micro_cache_v2';
+  private MAX_PERSISTED_USER_ENTRIES = 300;
+  private persistTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    this.loadFromStorage();
     this.preSeedDataset();
+    this.loadFromStorage();
   }
 
   private normalizeLang(lang: string): string {
@@ -30,16 +34,38 @@ class MicroCacheEngine {
   private loadFromStorage() {
     try {
       if (typeof window === 'undefined') return;
+      // Purge bloated legacy 3,000-entry cache that duplicated static dictionary entries
+      localStorage.removeItem(this.LEGACY_STORAGE_KEY);
       const stored = localStorage.getItem(this.STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        Object.entries(parsed).forEach(([k, v]) => {
-          if (typeof v === 'string') this.cache.set(k, v);
+        const entries = Object.entries(parsed).slice(-this.MAX_PERSISTED_USER_ENTRIES);
+        entries.forEach(([k, v]) => {
+          if (typeof v === 'string') {
+            this.userEntries.set(k, v);
+            this.cache.set(k, v);
+          }
         });
       }
-    } catch (e) {
-      console.warn('Failed to load micro translation cache from localStorage', e);
+    } catch {
+      // Ignore corrupt cache and start clean
     }
+  }
+
+  private schedulePersist() {
+    if (typeof window === 'undefined') return;
+    if (this.persistTimer) clearTimeout(this.persistTimer);
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      try {
+        const obj: Record<string, string> = {};
+        const entries = Array.from(this.userEntries.entries()).slice(-this.MAX_PERSISTED_USER_ENTRIES);
+        entries.forEach(([k, v]) => { obj[k] = v; });
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(obj));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 1000);
   }
 
   private preSeedDataset() {
@@ -134,22 +160,18 @@ class MicroCacheEngine {
     const cleanTrans = translation.trim();
 
     const key = this.getCacheKey(sourceLang, targetLang, cleanText);
-    this.cache.set(key, cleanTrans);
-
-    // Also index normalized variants
     const normKey = this.getCacheKey(sourceLang, targetLang, this.normalizeText(cleanText));
+    this.cache.set(key, cleanTrans);
     this.cache.set(normKey, cleanTrans);
+    this.userEntries.set(normKey, cleanTrans);
 
-    // Persist to localStorage (max 3,000 entries)
-    try {
-      if (typeof window === 'undefined') return;
-      const obj: Record<string, string> = {};
-      const entries = Array.from(this.cache.entries()).slice(-3000);
-      entries.forEach(([k, v]) => { obj[k] = v; });
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(obj));
-    } catch (e) {
-      console.warn('Failed to write micro cache to storage', e);
+    // Keep userEntries bounded in memory as well
+    if (this.userEntries.size > this.MAX_PERSISTED_USER_ENTRIES) {
+      const oldestKey = this.userEntries.keys().next().value;
+      if (oldestKey !== undefined) this.userEntries.delete(oldestKey);
     }
+
+    this.schedulePersist();
   }
 
   public delete(sourceLang: string, targetLang: string, text: string): void {
@@ -159,17 +181,9 @@ class MicroCacheEngine {
     const normKey = this.getCacheKey(sourceLang, targetLang, this.normalizeText(clean));
     this.cache.delete(key);
     this.cache.delete(normKey);
-
-    try {
-      if (typeof window === 'undefined') return;
-      const stored = localStorage.getItem(this.STORAGE_KEY);
-      if (stored) {
-        const obj = JSON.parse(stored);
-        delete obj[key];
-        delete obj[normKey];
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(obj));
-      }
-    } catch {}
+    this.userEntries.delete(key);
+    this.userEntries.delete(normKey);
+    this.schedulePersist();
   }
 
   public size(): number {
@@ -178,11 +192,17 @@ class MicroCacheEngine {
 
   public clear(): void {
     this.cache.clear();
+    this.userEntries.clear();
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
     try {
       if (typeof window !== 'undefined') {
         localStorage.removeItem(this.STORAGE_KEY);
+        localStorage.removeItem(this.LEGACY_STORAGE_KEY);
       }
-    } catch (e) {}
+    } catch {}
     this.preSeedDataset();
   }
 }

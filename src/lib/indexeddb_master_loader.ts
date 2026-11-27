@@ -514,35 +514,17 @@ export class BhashaDeepMasterEngine {
   }
 
   /**
-   * Immediately registers a newly added word or sentence into memory and IndexedDB
+   * Dynamic frontend additions to the master corpus are disabled (read-only frontend policy).
    */
-  async addDynamicEntry(entry: MasterCorpusEntry): Promise<void> {
-    pushUniqueMasterEntry(entry, true);
-    if (onMasterEntryAddedCallback) {
-      try { onMasterEntryAddedCallback([entry]); } catch {}
-    }
-    try {
-      if (!this.db) await this.init();
-      const tx = this.db!.transaction('master_corpus', 'readwrite');
-      tx.objectStore('master_corpus').put(entry);
-    } catch {}
+  async addDynamicEntry(_entry: MasterCorpusEntry): Promise<void> {
+    return;
   }
 
   /**
-   * Immediately registers a batch of newly added words or sentences into memory and IndexedDB
+   * Dynamic frontend batch additions to the master corpus are disabled (read-only frontend policy).
    */
-  async addDynamicBatch(entries: MasterCorpusEntry[]): Promise<void> {
-    if (!Array.isArray(entries) || entries.length === 0) return;
-    entries.forEach(e => pushUniqueMasterEntry(e, true));
-    if (onMasterEntryAddedCallback) {
-      try { onMasterEntryAddedCallback(entries); } catch {}
-    }
-    try {
-      if (!this.db) await this.init();
-      const tx = this.db!.transaction('master_corpus', 'readwrite');
-      const store = tx.objectStore('master_corpus');
-      entries.slice(0, 2000).forEach(e => store.put(e));
-    } catch {}
+  async addDynamicBatch(_entries: MasterCorpusEntry[]): Promise<void> {
+    return;
   }
 
   /**

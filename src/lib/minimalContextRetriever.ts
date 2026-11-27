@@ -1,12 +1,10 @@
 /**
- * STAGE-1 CONTEXTUAL GLOSSARY EXTRACTOR (RAG) FOR SANTALI <-> HINDI
+ * STAGE-1 CONTEXTUAL GLOSSARY EXTRACTOR (RAG) FOR SANTHAL PARGANA SANTALI <-> HINDI
  *
- * Replaces naive word-by-word string.replace() with structured lexical, idiomatic,
- * and morphological RAG retrieval from the local Dictionary DB, Verified Corpus,
- * and Continual Harness memory.
- *
- * Output is injected as a [MANDATORY SANTALI GLOSSARY] into Stage-3 Gemini so the
- * linguistic engine inflects authentic local vocabulary according to strict Santali SOV grammar.
+ * Combines:
+ * 1. Curated Santhal Pargana (Utrahi) Master Lexicon & Parallel Sentence Bank (ZERO Hindi calques!)
+ * 2. Santhal Pargana Colloquial Clitic & Inflection Decoder (for Santali -> Hindi understanding)
+ * 3. Continual Harness expert rules, purity-filtered local Dictionary DB, and Reverse-Engineered Mind.
  */
 
 import { fastTM } from './translationPipeline';
@@ -18,7 +16,12 @@ import {
   SANTALI_MANDATORY_PHRASE_GLOSSARY
 } from './santaliHolisticGrammarEngine';
 import { devanagariToOlChiki, olChikiToDevanagari, hasOlChiki } from './santaliScriptBridge';
-import { buildMindContextForPrompt, santaliMind } from './santaliReverseEngineeredMind';
+import { buildMindContextForPrompt, santaliMind, scoreSantaliPairPurity } from './santaliReverseEngineeredMind';
+import {
+  buildSanthalParganaUnderstandingHints,
+  extractSanthalParganaRagContext,
+  lookupSanthalParganaExact
+} from './santhalParganaEngine';
 
 export interface GlossaryItem {
   sourceTerm: string;
@@ -37,10 +40,6 @@ const HINDI_FUNCTION_SKIP = new Set([
   'है', 'हैं', 'था', 'थी', 'थे', 'हो', 'हूँ', 'का', 'की', 'के', 'को', 'से', 'में', 'पर', 'ने', 'भी', 'तो', 'ही', 'कि'
 ]);
 
-/**
- * De-inflects Hindi oblique/plural word forms to uncover underlying dictionary roots
- * (e.g., "पहाड़ियों" -> "पहाड़ी", "मंदिरों" -> "मंदिर", "जंगलों" -> "जंगल")
- */
 function getCandidateHindiRoots(word: string): string[] {
   const clean = word.trim();
   const candidates = [clean];
@@ -64,10 +63,28 @@ function getCandidateHindiRoots(word: string): string[] {
   return Array.from(new Set(candidates));
 }
 
+function isCleanLexiconHit(source: string, target: string, isHindiToSantali: boolean): boolean {
+  const s = source.trim();
+  const t = target.trim();
+  if (!s || !t || s === t) return false;
+  if (isHindiToSantali) {
+    // Reject polluted expansion entries where Hindi was copy-pasted as "Santali"
+    if (scoreSantaliPairPurity(s, t) < 65) return false;
+  }
+  return true;
+}
+
 function lookupSingleTerm(term: string, isHindiToSantali: boolean): string | null {
   const clean = term.trim();
   if (!clean) return null;
 
+  // 1. Authoritative Santhal Pargana Utrahi Master Lexicon FIRST
+  const spHit = lookupSanthalParganaExact(clean, isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi');
+  if (spHit && spHit !== clean) {
+    return spHit;
+  }
+
+  // 2. Authentic Hindi->Santali root table
   if (isHindiToSantali) {
     if (AUTHENTIC_HINDI_TO_SANTALI_ROOTS[clean]) {
       return AUTHENTIC_HINDI_TO_SANTALI_ROOTS[clean];
@@ -78,33 +95,35 @@ function lookupSingleTerm(term: string, isHindiToSantali: boolean): string | nul
     }
   }
 
-  const tmHit = fastTM.lookup(clean, isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi');
-  if (tmHit && typeof tmHit === 'string' && tmHit.trim() && tmHit.trim() !== clean) {
-    return tmHit.trim();
-  }
-
-  const mindHit = santaliMind.lookupExact(clean, isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi');
-  if (mindHit && mindHit !== clean) {
-    return mindHit;
-  }
-
+  // 3. Purity-filtered local dictionary
   const dictHits = rankedSearchDictionary(initialDictionary, clean).slice(0, 2);
   if (dictHits && dictHits.length > 0) {
     const top = dictHits[0];
     if (isHindiToSantali && Array.isArray(top.hindi) && top.hindi.some(h => h.trim() === clean)) {
-      return top.santali_deva;
+      if (isCleanLexiconHit(clean, top.santali_deva, true)) return top.santali_deva;
     }
     if (!isHindiToSantali && top.santali_deva?.trim() === clean && Array.isArray(top.hindi) && top.hindi[0]) {
-      return top.hindi[0];
+      if (isCleanLexiconHit(clean, top.hindi[0], false)) return top.hindi[0];
     }
+  }
+
+  // 4. Purity-filtered fastTM & Mind lookups (blocks poisoned Hindi-copy entries)
+  const tmHit = fastTM.lookup(clean, isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi');
+  if (tmHit && typeof tmHit === 'string' && isCleanLexiconHit(clean, tmHit, isHindiToSantali)) {
+    return tmHit.trim();
+  }
+
+  const mindHit = santaliMind.lookupExact(clean, isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi');
+  if (mindHit && isCleanLexiconHit(clean, mindHit, isHindiToSantali)) {
+    return mindHit;
   }
 
   return null;
 }
 
 /**
- * Extracts structured Stage-1 Contextual Glossary (RAG) + Reverse-Engineered Linguistic Mind
- * blueprints and parallel analogies from the local DB for any input sentence/paragraph.
+ * Extracts structured Stage-1 Contextual Glossary (RAG) + Santhal Pargana Parallel Anchors +
+ * Colloquial Clitic Understanding Hints for any Hindi <-> Santali input.
  */
 export function buildMinimalContextPrompt(
   sourceText: string,
@@ -118,7 +137,8 @@ export function buildMinimalContextPrompt(
 
   const safeTarget = targetLang || '';
   const safeSource = sourceLang || '';
-  const isHindiToSantali = safeTarget.includes('Santali') && !safeSource.includes('Santali');
+  const isHindiToSantali = safeTarget.toLowerCase().includes('santali') && !safeSource.toLowerCase().includes('santali');
+  const direction: 'hi_to_sa' | 'sa_to_hi' = isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi';
   const normalizedInput = hasOlChiki(sourceText) ? olChikiToDevanagari(sourceText) : sourceText;
 
   const items: GlossaryItem[] = [];
@@ -137,6 +157,9 @@ export function buildMinimalContextPrompt(
     });
   };
 
+  // 0. Curated Santhal Pargana (Utrahi) RAG Glossary & Parallel Sentences
+  const spRag = extractSanthalParganaRagContext(normalizedInput, direction, 16, 4);
+
   // 1. Continual Harness Verified Rules (User/Expert taught overrides)
   const harnessContext = continualHarness.generateHarnessPromptContext(normalizedInput);
   for (const rule of harnessContext.triggeredRules) {
@@ -144,7 +167,7 @@ export function buildMinimalContextPrompt(
     pushItem(rule.sourcePhrase, rule.targetCorrection, 'harness');
   }
 
-  // 2. Idiomatic & Syntactic Frame Matches (Prevents literal calques like "पता चलता है" -> "पता ताड़ामआ")
+  // 2. Idiomatic & Syntactic Frame Matches
   if (isHindiToSantali) {
     for (const entry of SANTALI_MANDATORY_PHRASE_GLOSSARY) {
       if (items.length >= maxGlossaryItems) break;
@@ -203,23 +226,41 @@ export function buildMinimalContextPrompt(
   // 4. Reverse-Engineered Linguistic Mind (Morphological Decompilation + SOV Blueprint + Purity-Ranked Analogies)
   const mindContext = buildMindContextForPrompt(
     normalizedInput,
-    isHindiToSantali ? 'hi_to_sa' : 'sa_to_hi',
-    (normSa) => fastTM.lookup(normSa, 'sa_to_hi')
+    direction,
+    (normSa) => lookupSanthalParganaExact(normSa, 'sa_to_hi') || fastTM.lookup(normSa, 'sa_to_hi')
   );
 
+  // 5. Santhal Pargana Colloquial Clitic & Inflection Hints (for Santali -> Hindi understanding)
+  const understandingHints = !isHindiToSantali
+    ? buildSanthalParganaUnderstandingHints(normalizedInput)
+    : '';
+
+  const spExamplesSection = spRag.exampleLines.length > 0
+    ? `[AUTHENTIC SANTHAL PARGANA (UTRAHI) PARALLEL EXAMPLES]:\n${spRag.exampleLines.join('\n')}`
+    : '';
+
+  const understandingSection = understandingHints
+    ? `[SANTHAL PARGANA MORPHOLOGY & CLITIC DECODER HINTS]:\n- ${understandingHints}`
+    : '';
+
   const glossarySection = items.length > 0
-    ? `[MANDATORY SANTALI GLOSSARY (Stage-1 Local DB RAG — Inflect according to Santali SOV & Case Rules)]:\n${items.map(item =>
+    ? `[VERIFIED SANTHAL PARGANA GLOSSARY (Inflect according to Santali SOV & Case Rules)]:\n${items.map(item =>
         isHindiToSantali && item.targetOlChiki
           ? `- "${item.sourceTerm}" => Devanagari: "${item.targetDeva}" | Ol Chiki: "${item.targetOlChiki}"`
           : `- "${item.sourceTerm}" => "${item.targetDeva}"`
       ).join('\n')}`
     : '';
 
-  const promptBlock = [glossarySection, mindContext.promptSection].filter(Boolean).join('\n\n');
+  const promptBlock = [
+    understandingSection,
+    glossarySection,
+    spExamplesSection,
+    mindContext.promptSection
+  ].filter(Boolean).join('\n\n');
 
   return {
     promptBlock,
-    matchedCount: items.length + mindContext.analogies.length + mindContext.morphParses.length,
+    matchedCount: items.length + spRag.exampleLines.length + mindContext.analogies.length + mindContext.morphParses.length,
     items
   };
 }

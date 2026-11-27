@@ -142,9 +142,9 @@ Include the following sections in Markdown:
 STRICT RULE: Santali MUST ALWAYS be written strictly in Devanagari script. DO NOT output Ol Chiki, Bengali, or Odia scripts under any circumstances.`;
 
       const response = await callGeminiWithRetry(ai, {
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: prompt,
-        config: { temperature: 0.3 }
+        config: { thinkingConfig: { thinkingLevel: 'LOW' } }
       });
 
       setAiGeneratedContent(response.text || 'Content generation failed.');
@@ -182,9 +182,9 @@ Generate a complete, practical NEP 2020 Lesson Plan in Markdown:
 STRICT RULE: Santali text in Devanagari script.`;
 
       const response = await callGeminiWithRetry(ai, {
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: prompt,
-        config: { temperature: 0.3 }
+        config: { thinkingConfig: { thinkingLevel: 'LOW' } }
       });
 
       setLpResult(response.text || 'Lesson plan generation failed.');

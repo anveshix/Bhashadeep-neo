@@ -7,8 +7,6 @@
 
 import { DictionaryEntry } from '../types';
 import { SantaliZeroErrorEngine } from '../utils/santaliZeroErrorEngine';
-import { offlineEngine } from './indexeddb_loader_v3';
-import SantaliDictionaryCache from './indexeddb_loader';
 import { fastTM } from './translationPipeline';
 import { getAuthenticDictionaryExamples } from './authenticExampleResolver';
 
@@ -264,9 +262,9 @@ STRICT RULES:
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: [{ role: 'user', parts: [{ text: aiPrompt }] }],
-        config: { temperature: 0.1 }
+        config: { thinkingConfig: { thinkingLevel: 'LOW' } }
       })
     });
 
@@ -330,87 +328,9 @@ STRICT RULES:
  * 2. IndexedDB v3 (offlineEngine)
  * 3. IndexedDB SantaliDictionaryCache
  */
-export async function persistEnrichedEntry(entry: DictionaryEntry): Promise<void> {
-  try {
-    // 1. Save to localStorage cachedDictionary
-    const raw = localStorage.getItem('cachedDictionary');
-    const list: any[] = raw ? JSON.parse(raw) : [];
-    const exists = list.some(item => 
-      (item.santaliDev || item.santali_deva || '').toLowerCase() === entry.santali_deva.toLowerCase() ||
-      (item.word || '').toLowerCase() === (entry.hindi[0] || '').toLowerCase()
-    );
-
-    if (!exists) {
-      list.unshift({
-        entry_id: entry.entry_id,
-        word: entry.hindi[0] || entry.english[0],
-        hindi: entry.hindi.join(', '),
-        santaliDev: entry.santali_deva,
-        santaliRom: entry.roman_student,
-        english: entry.english.join(', '),
-        pos: entry.pos,
-        verified: true,
-        definitions: entry.definitions,
-        examples: entry.examples
-      });
-      localStorage.setItem('cachedDictionary', JSON.stringify(list));
-    }
-
-    // 2. Persist to IndexedDB v3 (offlineEngine)
-    await offlineEngine.insertOrUpdateEntry({
-      id: entry.entry_id,
-      sa_dev: entry.santali_deva,
-      sa_rom: entry.roman_student,
-      hi: entry.hindi[0] || '',
-      en: entry.english[0] || '',
-      pos: entry.pos,
-      category: 'Bhashini National Mission Enriched',
-      pron: entry.roman_student
-    });
-
-    // 3. Persist to SantaliDictionaryCache
-    const cache = new SantaliDictionaryCache();
-    await cache.addOrUpdateEntry({
-      id: entry.entry_id,
-      en: entry.english[0] || '',
-      hi: entry.hindi[0] || '',
-      sa_dev: entry.santali_deva,
-      sa_rom: entry.roman_student,
-      pos: entry.pos
-    });
-
-    // 4. Register immediately into Unified Master Corpus & Translator (fastTM)
-    fastTM.registerAddedEntry({
-      id: entry.entry_id,
-      hindi: entry.hindi.join(' / '),
-      santali: entry.santali_deva,
-      english: entry.english.join(' / '),
-      sa_rom: entry.roman_student,
-      pos: entry.pos,
-      category: 'Bhashini National Mission Enriched'
-    });
-
-    // 5. Sync to backend server memory so /api/translate and /api/miru/chat also use it immediately
-    if (typeof window !== 'undefined') {
-      fetch('/api/words/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          entries: [{
-            id: entry.entry_id,
-            hindi: entry.hindi.join(' / '),
-            santhali_devanagari: entry.santali_deva,
-            english: entry.english.join(' / '),
-            sa_rom: entry.roman_student,
-            pos: entry.pos,
-            category: 'Bhashini National Mission Enriched'
-          }]
-        })
-      }).catch(() => {});
-    }
-  } catch (err) {
-    console.error('[Bhashini Enricher] Persistence error:', err);
-  }
+export async function persistEnrichedEntry(_entry: DictionaryEntry): Promise<void> {
+  // Frontend database and dictionary updates are disabled (managed exclusively from backend).
+  return;
 }
 
 /**

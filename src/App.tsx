@@ -12,13 +12,7 @@ import { getSpeechRecognitionLang, isDefaultHindiScriptSetup, enforceHindiDevana
 import { SohraiRobot } from './components/SohraiRobot';
 import { getSantaliLinguisticContext, parseTextOrMarkdownContent, NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_GRAMMAR_PARADIGMS, searchFullSantaliDatabase } from './data/santaliGrammarContext';
 import { microCache } from './lib/microCache';
-import SantaliDictionaryCache from './lib/indexeddb_loader';
-import { offlineEngine, VocabEntryV3 } from './lib/indexeddb_loader_v3';
-import { modernIndexedDBEngine, ModernVocabEntry } from './lib/indexeddb_modern_loader';
 import { masterCorpusEngine, convertMasterToDictionaryEntry, ensureMasterCorpusLoaded, loadDynamicLocalEntries } from './lib/indexeddb_master_loader';
-import { optimizedVocabData } from './data/santali_vocab_optimized';
-import vocabV3Data from './data/santali_vocab_optimized_v3.json';
-import modernVocabData from './data/santali_modern_vocab_2000.json';
 import SantaliMorphologyEngine from './lib/morphology_engine';
 import { continualHarness } from './lib/continualHarness';
 import { fetchVocabularyTerm, persistEnrichedEntry } from './lib/bhashiniEnricher';
@@ -45,15 +39,8 @@ import {
   removeImportedSource,
   filterDuplicateEntries
 } from './lib/dedupFilter';
-import {
-  ActiveModalId,
-  deriveAuthGatekeeperPhase,
-  deriveDictionaryMachineContext,
-  deriveSecuritySandboxPhase,
-  deriveTranslationMachineContext,
-  deriveVoiceMachineContext,
-  publishStateMachinesSnapshot
-} from './lib/appStateMachines';
+import { ActiveModalId } from './lib/appStateMachines';
+import { getDomanSahuSameerPromptDirectives } from './lib/domanSahuSameerUtrahiRules';
 
 // Lazy load heavy submodules, secondary views, and modals for lightning-fast 0ms initial startup
 const BhashaSetuBridge = React.lazy(() => import('./components/BhashaSetuBridge').then(m => ({ default: m.BhashaSetuBridge })));
@@ -87,19 +74,14 @@ import {
   loginWithGoogle,
   logoutUser,
   collection, 
-  addDoc, addDocIdempotent, 
   query, 
   where, 
   orderBy, 
   onSnapshot, 
   limit, 
-  serverTimestamp,
-  doc,
-  setDoc,
-  deleteDoc
+  doc
 } from './firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { getDocFromServer } from 'firebase/firestore';
 
 const transliterateDevaToRoman = (text: string): string => {
   if (!text) return '';
@@ -216,7 +198,7 @@ type Attachment = {
   data: string;
 };
 
-const MODEL_NAME = 'gemini-3.8-flash';
+const MODEL_NAME = 'gemini-4-hydrogen';
 
 const callGeminiWithRetry = async (ai: any, params: any, isStream = true, retries = 3, delay = 2000): Promise<any> => {
   try {
@@ -244,69 +226,18 @@ type Message = {
 };
 
 const SYSTEM_INSTRUCTION = `अब आप 'भाषा दीप' (Bhasha Deep) के मुख्य ट्रांसलेशन मॉडल हैं। आपके लिए कुछ कठोर एवं अटल नियम हैं:
+${getDomanSahuSameerPromptDirectives()}
+
 1. जब भी लक्ष्य भाषा संथाली होगी, आप किसी भी स्थिति में सोर्स टेक्स्ट यानी हिंदी या अंग्रेजी के संज्ञा, क्रिया या परसर्ग को ज्यों-का-त्यों संथाली प्रत्ययों के साथ नहीं जोड़ेंगे (NO MORPHOLOGICAL WRAPPING / ZERO CODE-MIXING)। आउटपुट हमेशा 100% शुद्ध संथाली (देवनागरी लिपि में) ही होना चाहिए।
 2. सजीव/निर्जीव व्याकरणिक भेद (ANIMACY PRINCIPLE):
-   - निर्जीव वस्तुओं (कमरा, घर, दुकान, पुस्तक आदि) के लिए सर्वनाम केवल 'ओना' (वह/यह), 'नोआ' और संबंध कारक '-रेयाः' (का/की/के) का प्रयोग करें। निर्जीव के लिए 'उनी' या 'रेन' का प्रयोग कभी न करें!
-   - सजीव प्राणियों (मनुष्य, पशु) के लिए सर्वनाम 'उनी' (वह), 'उनकु' (वे) और संबंध कारक '-रेन' / '-कोवाः' का प्रयोग करें।
+   - निर्जीव वस्तुओं (कमरा, घर, दुकान, पुस्तक आदि) के लिए सर्वनाम केवल 'ओना' (वह/यह), 'नोआ' और संबंध कारक '-रेयाक्' (का/की/के) का प्रयोग करें। निर्जीव के लिए 'उनी' या 'रेन' का प्रयोग कभी न करें!
+   - सजीव प्राणियों (मनुष्य, पशु) के लिए सर्वनाम 'उनी' (वह), 'उनकु' (वे) और संबंध कारक '-रेन' / '-कोवाक्' का प्रयोग करें।
 3. अंतिम क्रिया अखंडता (TERMINAL SOV VERB INTEGRITY):
    - संथाली पूर्णतः SOV (Subject-Object-Verb) भाषा है। वाक्य के अंत में हमेशा संथाली की कालपरक एवं सहायक क्रियाएँ (जैसे -काना, -ताहेँकाना, -हुयुःआ, -लाकती काना, -मे, -पे, -एहोब केदा) ही आएँगी।
    - वाक्य के अंत में कभी भी हिंदी क्रियाएँ (जैसे -रहेगी, -होगा, -चाहिए, -सिखाये, -ता है, -करेंगे, -लगी) नहीं छोड़नी हैं!
 4. समग्र वाक्य अनुवाद (HOLISTIC SENTENCE TRANSLATION):
-   - शब्द-दर-शब्द (word-by-word) नकल कभी न करें। मुहावरों, मिश्रित क्रियाओं और संयुक्त भावों को संथाली के प्रामाणिक मुंडा प्रतिमानों में रूपांतरित करें (जैसे: 'रखा जाता था' ➔ 'दोहोः कान ताहेँकाना', 'दिखाई देने लगता था' ➔ 'ञेलोः एहोबोः कान ताहेँकाना', 'पानी भरने के लिए' ➔ 'दाः लु लागित्', 'बातें करने लगीं' ➔ 'काथा को रोपोड़ एहोब केदा', 'लाखों में एक है' ➔ 'लाख मुद रे मित् तानाय', 'वह तो हीरा है' ➔ 'उनी दो हीरा तानाय')।
+   - शब्द-दर-शब्द (word-by-word) नकल कभी न करें। मुहावरों, मिश्रित क्रियाओं और संयुक्त भावों को संथाली के प्रामाणिक मुंडा प्रतिमानों में रूपांतरित करें (जैसे: 'रखा जाता था' ➔ 'दोहोक् कान ताहेँकाना', 'दिखाई देने लगता था' ➔ 'ञेलोक् एहोबोक् कान ताहेँकाना', 'पानी भरने के लिए' ➔ 'दाक् लु लागित्', 'बातें करने लगीं' ➔ 'काथा को रोपोड़ एहोब केदा', 'लाखों में एक है' ➔ 'लाख मुद रे मित् तानाय', 'वह तो हीरा है' ➔ 'उनी दो हीरा तानाय')।
 5. मुंडा भाषा के व्याकरण और मॉर्फ़ोलॉजी नियमों का कड़ाई से पालन करें, जिसमें संथाली धातुएँ, प्रत्यय (सर्वनाम प्रत्यय -ञ्, -म, -ए, -को, -ले, -पे), द्विवचन एवं बहुवचन रूप शामिल हैं।
-
-🎯 98% PHONETIC PRECISION & ORTHOGRAPHY RULES FOR SANTALI DEVANAGARI:
-A. GLOTTAL STOP (विसर्ग 'ः' / Ohod ʔ) - CRITICAL MANDATE:
-- Whenever a Santali root or suffix terminates in a glottalized vowel or checked tone (Ol Chiki 'ᱚᱦᱚᱫ' ʔ), you MUST write Devanagari visarga 'ः'.
-- MANDATORY WORDS THAT MUST ALWAYS HAVE VISARGA 'ः':
-  • 'दाः' (water / rain / to rain) — NEVER write 'दा' or 'दाक'
-  • 'ओड़ाः' (house / home) — NEVER write 'ओड़ा' or 'ओड़ाक'
-  • 'सेताः' (morning / dawn) — NEVER write 'सेता'
-  • 'चालाः' (to go / departing) — NEVER write 'चाला'
-  • 'हिजुः' (to come / arriving) — NEVER write 'हिजु'
-  • 'मेनाः' (to exist / is present / to have) — NEVER write 'मेना'
-  • 'बानुः' (not present / does not exist / lacks) — NEVER write 'बानु'
-  • 'तिनाः' (how much / how many) — NEVER write 'तिना'
-  • 'चेदाः' (why / wherefore) — NEVER write 'चेदा'
-  • 'इञाः' (my / mine), 'आमाः' (your / yours), 'उनियाः' (his / her)
-  • Inanimate possessive/genitive marker '-रेयाः' (of / belonging to, e.g., 'ओड़ाः रेयाः' = of the house)
-  • Postposition/conjunctive '-कातेः' (having done), '-तेः' (by means of)
-  • Emphatic/focus clitic '-गेः' / '-दोः' when glottalized in speech.
-
-B. NASAL MARKERS (अनुनासिक 'ँ', अनुस्वार 'ं', तालव्य 'ञ/ञ्', कण्ठ्य 'ङ/ङ्' / Mu-tudag) - CRITICAL MANDATE:
-- 1. Palatal Nasal 'ञ' & 'ञ्' (Ol Chiki 'ᱧ'):
-  • 1st person pronouns and subject/object clitics MUST ALWAYS use 'ञ' or 'ञ्' (NEVER substitute 'न' or 'ण'):
-    - 'इञ्' (I / me) — NEVER write 'इन' or 'ईज'
-    - 'इञाः' (my / mine) — NEVER write 'इनाक'
-    - 'ञुतुम' (name) — NEVER write 'जुतुम' or 'नुतुम'
-    - 'ञेल' (to see / look) — NEVER write 'नेल'
-    - 'ञाम' (to find / receive) — NEVER write 'नाम'
-    - 'ञूँ' (to drink) — NEVER write 'नू' or 'न्यू'
-    - 'ञिदा' (night) — NEVER write 'निदा'
-    - Present/past tense 1st person clitic '-कानाञ्' (I am / I am doing), '-ताहेँकानाञ्' (I was)
-    - Negation clitic 'बाञ्' (I will not / I do not)
-- 2. Velar Nasal 'ङ' & 'ङ्' (Ol Chiki 'ᱝ'):
-  • Negative particle: 'बाङ्' (no / not) — NEVER write 'बांग' or 'बान'
-  • 'माराङ्' (big / elder / great) — NEVER write 'मारंग' or 'मारांग'
-  • Dual inclusive pronoun 'आलाङ्' (we two), Dual inclusive clitic '-लाङ्'
-- 3. Nasalized Vowels ('ँ' Chandrabindu / 'ं' Anusvar):
-  • 'हेँ' (yes / affirmation) — NEVER write 'हे' without chandrabindu
-  • 'ताहेँकाना' (was / were / existed) — MUST include chandrabindu 'ँ'
-  • 'मोंड़े' (five / 5) — NEVER write 'मोड़े'
-  • 'दाँड़ान' (to walk / travel / wander) — MUST include chandrabindu 'ँ'
-  • 'साँवते' / 'साँव' (together with) — MUST include chandrabindu 'ँ'
-
-C. CHECKED STOPS & HALANT ('्' / Ahad Coda Consonants):
-- Unreleased unvoiced stops at syllable or word codas MUST carry halant '्' for authentic phonetic cutoff:
-  • 'त्' coda: 'चेत्' (what), 'मित्' (one / 1), 'माचेत्' (teacher), 'बेरेत्' (wake up), 'गोत्' (pluck / detach), 'सेलेत्' (participate), 'हेवेत्' (sweet)
-  • 'क्' coda: 'ओड़ोक्' (to exit / come out), 'बाक्' (negative modal)
-  • 'च्' coda: 'बाड़िच्' (bad / spoiled / broken), 'रेंगेच्' (hunger / poor)
-  • 'ब्' coda: 'दुब्' (to sit)
-
-D. GRAMMATICAL PUNCTUATION ENFORCEMENT:
-- Devanagari sentences MUST terminate with standard Devanagari पूर्ण विराम ('।') or question mark ('?').
-- Use अर्ध विराम (';') before contrastive clause linkers ('मेनखान' [but], 'ओनाते' [therefore]).
-- Use अल्प विराम (',') after greetings ('जोहार, ...' or 'दाया काते, ...').
 
 ⚙️ ADDITIONAL MANDATES:
 - **DIRECT TRANSLATION**: Provide solely the direct, fluent, and meaning-preserving translation in the target language.
@@ -581,7 +512,7 @@ export default function App() {
   const [showLoginPortal, setShowLoginPortal] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.location.pathname === '/login'
   );
-  const [loginInitialTab, setLoginInitialTab] = useState<'google' | 'evv_login' | 'register'>('google');
+  const [loginInitialTab, setLoginInitialTab] = useState<'google' | 'evv_login' | 'register'>('evv_login');
 
   const navigatePublicPath = (targetPath: '/' | '/privacy-policy' | '/terms-of-service' | '/login') => {
     if (typeof window !== 'undefined') {
@@ -889,58 +820,48 @@ export default function App() {
   const dictSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const dictSearchRunId = useRef<number>(0);
 
-  // Initialize IndexedDB client-side cache with 4,000 vocabulary entries (V3 + Modern Context 0ms Offline Engine)
-  const [indexedDbCount, setIndexedDbCount] = useState<number>(4000);
-  const [offlineStatus, setOfflineStatus] = useState<string>('Pre-caching 4,000 Vocabulary Entries in IndexedDB...');
+  // Unified Master Corpus IndexedDB Engine (single database — legacy duplicate DBs pruned automatically)
+  const [indexedDbCount, setIndexedDbCount] = useState<number>(16500);
+  const [offlineStatus, setOfflineStatus] = useState<string>('Initializing Unified Master Corpus...');
 
   useEffect(() => {
     const bootstrapIndexedDB = async () => {
       try {
-        const cache = new SantaliDictionaryCache();
-        await cache.init();
-        await cache.seedDatabase(optimizedVocabData);
-
-        const vocabV3 = (vocabV3Data as any).default || vocabV3Data;
-        const modernVocab = (modernVocabData as any).default || modernVocabData;
-
-        // 1. V3 Core Engine Pre-cache (2,000 entries)
-        await offlineEngine.init();
-        let totalCount = 0;
-        if (vocabV3 && Array.isArray(vocabV3.dictionary)) {
-          await offlineEngine.seedDatabase(vocabV3.dictionary as VocabEntryV3[]);
-          totalCount += vocabV3.dictionary.length;
-        }
-
-        // 2. Modern Context IndexedDB Engine Pre-cache (2,000 entries)
-        await modernIndexedDBEngine.init();
-        if (modernVocab && Array.isArray(modernVocab.dictionary)) {
-          await modernIndexedDBEngine.seedModernDatabase(modernVocab.dictionary as ModernVocabEntry[]);
-          totalCount += modernVocab.dictionary.length;
-        }
-
-        // 3. Master & Expansion Corpus IndexedDB Engine (16,511+ entries + dynamic entries)
+        // 1. Prune obsolete legacy IndexedDB databases & junk localStorage keys asynchronously
         purgeJunkFromLocalStorage();
+        if (typeof indexedDB !== 'undefined') {
+          const legacyDbs = [
+            'SantaliDictionaryDB',
+            'BhashaDeepOfflineDB_v3',
+            'BhashaDeepModernDB',
+            'BhashaDeepMasterDB_v1',
+            'BhashaDeepMasterDB_v2',
+            'BhashaDeepMasterDB_v3',
+            'BhashaDeepMasterDB_v4',
+            'BhashaDeepMasterDB_v5',
+            'BhashaDeepMasterDB_v6'
+          ];
+          legacyDbs.forEach(name => {
+            try { indexedDB.deleteDatabase(name); } catch {}
+          });
+        }
+
+        // 2. Single Unified Master & Expansion Corpus IndexedDB Engine (16,511+ entries + dynamic entries)
         await masterCorpusEngine.init();
         const masterEntriesList = await ensureMasterCorpusLoaded();
-        await fastTM.ensureHydrated();
-        await fastDictionaryIndex.ensureHydrated();
-        totalCount = masterEntriesList.length;
+        await Promise.all([
+          fastTM.ensureHydrated(),
+          fastDictionaryIndex.ensureHydrated()
+        ]);
+        const totalCount = masterEntriesList.length;
 
-        // 4. Sync any previously added local words (Teach AI, Uploaded Files, Enricher, Cache) to backend server
-        const dynEntries = loadDynamicLocalEntries();
-        if (dynEntries.length > 0) {
-          fetch('/api/words/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ entries: dynEntries.slice(0, 5000) })
-          }).catch(() => {});
-        }
+        // Read-only frontend policy: Do not sync or push local words to backend database.
 
         setOfflineStatus(`100% Offline Mode Active (${totalCount.toLocaleString()} Entries Integrated in Translator & Dictionary, 0ms Lookup)`);
         setIndexedDbCount(totalCount);
       } catch (e) {
         console.warn("IndexedDB client cache init skipped:", e);
-        setOfflineStatus('IndexedDB Storage Ready');
+        setOfflineStatus('Offline Storage Ready');
       }
     };
     const timer = setTimeout(() => {
@@ -949,7 +870,7 @@ export default function App() {
       } else {
         bootstrapIndexedDB();
       }
-    }, 1500);
+    }, 150);
     return () => clearTimeout(timer);
   }, []);
 
@@ -1057,9 +978,6 @@ export default function App() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-  const [isSocketConnected, setIsSocketConnected] = useState(false);
-  const reconnectAttempts = useRef(0);
-  const socketRef = useRef<WebSocket | null>(null);
   const [voiceSubtitles, setVoiceSubtitles] = useState<{ id: string, text: string, type: 'raw' | 'processed' }[]>([]);
   const subtitleEndRef = useRef<HTMLDivElement>(null);
 
@@ -1101,14 +1019,8 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Validate Firestore connectivity at boot & reconcile persisted EVV session with server registry
+  // Reconcile persisted EVV session with server registry in background
   useEffect(() => {
-    if (db) {
-      getDocFromServer(doc(db, 'system_security', 'status')).catch(() => {
-        // Non-fatal offline check on initial boot
-      });
-    }
-
     try {
       const storedUid = localStorage.getItem('bhashadeep_active_evv_uid');
       if (storedUid) {
@@ -1179,79 +1091,8 @@ export default function App() {
       unsub();
     };
   }, []);
-  const [isAuthReady, setIsAuthReady] = useState<boolean>(() => !!auth.currentUser || (typeof window !== 'undefined' && !!localStorage.getItem('bhashadeep_active_evv_uid')));
+  const [isAuthReady, setIsAuthReady] = useState<boolean>(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
-
-  // AX + DX + UX Elevation: Synchronize deterministic snapshot of all 9 state machines
-  useEffect(() => {
-    publishStateMachinesSnapshot({
-      timestamp: Date.now(),
-      activeTab,
-      activeModal: activeModalId,
-      miruOpen: robotExpanded,
-      authPhase: deriveAuthGatekeeperPhase({
-        isAuthReady,
-        hasUser: !!user,
-        userStatus: currentUserAccount?.status || null,
-        isUserApproved,
-        isAdmin
-      }),
-      securityPhase: deriveSecuritySandboxPhase({
-        isReadOnly: securityState.isReadOnly,
-        isGlobalKillSwitchActive: typeof window !== 'undefined' && localStorage.getItem('bhashadeep_global_killswitch') === 'true'
-      }),
-      translation: deriveTranslationMachineContext({
-        sourceText,
-        translatedText,
-        isTranslating,
-        isAiStreamBusy: isAiStreamBusyRef.current,
-        hasQueuedText: !!pendingQueuedTextRef.current,
-        translationProgress,
-        translationSpeed
-      }),
-      voice: deriveVoiceMachineContext({
-        isListening,
-        autoListen,
-        micState,
-        isVoiceCatchingActive,
-        webSpeechFailed: false,
-        isSttInFlight: false,
-        micVolume
-      }),
-      dictionary: deriveDictionaryMachineContext({
-        query: dictSearch,
-        searchPhase,
-        isSearchingAI,
-        resultCount: dictResults.length
-      }),
-      corpusCount: indexedDbCount
-    });
-  }, [
-    activeTab,
-    activeModalId,
-    robotExpanded,
-    isAuthReady,
-    user,
-    currentUserAccount,
-    isUserApproved,
-    isAdmin,
-    securityState.isReadOnly,
-    sourceText,
-    translatedText,
-    isTranslating,
-    translationProgress,
-    translationSpeed,
-    isListening,
-    autoListen,
-    micState,
-    isVoiceCatchingActive,
-    micVolume,
-    dictSearch,
-    searchPhase,
-    isSearchingAI,
-    dictResults.length,
-    indexedDbCount
-  ]);
 
   const showToast = (message: string, type: 'error' | 'warning' | 'info' | 'success' = 'error') => {
     const id = Date.now() + Math.random();
@@ -1276,451 +1117,44 @@ export default function App() {
     }
   }, []);
 
-  const handleProcessUploadedFile = async (file: File) => {
-    if (!file) return;
-    if (securityState.isReadOnly) {
-      showToast('सुरक्षा चेतावनी: सिस्टम "रीड-ओनली" (Fail-Safe) स्थिति में है। डेटा में बदलाव अवरुद्ध है।', 'warning');
-      return;
-    }
-    try {
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const textContent = e.target?.result as string;
-        if (!textContent) return;
-
-        const check = securitySandbox.inspectInput(textContent, 'FileUpload:' + file.name);
-        if (!check.safe) {
-          showToast('सुरक्षा चेतावनी: फ़ाइल में संदिग्ध या दुर्भावनापूर्ण कोड पाया गया। अस्वीकृत।', 'error');
-          return;
-        }
-
-        // Tier 1: Prevent duplicate file upload using SHA-256 content fingerprint
-        const contentHash = await computeContentSha256(textContent);
-        const existingDocs = JSON.parse(localStorage.getItem('local_md_documents') || '[]');
-        const dupInLocalDocs = Array.isArray(existingDocs) && existingDocs.some(
-          (d: any) => d.contentHash === contentHash || (d.fileName === file.name && d.content === textContent)
-        );
-        const dupRegistry = checkDuplicateSource({ fileName: file.name, contentHash });
-
-        if (dupInLocalDocs || dupRegistry.isDuplicate) {
-          showToast(`⚠️ डुप्लिकेट फ़ाइल रोकी गई: "${file.name}" पहले से लोड है (कोई ओवरलैप नहीं जोड़ा गया)।`, 'warning');
-          return;
-        }
-
-        const parsed = parseTextOrMarkdownContent(textContent, file.name);
-
-        // Tier 2: Filter duplicate & overlapping entries across corpus + existing local contributions
-        const candidateEntries: DictionaryEntry[] = parsed.extractedEntries.map((entry, idx) => ({
-          entry_id: `upload_${Date.now()}_${idx}`,
-          santali_deva: entry.santaliDeva,
-          roman_student: entry.santaliRoman,
-          hindi: [entry.hindi],
-          english: [],
-          pos: entry.category || 'Uploaded Rule',
-          verified: true,
-          regional_dialect: 'standard',
-          definitions: {
-            santali: entry.santaliDeva,
-            hindi: entry.hindi,
-            english: ''
-          },
-          examples: []
-        }));
-
-        const dedup = filterDuplicateEntries(candidateEntries, { filterOverlappingSantali: true });
-        const uniqueEntries = dedup.uniqueEntries;
-
-        // 1. Save ONLY unique rule pairs to local_contributions
-        const existingLocal = JSON.parse(localStorage.getItem('local_contributions') || '[]');
-        const newLocalEntries = uniqueEntries.map(entry => ({
-          santali_deva: entry.santali_deva,
-          roman_student: entry.roman_student,
-          pos: entry.pos,
-          hindi: entry.hindi[0] || '',
-          english: '',
-          example_santali: entry.santali_deva,
-          example_hindi: entry.hindi[0] || '',
-          contributed_by: user ? (user.displayName || user.email || 'User File Ground Truth') : 'Uploaded File Rule',
-          timestamp: Date.now()
-        }));
-        const updatedLocal = [...newLocalEntries, ...existingLocal];
-        localStorage.setItem('local_contributions', JSON.stringify(updatedLocal));
-
-        // Immediately register unique words/sentences into Translator (fastTM) and server sync
-        if (uniqueEntries.length > 0) {
-          const uploadedBatch = uniqueEntries.map((entry, idx) => ({
-            id: `upload_${Date.now()}_${idx}`,
-            hindi: entry.hindi[0] || '',
-            santali: entry.santali_deva,
-            english: '',
-            sa_rom: entry.roman_student,
-            pos: entry.pos || 'Uploaded Rule',
-            category: 'User Uploaded Ground Truth'
-          }));
-          fastTM.registerAddedBatch(uploadedBatch);
-          fetch('/api/words/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              entries: uploadedBatch.map(u => ({
-                id: u.id,
-                hindi: u.hindi,
-                santhali_devanagari: u.santali,
-                sa_rom: u.sa_rom,
-                pos: u.pos,
-                category: u.category
-              }))
-            })
-          }).catch(() => {});
-        }
-
-        // 2. Save full document metadata locally (with contentHash for dedup)
-        const newDoc = {
-          id: Date.now() + Math.random().toString(),
-          fileName: file.name,
-          content: textContent,
-          contentHash,
-          extractedCount: uniqueEntries.length,
-          duplicatesSkipped: dedup.totalSkipped,
-          timestamp: Date.now()
-        };
-        const updatedDocs = [newDoc, ...existingDocs];
-        localStorage.setItem('local_md_documents', JSON.stringify(updatedDocs));
-        setUploadedDocs(updatedDocs);
-
-        recordImportedSource({
-          sourceId: `md_doc:${contentHash}`,
-          fileName: file.name,
-          sourceType: 'markdown_doc',
-          contentHash,
-          importedAt: Date.now(),
-          totalRows: parsed.extractedEntries.length,
-          uniqueAdded: uniqueEntries.length,
-          duplicatesSkipped: dedup.totalSkipped
-        });
-
-        // Keep Firestore user_md_documents payload strictly aligned with firestore.rules keys
-        if (db && auth.currentUser) {
-          try {
-            await addDocIdempotent(collection(db, 'user_md_documents'), {
-              user_id: auth.currentUser.uid,
-              fileName: newDoc.fileName,
-              content: newDoc.content,
-              extractedCount: newDoc.extractedCount,
-              timestamp: newDoc.timestamp
-            });
-          } catch (err) {
-            console.warn("Firestore doc upload write warning:", err);
-          }
-        }
-
-        showToast(
-          `🎉 फ़ाइल "${file.name}" लोड हुई! (${uniqueEntries.length} नये नियम सहेजे गए, ${dedup.totalSkipped} डुप्लिकेट/ओवरलैप छोड़े गए)`,
-          'info'
-        );
-      };
-      reader.readAsText(file);
-    } catch (err) {
-      showToast('फ़ाइल पढ़ने में त्रुटि हुई। कृपया दूसरी .txt या .md फ़ाइल का प्रयास करें।', 'warning');
-    }
+  // Read-only frontend policy: Word additions, file uploads, and database updates from the app UI are disabled.
+  const handleProcessUploadedFile = async (_file: File) => {
+    showToast('डेटाबेस में नए शब्द या फ़ाइलें जोड़ना ऐप फ्रंटएंड से बंद कर दिया गया है (केवल बैकएंड अपडेट सक्रिय)।', 'info');
   };
 
   const handleProcessPasteMarkdown = async () => {
-    if (!rawMdInput.trim()) {
-      showToast('कृपया पहले टेक्स्ट/मार्कडाउन सामग्री चिपकाएं।', 'warning');
-      return;
-    }
-
-    const contentHash = await computeContentSha256(rawMdInput);
-    const existingDocs = JSON.parse(localStorage.getItem('local_md_documents') || '[]');
-    const dupPaste = Array.isArray(existingDocs) && existingDocs.some(
-      (d: any) => d.contentHash === contentHash || d.content === rawMdInput
-    );
-    const dupRegistry = checkDuplicateSource({ contentHash });
-
-    if (dupPaste || dupRegistry.isDuplicate) {
-      showToast('⚠️ यह मार्कडाउन सामग्री पहले से ही सहेजी जा चुकी है — डुप्लिकेट प्रविष्टि रोकी गई।', 'warning');
-      return;
-    }
-
-    const docName = `Pasted_Notes_${new Date().toLocaleTimeString().replace(/:/g, '-')}.md`;
-    const parsed = parseTextOrMarkdownContent(rawMdInput, docName);
-
-    const candidateEntries: DictionaryEntry[] = parsed.extractedEntries.map((entry, idx) => ({
-      entry_id: `paste_${Date.now()}_${idx}`,
-      santali_deva: entry.santaliDeva,
-      roman_student: entry.santaliRoman,
-      hindi: [entry.hindi],
-      english: [],
-      pos: entry.category || 'Pasted Rule',
-      verified: true,
-      regional_dialect: 'standard',
-      definitions: {
-        santali: entry.santaliDeva,
-        hindi: entry.hindi,
-        english: ''
-      },
-      examples: []
-    }));
-
-    const dedup = filterDuplicateEntries(candidateEntries, { filterOverlappingSantali: true });
-    const uniqueEntries = dedup.uniqueEntries;
-
-    // Save ONLY unique extracted entries
-    const existingLocal = JSON.parse(localStorage.getItem('local_contributions') || '[]');
-    const newLocalEntries = uniqueEntries.map(entry => ({
-      santali_deva: entry.santali_deva,
-      roman_student: entry.roman_student,
-      pos: entry.pos,
-      hindi: entry.hindi[0] || '',
-      english: '',
-      example_santali: entry.santali_deva,
-      example_hindi: entry.hindi[0] || '',
-      contributed_by: user ? (user.displayName || user.email || 'User Pasted Ground Truth') : 'Pasted Note Rule',
-      timestamp: Date.now()
-    }));
-    const updatedLocal = [...newLocalEntries, ...existingLocal];
-    localStorage.setItem('local_contributions', JSON.stringify(updatedLocal));
-
-    if (uniqueEntries.length > 0) {
-      const pastedBatch = uniqueEntries.map((entry, idx) => ({
-        id: `paste_${Date.now()}_${idx}`,
-        hindi: entry.hindi[0] || '',
-        santali: entry.santali_deva,
-        english: '',
-        sa_rom: entry.roman_student,
-        pos: entry.pos || 'Pasted Rule',
-        category: 'User Pasted Ground Truth'
-      }));
-      fastTM.registerAddedBatch(pastedBatch);
-      fetch('/api/words/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          entries: pastedBatch.map(u => ({
-            id: u.id,
-            hindi: u.hindi,
-            santhali_devanagari: u.santali,
-            sa_rom: u.sa_rom,
-            pos: u.pos,
-            category: u.category
-          }))
-        })
-      }).catch(() => {});
-    }
-
-    // Save full document locally with contentHash
-    const newDoc = {
-      id: Date.now() + Math.random().toString(),
-      fileName: docName,
-      content: rawMdInput,
-      contentHash,
-      extractedCount: uniqueEntries.length,
-      duplicatesSkipped: dedup.totalSkipped,
-      timestamp: Date.now()
-    };
-    const updatedDocs = [newDoc, ...existingDocs];
-    localStorage.setItem('local_md_documents', JSON.stringify(updatedDocs));
-    setUploadedDocs(updatedDocs);
-
-    recordImportedSource({
-      sourceId: `md_doc:${contentHash}`,
-      fileName: docName,
-      sourceType: 'markdown_doc',
-      contentHash,
-      importedAt: Date.now(),
-      totalRows: parsed.extractedEntries.length,
-      uniqueAdded: uniqueEntries.length,
-      duplicatesSkipped: dedup.totalSkipped
-    });
-
-    showToast(
-      `🎉 मार्कडाउन नोट्स से ${uniqueEntries.length} नये नियम जोड़े गए! (${dedup.totalSkipped} डुप्लिकेट/ओवरलैप छोड़े गए)`,
-      'info'
-    );
-    setRawMdInput('');
+    showToast('डेटाबेस में नए शब्द या नोट्स जोड़ना ऐप फ्रंटएंड से बंद कर दिया गया है (केवल बैकएंड अपडेट सक्रिय)।', 'info');
   };
 
-  const handleDeleteUploadedDoc = (docId: string) => {
-    const targetDoc = uploadedDocs.find(d => d.id === docId);
-    if (targetDoc?.contentHash) {
-      removeImportedSource(targetDoc.contentHash);
-    }
-    const updatedDocs = uploadedDocs.filter(d => d.id !== docId);
-    localStorage.setItem('local_md_documents', JSON.stringify(updatedDocs));
-    setUploadedDocs(updatedDocs);
-    showToast('दस्तावेज़ लोकल मॉडल मेमोरी से हटा दिया गया है।', 'info');
+  const handleDeleteUploadedDoc = (_docId: string) => {
+    showToast('डेटाबेस प्रबंधन केवल बैकएंड से किया जाता है।', 'info');
   };
 
   const handleSaveTeachKnowledge = async () => {
-    if (securityState.isReadOnly) {
-      showToast('सुरक्षा चेतावनी: सिस्टम "रीड-ओनली" (Fail-Safe) स्थिति में है। डेटा में बदलाव अवरुद्ध है।', 'warning');
-      return;
-    }
-
-    if (!teachInputHindi.trim() || !teachInputSantali.trim()) {
-      showToast('कृपया हिंदी और संथाली दोनों फ़ील्ड भरें।', 'warning');
-      return;
-    }
-
-    const checkHi = securitySandbox.inspectInput(teachInputHindi, 'TeachAI:Hindi');
-    const checkSat = securitySandbox.inspectInput(teachInputSantali, 'TeachAI:Santali');
-    if (!checkHi.safe || !checkSat.safe) {
-      showToast('सुरक्षा चेतावनी: इनपुट में संदिग्ध स्क्रिप्ट पाई गई। अस्वीकृत।', 'error');
-      return;
-    }
-
-    const newEntry = {
-      santali_deva: teachInputSantali.trim(),
-      roman_student: teachInputSantali.trim(),
-      pos: teachInputPos || 'Grammar Rule / Local Entry',
-      hindi: teachInputHindi.trim(),
-      english: '',
-      example_santali: teachInputSantali.trim(),
-      example_hindi: teachInputHindi.trim(),
-      contributed_by: user ? (user.displayName || user.email || 'User Ground Truth') : 'Local Learner',
-      timestamp: Date.now()
-    };
-
-    try {
-      const existingLocal = JSON.parse(localStorage.getItem('local_contributions') || '[]');
-      existingLocal.unshift(newEntry);
-      localStorage.setItem('local_contributions', JSON.stringify(existingLocal));
-
-      // Immediately register taught word/sentence into both Translator (fastTM) and Dictionary (masterCorpusEngine)
-      fastTM.registerAddedEntry({
-        id: `teach_${newEntry.timestamp}`,
-        hindi: newEntry.hindi,
-        santali: newEntry.santali_deva,
-        english: newEntry.english,
-        sa_rom: newEntry.roman_student,
-        pos: newEntry.pos,
-        category: 'User Taught Ground Truth'
-      });
-      fetch('/api/words/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          entries: [{
-            id: `teach_${newEntry.timestamp}`,
-            hindi: newEntry.hindi,
-            santhali_devanagari: newEntry.santali_deva,
-            english: newEntry.english,
-            sa_rom: newEntry.roman_student,
-            pos: newEntry.pos,
-            category: 'User Taught Ground Truth'
-          }]
-        })
-      }).catch(() => {});
-
-      if (db && auth.currentUser) {
-        await addDocIdempotent(collection(db, 'contributions'), newEntry);
-      }
-    } catch (err) {
-      console.warn("Storage write contribution error:", err);
-    }
-
-    showToast('प्रमाणित! AI मॉडल ने यह नियम सीख लिया है और आगे के अनुवादों में उपयोग करेगा। 🎉', 'info');
-    setTeachInputHindi('');
-    setTeachInputSantali('');
+    showToast('डेटाबेस में नए शब्द जोड़ना ऐप फ्रंटएंड से बंद कर दिया गया है (केवल बैकएंड अपडेट सक्रिय)।', 'info');
     setTeachModalOpen(false);
   };
 
   useEffect(() => {
-    let isMounted = true;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const connect = () => {
-      if (!isMounted) return;
-      try {
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/stream`;
-        const ws = new WebSocket(wsUrl);
-        socketRef.current = ws;
-
-        ws.onopen = () => {
-          if (!isMounted) {
-            try { ws.close(); } catch {}
-            return;
-          }
-          setIsSocketConnected(true);
-          reconnectAttempts.current = 0;
-        };
-
-        ws.onclose = () => {
-          if (!isMounted) return;
-          setIsSocketConnected(false);
-          if (reconnectAttempts.current < 3) {
-            reconnectAttempts.current++;
-            reconnectTimer = setTimeout(connect, 3000);
-          }
-        };
-
-        ws.onerror = () => {
-          if (!isMounted) return;
-          setIsSocketConnected(false);
-        };
-
-        ws.onmessage = (event) => {
-          if (!isMounted) return;
-          try {
-            const data = JSON.parse(event.data);
-            if (data.type === 'subtitles' && data.text) {
-              setVoiceSubtitles(prev => [...prev, { 
-                id: data.id || Date.now().toString(), 
-                text: data.text, 
-                type: 'processed' as const 
-              }].slice(-15));
-
-              if (lastInputMode.current === 'voice') {
-                setTranslatedText(prev => {
-                  const merged = mergeOverlappingText(prev, data.text);
-                  return targetLang.includes('Santali') ? SantaliZeroErrorEngine.repairTranslation(merged, targetLang) : merged;
-                });
-              }
-            }
-          } catch {}
-        };
-      } catch {}
-    };
-
-    // Delay initial WS connection by 350ms so React StrictMode double-mount never aborts a connecting socket
-    const initTimer = setTimeout(connect, 350);
-
-    return () => {
-      isMounted = false;
-      clearTimeout(initTimer);
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      const ws = socketRef.current;
-      if (ws) {
-        ws.onopen = null;
-        ws.onclose = null;
-        ws.onerror = null;
-        ws.onmessage = null;
-        if (ws.readyState === WebSocket.OPEN) {
-          try { ws.close(); } catch {}
-        }
-        socketRef.current = null;
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    // Fast unlock timer: ensure auth check never blocks app opening on slow/latent connections
-    const timer = setTimeout(() => {
-      setIsAuthReady(true);
-    }, 1000);
-
+    let adminPollTimer: ReturnType<typeof setInterval> | null = null;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      clearTimeout(timer);
       setFirebaseUser(currentUser);
       setIsAuthReady(true);
+      if (adminPollTimer) {
+        clearInterval(adminPollTimer);
+        adminPollTimer = null;
+      }
       if (currentUser) {
         try {
           await quotaManager.ensureGoogleUserAccount(currentUser);
           const cleanEmail = (currentUser.email || '').toLowerCase().trim();
           if (SUPER_ADMINS.includes(cleanEmail)) {
             await quotaManager.syncAdminUsersFromServerAsync();
+            adminPollTimer = setInterval(() => {
+              quotaManager.syncAdminUsersFromServerAsync().then(() => {
+                setUsersRegistryVersion(v => v + 1);
+              }).catch(() => {});
+            }, 20000);
           }
           setUsersRegistryVersion(v => v + 1);
         } catch (e) {
@@ -1729,7 +1163,7 @@ export default function App() {
       }
     });
     return () => {
-      clearTimeout(timer);
+      if (adminPollTimer) clearInterval(adminPollTimer);
       unsubscribe();
     };
   }, []);
@@ -1829,24 +1263,12 @@ export default function App() {
     setSettingsModal(false);
   };
   const toggleFavorite = async (entryId: string) => {
-    if (!user || !auth.currentUser) { 
-      showToast('कृपया पसंदीदा सहेजने के लिए Google से लॉगिन करें (Please login with Google to save favorites)'); 
-      return; 
-    }
-    const favId = `${auth.currentUser.uid}_${entryId}`;
-    const favRef = doc(db, 'favorites', favId);
-    
     if (favorites.has(entryId)) {
       setFavorites(prev => { const next = new Set(prev); next.delete(entryId); return next; });
-      try {
-        await deleteDoc(favRef);
-      } catch(e) {
-        handleFirestoreError(e, OperationType.DELETE, 'favorites');
-      }
+      showToast('Removed from session favorites', 'info');
     } else {
       setFavorites(prev => new Set(prev).add(entryId));
-      await setDoc(favRef, { user_id: auth.currentUser.uid, entry_id: entryId, timestamp: Date.now() });
-      showToast('Added to favorites', 'info');
+      showToast('Bookmarked for current session', 'info');
     }
   };
 
@@ -1857,22 +1279,14 @@ export default function App() {
   };
 
   const saveToFavorites = async () => {
-    if (!user || !auth.currentUser) { 
-      showToast('कृपया पसंदीदा सहेजने के लिए Google से लॉगिन करें (Please login with Google to save)'); 
-      return; 
-    }
-    const path = 'favorites';
-    try {
-      await addDocIdempotent(collection(db, path), {
-        user_id: auth.currentUser.uid,
-        input: sourceText,
-        output: translatedText,
-        timestamp: Date.now()
-      });
-      showToast('Saved to favorites', 'info');
-    } catch (e) {
-      handleFirestoreError(e, OperationType.CREATE, path);
-    }
+    if (!sourceText || !translatedText) return;
+    setLiveFeed(prev => [{
+      id: `fav_${Date.now()}`,
+      source: sourceText,
+      result: translatedText,
+      timestamp: Date.now()
+    }, ...prev].slice(0, 50));
+    showToast('Bookmarked in current session', 'info');
   };
 
 
@@ -2024,6 +1438,9 @@ export default function App() {
   // Works everywhere getUserMedia is permitted, bypassing cross-origin iframe WebSpeech restrictions
   const startMediaRecorderMonitor = async () => {
     if ((!autoListenRef.current && !isListeningRef.current) || mediaStreamRef.current) return;
+    try {
+      santaliTTS.stop(); // Barge-in interruption support: stop ongoing TTS playback when user starts speaking
+    } catch {}
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       showToast('माइक्रोफ़ोन मीडिया डिवाइस उपलब्ध नहीं है। (Microphone media devices not accessible.)', 'error');
       setMicState('unsupported');
@@ -2257,6 +1674,9 @@ export default function App() {
   };
 
   const startRecognitionSession = (continuousMode: boolean) => {
+    try {
+      santaliTTS.stop(); // Barge-in interruption support
+    } catch {}
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (recognitionRef.current) {
@@ -2424,31 +1844,9 @@ export default function App() {
     };
   }, []);
 
-  const logVoiceInteraction = async (text: string) => {
-    if (!user || !auth.currentUser) return;
-    const path = 'voice_logs';
-    const datasetPath = 'santali_dataset';
-    try {
-      await addDocIdempotent(collection(db, path), {
-        raw_text: text,
-        processed_text: text, 
-        translated_text: '', 
-        user_id: auth.currentUser.uid,
-        timestamp: Date.now()
-      });
-
-      if (isAdmin && sourceLangRef.current.includes('Santali')) {
-        await addDocIdempotent(collection(db, datasetPath), {
-          santali_text: text,
-          hindi_text: '',
-          confidence: 0.7,
-          source: 'voice_input',
-          timestamp: Date.now()
-        });
-      }
-    } catch (e) {
-      console.warn("Non-fatal voice interaction log warning:", e);
-    }
+  const logVoiceInteraction = async (_text: string) => {
+    // Frontend database logging is disabled (read-only frontend policy).
+    return;
   };
 
   const stopAllListeningSessions = () => {
@@ -2520,87 +1918,16 @@ export default function App() {
     );
   };
 
-  const handleFeedbackClick = (type: FeedbackType, rating: 'up' | 'down') => {
-    setFeedbackModal({ isOpen: true, type, rating });
-    setFeedbackText('');
-    setSuggestedCorrection('');
+  // Frontend feedback/correction database submissions are disabled (backend-only updates).
+  const handleFeedbackClick = (_type: FeedbackType, _rating: 'up' | 'down') => {
+    return;
   };
 
-  /**
-   * Golden Rule & Level 2 Token Optimization: Feedback handler for Thumbs Up / Down
-   */
-  const handleTranslationFeedback = (rating: 'up' | 'down') => {
-    if (!translatedText || !sourceText) return;
-    const dir = sourceLang.toLowerCase().includes('santali') ? 'sa_to_hi' : 'hi_to_sa';
-
-    if (rating === 'up') {
-      setTranslationRating('up');
-      fastTM.recordPositiveFeedback(sourceText, translatedText, dir, sourceLang, targetLang);
-      showToast('👍 सटीक अनुवाद! Fast Translation Memory (100% स्कोर) में सुरक्षित (भविष्य के लिए 0 टोकन)!', 'success');
-    } else {
-      setTranslationRating('down');
-      fastTM.recordNegativeFeedback(sourceText, dir, sourceLang, targetLang);
-      showToast('👎 अनुवाद को पुनः मूल्यांकन (Re-evaluation) के लिए चिह्नित किया गया!', 'info');
-      // Open modal to optionally collect user's suggested correction
-      setFeedbackModal({ isOpen: true, type: 'translation', rating: 'down' });
-    }
+  const handleTranslationFeedback = (_rating: 'up' | 'down') => {
+    return;
   };
 
   const submitFeedback = async () => {
-    if (feedbackModal.type === 'translation') {
-      setTranslationRating(feedbackModal.rating);
-    }
-    
-    // Auto-learn into Continual Harness Memory if correction is provided or feedback submitted
-    if (sourceText.trim() && (suggestedCorrection.trim() || feedbackText.trim())) {
-      try {
-        await continualHarness.addRule({
-          sourcePhrase: sourceText.trim(),
-          targetCorrection: suggestedCorrection.trim() || feedbackText.trim(),
-          explanationOrReason: `Learned from ${feedbackModal.rating === 'down' ? 'User Correction Feedback' : 'Validated User Feedback'} (${feedbackText.trim() || 'No note'})`,
-          feedbackType: 'user_feedback',
-          createdBy: user?.email || 'Authenticated User Feedback'
-        });
-        showToast('🧠 Self-correction saved to Continual Harness Memory!', 'success');
-      } catch (e) {
-        console.warn('Failed to add rule to harness memory:', e);
-      }
-    }
-
-    // Golden Rule (Level 2 Token Optimization): Update FastTranslationMemory with feedback
-    if (sourceText.trim() && feedbackModal.type === 'translation') {
-      const dir = sourceLang.toLowerCase().includes('santali') ? 'sa_to_hi' : 'hi_to_sa';
-      if (feedbackModal.rating === 'up') {
-        const verifiedText = suggestedCorrection.trim() || translatedText.trim();
-        fastTM.recordPositiveFeedback(sourceText, verifiedText, dir, sourceLang, targetLang);
-        showToast('👍 Fast Translation Memory में उच्च विश्वास स्कोर (100%) के साथ सुरक्षित किया गया!', 'success');
-      } else if (feedbackModal.rating === 'down') {
-        fastTM.recordNegativeFeedback(sourceText, dir, sourceLang, targetLang);
-        if (suggestedCorrection.trim()) {
-          fastTM.recordPositiveFeedback(sourceText, suggestedCorrection.trim(), dir, sourceLang, targetLang);
-          showToast('✅ सुधारित अनुवाद को नए प्रामाणिक संदर्भ के रूप में सुरक्षित किया गया (0 टोकन)!', 'success');
-        }
-      }
-    }
-    
-    // Persistence in Firestore feedback log (only if signed in to Firebase Auth)
-    if (db && auth.currentUser) {
-      const path = 'feedback';
-      try {
-        await addDocIdempotent(collection(db, path), {
-          type: feedbackModal.type,
-          rating: feedbackModal.rating,
-          text: feedbackText,
-          suggested_correction: suggestedCorrection,
-          input: feedbackModal.type === 'translation' ? sourceText : '',
-          user_id: auth.currentUser.uid,
-          timestamp: Date.now()
-        });
-      } catch (err) {
-        console.warn("Non-fatal feedback save warning:", err);
-      }
-    }
-    
     setFeedbackModal({ isOpen: false, type: 'translation', rating: null });
   };
 
@@ -2681,7 +2008,8 @@ export default function App() {
           if (currentTranslateRun.current === runId) {
             lastCompletedAiSourceRef.current = cleanInput;
             setTranslatedText(result.translatedText);
-            if (result.santaliDevanagari || result.santaliOlChiki) {
+            const outputIsSantali = (result.effectiveTargetLang || targetLang).toLowerCase().includes('santali');
+            if (outputIsSantali && (result.santaliDevanagari || result.santaliOlChiki)) {
               setDualScriptOutput({
                 deva: result.santaliDevanagari,
                 olChiki: result.santaliOlChiki
@@ -2692,38 +2020,23 @@ export default function App() {
             setIsTranslating(false);
             setTranslationProgress('');
 
+            const autoDirTag =
+              result.detectedSourceLang && result.effectiveTargetLang && result.effectiveTargetLang !== targetLang
+                ? `Auto: ${result.detectedSourceLang} ➔ ${result.effectiveTargetLang} • `
+                : '';
             const speedLabel = result.source === 'local_tm'
-              ? `⚡ Offline Emergency Fallback (${(result.latencyMs / 1000).toFixed(2)}s)`
+              ? `⚡ Offline Fallback (${(result.latencyMs / 1000).toFixed(2)}s)`
               : result.source === 'bhashini'
-              ? `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (Stage-2 Bhashini ULCA NMT)`
-              : `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${result.fromCache ? 'Cached • ' : ''}${result.bhashiniDraftUsed ? '3-Stage DB+Bhashini+Gemini' : `3-Stage Hybrid (${result.glossaryCount} DB terms)`} • ${result.inputTokens}in / ${result.outputTokens}out)`;
+              ? `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${autoDirTag}Bhashini ULCA NMT)`
+              : `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${autoDirTag}${result.fromCache ? 'Cached • ' : ''}${result.bhashiniDraftUsed ? 'Santhal Pargana 3-Stage AI' : `Santhal Pargana AI (${result.glossaryCount} refs)`} • ${result.inputTokens}in / ${result.outputTokens}out)`;
             setTranslationSpeed(speedLabel);
 
-            if (user && auth.currentUser) {
-              addDocIdempotent(collection(db, 'translations'), {
-                input_text: textToProcess,
-                translated_text: result.translatedText,
-                source_lang: sourceLang,
-                target_lang: targetLang,
-                timestamp: Date.now(),
-                user_id: auth.currentUser.uid,
-                verified_dataset_match: result.glossaryCount > 0
-              }).catch(() => {
-                setLiveFeed(prev => [{
-                  id: Date.now().toString(),
-                  source: textToProcess,
-                  result: result.translatedText,
-                  timestamp: Date.now()
-                }, ...prev].slice(0, 50));
-              });
-            } else {
-              setLiveFeed(prev => [{
-                id: Date.now().toString(),
-                source: textToProcess,
-                result: result.translatedText,
-                timestamp: Date.now()
-              }, ...prev].slice(0, 50));
-            }
+            setLiveFeed(prev => [{
+              id: Date.now().toString(),
+              source: textToProcess,
+              result: result.translatedText,
+              timestamp: Date.now()
+            }, ...prev].slice(0, 50));
           }
         } finally {
           isAiStreamBusyRef.current = false;
@@ -2832,7 +2145,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         contents: history,
         config: {
           systemInstruction: (lastInputMode.current === 'voice') ? VOICE_ASR_SYSTEM_INSTRUCTION : SYSTEM_INSTRUCTION,
-          temperature: 0.3, 
+          thinkingConfig: { thinkingLevel: 'MEDIUM' }
         }
       });
 
@@ -2877,7 +2190,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         if (cleanInput && currentFullText) {
           microCache.set(sourceLang, targetLang, cleanInput, currentFullText);
           const durationSec = ((performance.now() - startTime) / 1000).toFixed(2);
-          setTranslationSpeed(`⚡ ${durationSec}s (Gemini 2.5 Flash Stream)`);
+          setTranslationSpeed(`⚡ ${durationSec}s (Gemini 4 Flash Stream)`);
         }
 
         // Local state update for immediate feedback (only for offline/unauthenticated users, as onSnapshot handles logged-in users)
@@ -2891,31 +2204,17 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           setLiveFeed(prev => [feedItem, ...prev].slice(0, 50));
         }
 
-        // Persistence in Firestore
-        if (user && auth.currentUser) {
-          const path = 'translations';
-          try {
-            await addDocIdempotent(collection(db, path), {
-              input_text: textToProcess,
-              translated_text: currentFullText,
-              source_lang: sourceLang,
-              target_lang: targetLang,
-              timestamp: Date.now(),
-              user_id: auth.currentUser.uid,
-              verified_dataset_match: false
-            });
-          } catch (err) {
-            console.warn("Firestore translation stream save warning (non-fatal):", err);
-            // Fallback to local feed
-            const feedItem = {
-              id: Date.now().toString(),
-              source: textToProcess,
-              result: currentFullText,
-              timestamp: Date.now()
-            };
-            setLiveFeed(prev => [feedItem, ...prev].slice(0, 50));
-          }
-        }
+        // Keep translation history in local session state only (no frontend Firestore writes)
+        setLiveFeed(prev => {
+          const exists = prev.some(item => item.source === textToProcess && item.result === currentFullText);
+          if (exists) return prev;
+          return [{
+            id: Date.now().toString(),
+            source: textToProcess,
+            result: currentFullText,
+            timestamp: Date.now()
+          }, ...prev].slice(0, 50);
+        });
       }
 
       if (currentTranslateRun.current === runId) {
@@ -3233,90 +2532,9 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
     return combinedEntries;
   };
 
-  const saveToCachedDictionary = (apiResult: { word: string; hindi: string; santaliDev: string; santaliRom: string; english: string }) => {
-    try {
-      const newEntryId = `api-cache-${Date.now()}`;
-      // Always register into both Translator (fastTM) and Dictionary (masterCorpusEngine)
-      fastTM.registerAddedEntry({
-        id: newEntryId,
-        hindi: apiResult.hindi || apiResult.word,
-        santali: apiResult.santaliDev,
-        english: apiResult.english || apiResult.word,
-        sa_rom: apiResult.santaliRom || transliterateDevaToRoman(apiResult.santaliDev),
-        pos: 'noun / vocabulary',
-        category: 'AI Verified Enhancement'
-      });
-
-      fetch('/api/words/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          entries: [{
-            id: newEntryId,
-            hindi: apiResult.hindi || apiResult.word,
-            santhali_devanagari: apiResult.santaliDev,
-            english: apiResult.english || apiResult.word,
-            sa_rom: apiResult.santaliRom,
-            pos: 'noun / vocabulary',
-            category: 'AI Verified Enhancement'
-          }]
-        })
-      }).catch(() => {});
-
-      const raw = localStorage.getItem('cachedDictionary');
-      const list = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(list)) {
-        const exists = list.some((item: any) => 
-          (item.santaliDev || item.santali_deva || '').toLowerCase() === (apiResult.santaliDev || '').toLowerCase() ||
-          (item.word || '').toLowerCase() === (apiResult.word || '').toLowerCase()
-        );
-        if (!exists) {
-          list.unshift({
-            entry_id: newEntryId,
-            word: apiResult.word,
-            hindi: apiResult.hindi,
-            santaliDev: apiResult.santaliDev,
-            santaliRom: apiResult.santaliRom,
-            english: apiResult.english,
-            pos: 'noun',
-            verified: true,
-            definitions: {
-              santali: apiResult.santaliDev,
-              hindi: apiResult.hindi,
-              english: apiResult.english
-            },
-            examples: []
-          });
-          localStorage.setItem('cachedDictionary', JSON.stringify(list));
-
-          // Enhance the local IndexedDB database dynamically
-          offlineEngine.insertOrUpdateEntry({
-            id: `v3_dyn_${Date.now()}`,
-            sa_dev: apiResult.santaliDev,
-            sa_rom: apiResult.santaliRom || transliterateDevaToRoman(apiResult.santaliDev),
-            hi: apiResult.hindi,
-            en: apiResult.english,
-            pos: 'noun / vocabulary',
-            category: 'AI Verified Enhancement',
-            pron: apiResult.santaliRom || ''
-          }).catch(err => console.warn("Failed to update IndexedDB v3 cache:", err));
-
-          try {
-            const cache = new SantaliDictionaryCache();
-            cache.addOrUpdateEntry({
-              id: `dyn_${Date.now()}`,
-              en: apiResult.english,
-              hi: apiResult.hindi,
-              sa_dev: apiResult.santaliDev,
-              sa_rom: apiResult.santaliRom || transliterateDevaToRoman(apiResult.santaliDev),
-              pos: 'Vocabulary'
-            }).catch(err => console.warn("Failed to update SantaliDictionaryCache:", err));
-          } catch {}
-        }
-      }
-    } catch (e) {
-      console.error("Error saving to cachedDictionary:", e);
-    }
+  // Read-only frontend policy: AI lookup results are display-only and never written back to dictionary DB.
+  const saveToCachedDictionary = (_apiResult: { word: string; hindi: string; santaliDev: string; santaliRom: string; english: string }) => {
+    return;
   };
 
   const handleAISearch = async (query: string, partialDbResults: DictionaryEntry[] = []) => {
@@ -3384,7 +2602,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              model: 'gemini-3.8-flash',
+              model: 'gemini-4-hydrogen',
               contents: [{ role: 'user', parts: [{
                 text: `Translate "${cleanQuery}" into Hindi and Santali (Devanagari script only). Return strictly valid JSON: {"word":"${cleanQuery}","hindi":"...","santaliDev":"...","santaliRom":"...","english":"...","pos":"..."}`
               }] }]
@@ -3543,50 +2761,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
     }
   };
 
-  const convertV3ToEntry = (v: VocabEntryV3): DictionaryEntry => ({
-    entry_id: v.id,
-    santali_deva: v.sa_dev,
-    roman_student: v.sa_rom,
-    hindi: [v.hi],
-    english: [v.en],
-    pos: v.pos || 'vocabulary',
-    verified: true,
-    regional_dialect: 'standard',
-    definitions: {
-      santali: v.sa_dev,
-      hindi: `${v.hi} (${v.category})`,
-      english: `${v.en} ${v.note ? `- ${v.note}` : ''}`
-    },
-    examples: v.note ? [{
-      santali_deva: v.sa_dev,
-      hindi: v.hi,
-      roman_student: v.sa_rom || ''
-    }] : []
-  });
-
-  const convertModernToEntry = (m: ModernVocabEntry): DictionaryEntry => ({
-    entry_id: m.id,
-    santali_deva: m.sa_dev,
-    roman_student: m.sa_rom,
-    hindi: [m.hi],
-    english: [m.en],
-    pos: m.pos || 'Modern Term',
-    verified: true,
-    regional_dialect: 'standard',
-    definitions: {
-      santali: m.sa_dev,
-      hindi: `${m.hi} [${m.category}]`,
-      english: `${m.en} (${m.modern_context || m.domain_code})`
-    },
-    examples: getAuthenticDictionaryExamples({
-      santali_deva: m.sa_dev,
-      hindi: [m.hi],
-      english: [m.en],
-      roman_student: m.sa_rom,
-      pos: m.pos
-    })
-  });
-
   const handleCategoryFilter = (catId: string) => {
     setSelectedCategory(catId);
     setDictSearch('');
@@ -3719,7 +2893,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
   if (!user && !currentUserAccount && !showLoginPortal) {
     return (
       <PublicHomePage
-        onOpenLogin={(tab = 'google') => {
+        onOpenLogin={(tab = 'evv_login') => {
           setLoginInitialTab(tab);
           setShowLoginPortal(true);
           if (typeof window !== 'undefined') {
@@ -3744,12 +2918,13 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         onBackToHome={!user && !currentUserAccount ? () => navigatePublicPath('/') : undefined}
         onNavigate={navigatePublicPath}
         onRefreshStatus={async () => {
-          const uid = evvSessionAccount?.uid || localStorage.getItem('bhashadeep_active_evv_uid');
-          if (uid) {
-            const res = await quotaManager.refreshEvvSessionAsync(uid);
+          const uid = evvSessionAccount?.uid || localStorage.getItem('bhashadeep_active_evv_uid') || '';
+          const email = evvSessionAccount?.email || firebaseUser?.email || '';
+          if (uid || email) {
+            const res = await quotaManager.refreshEvvSessionAsync(uid, email || undefined);
             if (res.exists && res.user) {
               setEvvSessionAccount(res.user);
-            } else if (!res.exists) {
+            } else if (!res.exists && uid) {
               try { localStorage.removeItem('bhashadeep_active_evv_uid'); } catch {}
               setEvvSessionAccount(null);
             }
@@ -3943,20 +3118,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                          Admin Only
                        </span>
                      </div>
-                     <button
-                       onClick={() => { setIsToolsDropdownOpen(false); setIsNotebookPipelineOpen(true); }}
-                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
-                     >
-                       <Database className="w-4 h-4 text-emerald-500" />
-                       <span>गूगल नोटबुक सिंक (75-80% DB)</span>
-                     </button>
-                     <button
-                       onClick={() => { setIsToolsDropdownOpen(false); setIsBhashiniModalOpen(true); }}
-                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
-                     >
-                       <Globe className="w-4 h-4 text-indigo-500" />
-                       <span>भाषिणी शब्दावली संवर्धन (Enrich DB)</span>
-                     </button>
+                     {/* Frontend DB sync/enrichment tools removed under backend-only corpus policy */}
                      <button
                        onClick={() => { setIsToolsDropdownOpen(false); setExtensionModalOpen(true); }}
                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
@@ -4401,7 +3563,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             )}
                           </button>
                           <div className={`absolute -top-0 -right-0 w-3 h-3 rounded-full border-2 border-[#0B161D] ${
-                            micState === 'denied' ? 'bg-rose-500' : isSocketConnected ? 'bg-emerald-400 shadow-[0_0_6px_#34D399]' : 'bg-amber-400 shadow-[0_0_6px_#FBBF24]'
+                            micState === 'denied' ? 'bg-rose-500' : 'bg-emerald-400 shadow-[0_0_6px_#34D399]'
                           }`} />
                         </div>
                       </div>
@@ -4575,18 +3737,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                      )}
                                    </button>
                                    <button 
-                                     onClick={() => {
-                                       setTeachInputHindi(sourceText);
-                                       setTeachInputSantali(translatedText);
-                                       setTeachModalOpen(true);
-                                     }}
-                                     title="AI को सिखाएं / लोकल डेटासेट में जोड़ें (Teach AI / Input Ground Truth)"
-                                     className="p-2.5 bg-[#0E1F29] border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/50 rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                                   >
-                                     <PlusCircle className="w-4 h-4 text-cyan-400" />
-                                     <span className="hidden sm:inline">Teach AI</span>
-                                   </button>
-                                   <button 
                                      onClick={copyToClipboard}
                                      className="p-2.5 bg-[#0E1F29] border border-amber-500/30 text-amber-300 hover:bg-amber-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="कॉपी करें"
@@ -4600,32 +3750,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    >
                                      <Bookmark className="w-4 h-4" />
                                    </button>
-                                   <div className="flex items-center bg-[#08131A] border border-amber-500/30 rounded-xl p-0.5 gap-0.5">
-                                     <button 
-                                       onClick={() => handleTranslationFeedback('up')}
-                                       className={`p-2 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold ${
-                                         translationRating === 'up'
-                                           ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/60 shadow-[0_0_12px_rgba(16,185,129,0.35)]'
-                                           : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-950/30'
-                                       }`}
-                                       title="सटीक अनुवाद (Thumbs Up) - Fast Translation Memory में 100% स्कोर के साथ सुरक्षित करें (भविष्य के लिए 0 टोकन)"
-                                     >
-                                       <ThumbsUp className={`w-4 h-4 ${translationRating === 'up' ? 'fill-emerald-400 text-emerald-300' : ''}`} />
-                                       <span className="hidden md:inline text-[11px]">सटीक</span>
-                                     </button>
-                                     <button 
-                                       onClick={() => handleTranslationFeedback('down')}
-                                       className={`p-2 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 text-xs font-semibold ${
-                                         translationRating === 'down'
-                                           ? 'bg-rose-500/25 text-rose-300 border border-rose-500/60 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
-                                           : 'text-slate-400 hover:text-rose-300 hover:bg-rose-950/30'
-                                       }`}
-                                       title="गलत अनुवाद (Thumbs Down) - पुनः मूल्यांकन (Re-evaluation) के लिए चिह्नित करें"
-                                     >
-                                       <ThumbsDown className={`w-4 h-4 ${translationRating === 'down' ? 'fill-rose-400 text-rose-300' : ''}`} />
-                                       <span className="hidden md:inline text-[11px]">सुधारें</span>
-                                     </button>
-                                   </div>
                                    <button 
                                      onClick={downloadTranslation}
                                      className="p-2.5 bg-[#0E1F29] border border-amber-500/30 text-amber-300 hover:bg-amber-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
@@ -4969,26 +4093,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                               <Zap className="w-4 h-4" />
                               API से 100% सटीक संथाली अर्थ खोजें
                             </button>
-                            {isAdmin && (
-                              <>
-                                <button 
-                                  onClick={() => setIsNotebookPipelineOpen(true)}
-                                  className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-600 hover:text-white border border-emerald-500/30 text-emerald-400 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer"
-                                  title="गूगल नोटबुक / Colab से ऑफ़लाइन DB लोड करें (केवल एडमिन)"
-                                >
-                                  <Database className="w-4 h-4 text-emerald-400" />
-                                  गूगल नोटबुक पाइपलाइन
-                                </button>
-                                <button 
-                                  onClick={() => setIsBhashiniModalOpen(true)}
-                                  className="px-4 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-600 hover:text-white border border-indigo-500/30 text-indigo-400 text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer"
-                                  title="भाषिणी मिशन शब्दावली संवर्धन खोलें (केवल एडमिन)"
-                                >
-                                  <Globe className="w-4 h-4 text-indigo-400" />
-                                  भाषिणी से संवर्धित करें
-                                </button>
-                              </>
-                            )}
+                            {/* Backend-only corpus policy: Notebook/Bhashini DB enrichment buttons removed */}
                           </div>
                           <p className="text-xs mt-3 text-[var(--text-muted)]">तुरंत AI मॉडल व भाषिणी ULCA API से 100% शुद्ध देवनागरी संथाली अर्थ प्राप्त करें</p>
                         </>
@@ -5226,96 +4331,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     </ul>
                   </div>
 
-                  {/* 5. Teach AI & Input Local Ground Truth / Upload Files */}
-                  <div className="bg-gradient-to-r from-slate-900/80 via-slate-900/90 to-cyan-950/40 p-6 rounded-2xl border border-cyan-500/30 shadow-2xl space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-cyan-500/20 pb-4">
-                      <div>
-                        <h3 className="text-xl font-bold text-cyan-300 flex items-center gap-2">
-                          <Sparkles className="w-6 h-6 text-emerald-400" />
-                          5. एआई मॉडल को टेक्स्ट/मार्कडाउन फ़ाइलों से सिखाएं (Teach AI with .txt & .md Files)
-                        </h3>
-                        <p className="text-xs text-cyan-200/70 mt-1">
-                          प्रयोक्ता द्वारा अपलोड किए गए टेक्स्ट/मार्कडाउन फ़ाइलों एवं नियमों को मॉडल तुरंत निष्पादित कर अपने Ground Truth में जोड़ लेता है।
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setTeachModalOpen(true)}
-                        className="organic-btn-primary px-5 py-2.5 text-xs font-bold uppercase tracking-wider flex items-center gap-2 shrink-0 self-start sm:self-auto"
-                      >
-                        <Upload className="w-4 h-4 text-emerald-300" />
-                        फ़ाइल / नोट्स अपलोड करें
-                      </button>
-                    </div>
-
-                    {/* Quick File Dropzone Panel */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="border border-dashed border-cyan-500/30 rounded-xl p-4 bg-slate-950/60 flex flex-col justify-center items-center text-center relative group hover:border-cyan-400 transition-colors">
-                        <input 
-                          type="file" 
-                          accept=".txt,.md,.markdown,.csv"
-                          multiple
-                          onChange={(e) => {
-                            const files = e.target.files;
-                            if (files && files.length > 0) {
-                              Array.from(files).forEach(file => handleProcessUploadedFile(file));
-                            }
-                          }}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                        />
-                        <Upload className="w-8 h-8 text-emerald-400 mb-1.5 group-hover:scale-110 transition-transform" />
-                        <p className="text-xs font-bold text-cyan-200">.txt या .md फ़ाइल अपलोड करने हेतु यहाँ क्लिक करें</p>
-                        <p className="text-[10px] text-cyan-200/50">स्वचालित व्याकरण नियम व अनुवाद निष्कर्षण</p>
-                      </div>
-
-                      <div className="bg-slate-950/60 p-4 rounded-xl border border-cyan-500/20 flex flex-col justify-between">
-                        <div>
-                          <label className="block text-xs font-semibold text-cyan-300 mb-1">त्वरित एकल इनपुट (Hindi ➔ Santali)</label>
-                          <div className="grid grid-cols-2 gap-2 mb-2">
-                            <input
-                              type="text"
-                              value={teachInputHindi}
-                              onChange={(e) => setTeachInputHindi(e.target.value)}
-                              placeholder="हिंदी: पानी"
-                              className="bg-slate-900 border border-cyan-500/30 text-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-cyan-500"
-                            />
-                            <input
-                              type="text"
-                              value={teachInputSantali}
-                              onChange={(e) => setTeachInputSantali(e.target.value)}
-                              placeholder="संथाली: दाः"
-                              className="bg-slate-900 border border-cyan-500/30 text-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-cyan-500"
-                            />
-                          </div>
-                        </div>
-                        <button
-                          onClick={handleSaveTeachKnowledge}
-                          disabled={!teachInputHindi.trim() || !teachInputSantali.trim()}
-                          className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
-                        >
-                          <Database className="w-3.5 h-3.5" />
-                          नियम सीखें (Teach Pair)
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Loaded Docs Counter */}
-                    {uploadedDocs.length > 0 && (
-                      <div className="bg-slate-950/80 p-3 rounded-xl border border-cyan-500/20 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-amber-400 shrink-0" />
-                          <p className="text-xs text-cyan-200">
-                            <strong>{uploadedDocs.length}</strong> टेक्स्ट/मार्कडाउन फ़ाइलें AI मॉडल की ग्राउंड ट्रुथ मेमोरी में सक्रिय हैं।
-                          </p>
-                        </div>
-                        <button 
-                          onClick={() => setTeachModalOpen(true)}
-                          className="text-xs text-cyan-400 hover:text-cyan-200 underline font-semibold"
-                        >
-                          प्रबंधित करें
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  {/* Section 5 (Frontend Teach AI / File Upload) removed under backend-only corpus policy */}
 
                 </div>
               </motion.div>
@@ -5408,80 +4424,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         <CreditsFooter isSidebarCollapsed={isSidebarCollapsed} />
       </main>
 
-      {/* Feedback Modal */}
-      <AnimatePresence>
-        {feedbackModal.isOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          >
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="digital-slate max-w-md w-full overflow-hidden shadow-2xl"
-            >
-              <div className="p-4 border-b border-cyan-500/20 flex justify-between items-center bg-slate-900/40">
-                <h3 className="font-semibold text-cyan-50 flex items-center gap-2">
-                  {feedbackModal.rating === 'up' ? <ThumbsUp className="w-5 h-5 text-green-400" /> : <ThumbsDown className="w-5 h-5 text-rose-400" />}
-                  Provide Feedback
-                </h3>
-                <button onClick={() => setFeedbackModal({ isOpen: false, type: 'translation', rating: null })} className="text-cyan-500/60 hover:text-cyan-300">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="p-6 bg-slate-900/20">
-                <p className="text-sm text-cyan-200/70 mb-3">
-                  {feedbackModal.rating === 'up' 
-                    ? "What did you like about this response?" 
-                    : "What was the issue with this response? Your feedback helps us improve."}
-                </p>
-
-                {/* Continual Harness Self-Correction Input */}
-                <div className="mb-3">
-                  <label className="block text-xs font-semibold text-cyan-400 mb-1">
-                    Suggested Correct Santali Translation (Devanagari Script Only)
-                  </label>
-                  <input
-                    type="text"
-                    value={suggestedCorrection}
-                    onChange={(e) => setSuggestedCorrection(e.target.value)}
-                    placeholder="e.g. चेकालेका मेनामा..."
-                    className="w-full px-3 py-2 bg-slate-900/80 border border-cyan-500/40 rounded-xl text-sm text-white placeholder:text-cyan-200/40 focus:ring-2 focus:ring-cyan-500 outline-none font-mono"
-                  />
-                  <p className="text-[10px] text-slate-400 mt-1">
-                    🧠 Entering a correction saves a self-correction rule to the Continual Harness Memory.
-                  </p>
-                </div>
-
-                <textarea
-                  value={feedbackText}
-                  onChange={(e) => setFeedbackText(e.target.value)}
-                  placeholder="Optional: Provide details or notes on why this correction is needed..."
-                  className="w-full h-24 p-3 bg-slate-900/50 border border-cyan-500/30 rounded-xl resize-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-400 outline-none text-sm text-white placeholder:text-cyan-200/50"
-                />
-                <div className="mt-6 flex justify-end gap-3">
-                  <button 
-                    onClick={() => setFeedbackModal({ isOpen: false, type: 'translation', rating: null })}
-                    className="px-4 py-2 text-cyan-400 hover:bg-cyan-900/50 rounded-lg font-medium transition-colors text-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button 
-                    onClick={submitFeedback}
-                    className="organic-btn-primary px-4 py-2 rounded-lg font-medium transition-colors text-xs flex items-center gap-1.5"
-                  >
-                    <BrainCircuit className="w-3.5 h-3.5" />
-                    Submit & Save to Harness
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Feedback & Frontend Correction Modal removed under backend-only corpus policy */}
 
       {/* Full-Capability Integrated Miru AI Bot */}
       <React.Suspense fallback={null}>
@@ -5498,8 +4441,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           }}
           onOpenModal={(modal) => {
             if (modal === 'benchmark') setBenchmarkModalOpen(true);
-            else if (modal === 'harness') setHarnessModalOpen(true);
-            else if (modal === 'teach') setTeachModalOpen(true);
             else if (modal === 'settings') {
               if (isAdmin) setSettingsModal(true);
               else showToast('Access Restricted: Settings are visible only to Admin.', 'error');
@@ -5528,8 +4469,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           triggerQuery={miruTriggerQuery}
           onClearTriggerQuery={() => setMiruTriggerQuery(null)}
           onStartQuiz={() => startQuiz(0)}
-          onOpenNotebookPipeline={() => setIsNotebookPipelineOpen(true)}
-          onOpenBhashiniEnricher={() => setIsBhashiniModalOpen(true)}
         />
       </React.Suspense>
 
@@ -5673,49 +4612,10 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       )}
                     </div>
 
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSettingsModal(false);
-                          setIsBhashiniModalOpen(true);
-                        }}
-                        className="mt-1 w-full py-2 px-3 rounded-xl bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 text-xs font-bold flex items-center justify-center gap-2 border border-indigo-500/30 transition-all cursor-pointer"
-                      >
-                        <Sparkles className="w-4 h-4 text-indigo-300" />
-                        <span>भाषिणी शब्दावली संवर्धन टूल खोलें (Admin Tool)</span>
-                      </button>
-                    )}
                   </div>
                 </div>
 
-                {isAdmin && (
-                  <div className="bg-emerald-950/30 p-4 rounded-xl border border-emerald-500/30">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-3">
-                        <Database className="w-5 h-5 text-emerald-400" />
-                        <h4 className="font-semibold text-emerald-50">Google Notebook & Colab Pipeline (75-80% Offline DB)</h4>
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        Admin Only
-                      </span>
-                    </div>
-                    <p className="text-sm text-emerald-200/70 mb-4">
-                      अपनी Google Colab नोटबुक या Google Drive/Sheets से संथाली डेटाबेस सीधे Bhasha Deep के स्थानीय IndexedDB में आयात करें ताकि आपका 75-80%+ डेटाबेस हमेशा ऑफ़लाइन उपलब्ध रहे।
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSettingsModal(false);
-                        setIsNotebookPipelineOpen(true);
-                      }}
-                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600/40 to-teal-600/40 hover:from-emerald-600 hover:to-teal-600 text-emerald-200 hover:text-white text-xs font-bold flex items-center justify-center gap-2 border border-emerald-500/40 transition-all cursor-pointer shadow-sm"
-                    >
-                      <Database className="w-4 h-4 text-emerald-300" />
-                      <span>Google Notebook Pipeline डैशबोर्ड खोलें</span>
-                    </button>
-                  </div>
-                )}
+                {/* Frontend DB enrichment & Notebook Pipeline cards removed under backend-only corpus policy */}
 
                 <div className="bg-cyan-950/40 p-4 rounded-xl border border-cyan-400/40">
                   <div className="flex items-center justify-between mb-2">
@@ -5723,9 +4623,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       <Volume2 className="w-5 h-5 text-cyan-300" />
                       <h4 className="font-semibold text-cyan-50">Santali Phonetic TTS Engine</h4>
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                      Tuned Engine
-                    </span>
+                    {(() => {
+                      const engineStatus = santaliTTS.getActiveEngineStatus();
+                      return (
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border shadow-sm ${engineStatus.badgeClass}`}>
+                          {engineStatus.name}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <p className="text-xs text-cyan-200/70 mb-4">
                     Custom phonetic synthesizer tuned for Santali glottal stops ( checked vowels / ः ), Devanagari script transliteration, and rhythmic postposition prosody.
@@ -6220,13 +5125,13 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           getAI={getAI}
         />
 
-        {/* UDISE Teacher Login & Approval Modal */}
+        {/* User Login & Registration Modal */}
         <UdiseSignupModal
           isOpen={udiseModalOpen}
           onClose={() => setUdiseModalOpen(false)}
           onSuccess={(u) => {
             const cleanEmail = (u.email || '').toLowerCase().trim();
-            if (!SUPER_ADMINS.includes(cleanEmail) && u.uid.startsWith('user-evv-')) {
+            if (!SUPER_ADMINS.includes(cleanEmail) && (u.uid.startsWith('user-email-') || u.uid.startsWith('user-evv-'))) {
               try { localStorage.setItem('bhashadeep_active_evv_uid', u.uid); } catch {}
               setEvvSessionAccount(u);
             }

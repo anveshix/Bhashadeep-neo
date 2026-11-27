@@ -147,7 +147,7 @@ class TokenTelemetryEngine {
       cachedTokens,
       thinkingTokens,
       latencyMs: Math.round(params.latencyMs),
-      model: params.model || (isAi ? 'gemini-3.8-flash' : 'local-hybrid-router'),
+      model: params.model || (isAi ? 'gemini-4-hydrogen' : 'local-hybrid-router'),
       estimatedCostUsd
     };
 
@@ -302,7 +302,7 @@ class TokenTelemetryEngine {
         inputTokens: s.inputTokens || 0,
         outputTokens: s.outputTokens || 0,
         latencyMs: s.latencyMs,
-        model: s.source === 'gemini_flash' ? 'gemini-3.8-flash' : 'local-hybrid-router'
+        model: s.source === 'gemini_flash' ? 'gemini-4-hydrogen' : 'local-hybrid-router'
       });
     });
   }

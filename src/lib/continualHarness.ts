@@ -1,7 +1,5 @@
-import { addDocIdempotent } from "../firebase";
-import { db, auth } from '../firebase';
-import { collection, addDoc, getDocs, updateDoc, doc, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
-import { fastTM } from './translationPipeline';
+import { db } from '../firebase';
+import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 
 export interface HarnessRule {
   id: string;
@@ -181,66 +179,11 @@ class ContinualLinguisticHarnessStore {
       feedbackType: ruleData.feedbackType || 'user_feedback',
       confidenceScore: 0.95,
       triggerCount: 0,
-      createdBy: ruleData.createdBy || auth?.currentUser?.email || 'User Feedback',
-      isActive: true,
+      createdBy: ruleData.createdBy || 'Read-Only Frontend',
+      isActive: false,
       timestamp: Date.now()
     };
-
-    // Save locally
-    this.rules.unshift(newRule);
-    this.saveToLocalStorage();
-
-    // Immediately register into both Translator (fastTM) and Dictionary (masterCorpusEngine)
-    if (newRule.sourcePhrase && newRule.targetCorrection && newRule.sourcePhrase !== 'SCRIPT_POLICY_STRICT') {
-      fastTM.registerAddedEntry({
-        id: newRule.id,
-        hindi: newRule.sourcePhrase,
-        santali: newRule.targetCorrection,
-        english: newRule.explanationOrReason || '',
-        pos: 'Verified Override',
-        category: 'Continual Learning Harness'
-      });
-
-      if (typeof window !== 'undefined') {
-        fetch('/api/words/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            entries: [{
-              id: newRule.id,
-              hindi: newRule.sourcePhrase,
-              santhali_devanagari: newRule.targetCorrection,
-              english: newRule.explanationOrReason || '',
-              pos: 'Verified Override',
-              category: 'Continual Learning Harness'
-            }]
-          })
-        }).catch(() => {});
-      }
-    }
-
-    // Save to Firestore if authenticated with Firebase Auth
-    try {
-      if (db && auth?.currentUser) {
-        const docRef = await addDocIdempotent(collection(db, 'continual_harness'), {
-          source_phrase: newRule.sourcePhrase,
-          target_correction: newRule.targetCorrection,
-          explanation_or_reason: newRule.explanationOrReason,
-          feedback_type: newRule.feedbackType,
-          confidence_score: newRule.confidenceScore,
-          trigger_count: newRule.triggerCount,
-          created_by: newRule.createdBy,
-          is_active: newRule.isActive,
-          timestamp: newRule.timestamp
-        });
-        newRule.id = docRef.id;
-        this.saveToLocalStorage();
-      }
-    } catch (err) {
-      console.warn('Failed to persist harness rule to Firestore:', err);
-    }
-
-    return newRule;
+    throw new Error('Frontend database updates are disabled. Linguistic rules are managed exclusively from the backend.');
   }
 
   /**
@@ -251,42 +194,17 @@ class ContinualLinguisticHarnessStore {
   }
 
   /**
-   * Toggle rule active status.
+   * Frontend rule mutation is disabled (read-only frontend policy).
    */
-  async toggleRuleActive(ruleId: string): Promise<boolean> {
-    const idx = this.rules.findIndex(r => r.id === ruleId);
-    if (idx !== -1) {
-      this.rules[idx].isActive = !this.rules[idx].isActive;
-      this.saveToLocalStorage();
-
-      try {
-        if (db && !ruleId.startsWith('default_')) {
-          await updateDoc(doc(db, 'continual_harness', ruleId), {
-            is_active: this.rules[idx].isActive
-          });
-        }
-      } catch (e) {
-        console.warn('Failed to update rule active state in Firestore:', e);
-      }
-      return this.rules[idx].isActive;
-    }
+  async toggleRuleActive(_ruleId: string): Promise<boolean> {
     return false;
   }
 
   /**
-   * Delete a rule.
+   * Frontend rule deletion is disabled (read-only frontend policy).
    */
-  async deleteRule(ruleId: string): Promise<void> {
-    this.rules = this.rules.filter(r => r.id !== ruleId);
-    this.saveToLocalStorage();
-
-    try {
-      if (db && !ruleId.startsWith('default_')) {
-        await deleteDoc(doc(db, 'continual_harness', ruleId));
-      }
-    } catch (e) {
-      console.warn('Failed to delete harness rule from Firestore:', e);
-    }
+  async deleteRule(_ruleId: string): Promise<void> {
+    return;
   }
 
   /**

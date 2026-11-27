@@ -15,22 +15,6 @@ export interface SecurityIncident {
 const STORAGE_LOCKDOWN_KEY = 'bhashadeep_security_failsafe_lockdown_v1';
 const STORAGE_INCIDENTS_KEY = 'bhashadeep_security_incidents_v1';
 
-// Known attack signatures
-const INJECTION_PATTERNS = [
-  /<\s*script[^>]*>/i,
-  /javascript\s*:/i,
-  /on(error|load|click|mouseover|submit)\s*=/i,
-  /<\s*iframe[^>]*>/i,
-  /__proto__/i,
-  /constructor\s*\.\s*prototype/i,
-  /prototype\s*\[/i,
-  /union\s+select/i,
-  /drop\s+table/i,
-  /;\s*rm\s+-rf/i,
-  /\bexec\s*\(/i,
-  /\beval\s*\(/i
-];
-
 class SecuritySandbox {
   private isReadOnly: boolean = false;
   private lockdownReason: string | null = null;
@@ -45,41 +29,33 @@ class SecuritySandbox {
   public init() {
     try {
       if (typeof window === 'undefined') return;
-
-      const storedLockdown = localStorage.getItem(STORAGE_LOCKDOWN_KEY);
-      if (storedLockdown) {
-        const data = JSON.parse(storedLockdown);
-        if (data.isReadOnly) {
-          this.isReadOnly = true;
-          this.lockdownReason = data.reason || 'Security threat detected. System in Fail-Safe Read-Only State.';
-          this.lockdownTimestamp = data.timestamp || Date.now();
-        }
-      }
-
-      const storedIncidents = localStorage.getItem(STORAGE_INCIDENTS_KEY);
-      if (storedIncidents) {
-        const list = JSON.parse(storedIncidents);
-        if (Array.isArray(list)) {
-          this.incidents = list.slice(0, 50); // Keep most recent 50
-        }
-      }
-    } catch (e) {
-      console.warn('SecuritySandbox init warning:', e);
+      // Clear any stale false-positive client lockdown or incident logs from earlier versions
+      localStorage.removeItem(STORAGE_LOCKDOWN_KEY);
+      localStorage.removeItem(STORAGE_INCIDENTS_KEY);
+      this.isReadOnly = false;
+      this.lockdownReason = null;
+      this.lockdownTimestamp = null;
+      this.incidents = [];
+    } catch {
+      // Ignore storage access restrictions
     }
   }
 
   private persist() {
     try {
       if (typeof window === 'undefined') return;
-      localStorage.setItem(STORAGE_LOCKDOWN_KEY, JSON.stringify({
-        isReadOnly: this.isReadOnly,
-        reason: this.lockdownReason,
-        timestamp: this.lockdownTimestamp
-      }));
-      localStorage.setItem(STORAGE_INCIDENTS_KEY, JSON.stringify(this.incidents.slice(0, 50)));
+      if (this.isReadOnly) {
+        localStorage.setItem(STORAGE_LOCKDOWN_KEY, JSON.stringify({
+          isReadOnly: this.isReadOnly,
+          reason: this.lockdownReason,
+          timestamp: this.lockdownTimestamp
+        }));
+      } else {
+        localStorage.removeItem(STORAGE_LOCKDOWN_KEY);
+      }
       this.notifyListeners();
-    } catch (e) {
-      console.warn('SecuritySandbox persist warning:', e);
+    } catch {
+      // Ignore storage write errors
     }
   }
 
@@ -111,34 +87,9 @@ class SecuritySandbox {
   }
 
   /**
-   * Deep input sanitization and intrusion detection
+   * Non-blocking passthrough: real security is enforced server-side, by Firestore Rules, and React JSX escaping.
    */
-  public inspectInput(input: string, source: string): { safe: boolean; threat?: string } {
-    if (!input || typeof input !== 'string') return { safe: true };
-
-    for (const pattern of INJECTION_PATTERNS) {
-      if (pattern.test(input)) {
-        const threatDesc = `Malicious pattern match (${pattern.source}) intercepted`;
-        this.recordIncident({
-          severity: 'HIGH',
-          category: 'INJECTION_ATTEMPT',
-          source,
-          description: threatDesc,
-          payloadSnippet: input.substring(0, 100),
-          mitigated: true
-        });
-
-        // If aggressive script/proto payload, trip immediate lockdown
-        if (pattern.source.includes('script') || pattern.source.includes('proto') || pattern.source.includes('prototype')) {
-          this.triggerLockdown(`Critical Injection Attack Vector Detected from [${source}]`, {
-            inputSnippet: input.substring(0, 80)
-          });
-        }
-
-        return { safe: false, threat: threatDesc };
-      }
-    }
-
+  public inspectInput(_input: string, _source: string): { safe: boolean; threat?: string } {
     return { safe: true };
   }
 

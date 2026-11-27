@@ -18,7 +18,6 @@ service cloud.firestore {
       );
     }
 
-    function incoming() { return request.resource.data; }
     function existing() { return resource.data; }
 
     function isValidId(id) {
@@ -29,223 +28,61 @@ service cloud.firestore {
       return isSignedIn() && existing().user_id == request.auth.uid;
     }
 
-    // --- Validation Blueprints ---
-    function isValidTranslation(data) {
-      return data.keys().hasAll(['input_text', 'translated_text', 'source_lang', 'target_lang', 'timestamp', 'user_id', 'verified_dataset_match'])
-        && data.keys().hasOnly(['input_text', 'translated_text', 'source_lang', 'target_lang', 'timestamp', 'user_id', 'verified_dataset_match'])
-        && data.input_text is string && data.input_text.size() <= 50000
-        && data.translated_text is string && data.translated_text.size() <= 100000
-        && data.source_lang is string && data.source_lang.size() <= 50
-        && data.target_lang is string && data.target_lang.size() <= 50
-        && data.timestamp is number && data.timestamp >= 0
-        && data.user_id == request.auth.uid
-        && data.verified_dataset_match is bool;
-    }
-
-    function isValidVoiceLog(data) {
-      return data.keys().hasAll(['raw_text', 'processed_text', 'translated_text', 'user_id', 'timestamp'])
-        && data.keys().hasOnly(['raw_text', 'processed_text', 'translated_text', 'user_id', 'timestamp'])
-        && data.raw_text is string && data.raw_text.size() <= 20000
-        && data.processed_text is string && data.processed_text.size() <= 20000
-        && data.translated_text is string && data.translated_text.size() <= 20000
-        && data.timestamp is number && data.timestamp >= 0
-        && data.user_id == request.auth.uid;
-    }
-
-    function isValidSantaliDataset(data) {
-      return data.keys().hasAll(['santali_text', 'hindi_text', 'confidence', 'source', 'timestamp'])
-        && data.keys().hasOnly(['santali_text', 'hindi_text', 'confidence', 'source', 'timestamp'])
-        && data.santali_text is string && data.santali_text.size() <= 50000
-        && data.hindi_text is string && data.hindi_text.size() <= 50000
-        && data.confidence is number && data.confidence >= 0 && data.confidence <= 1
-        && data.source is string && data.source.size() <= 100
-        && data.timestamp is number && data.timestamp >= 0;
-    }
-
-    function isValidFeedback(data) {
-      return data.keys().hasAll(['type', 'rating', 'text', 'input', 'user_id', 'timestamp'])
-        && data.keys().hasOnly(['type', 'rating', 'text', 'suggested_correction', 'input', 'user_id', 'timestamp'])
-        && data.type is string && data.type.size() <= 50
-        && (data.rating == 'up' || data.rating == 'down' || data.rating == null || data.rating == '')
-        && data.text is string && data.text.size() <= 5000
-        && (!('suggested_correction' in data) || (data.suggested_correction is string && data.suggested_correction.size() <= 5000))
-        && data.input is string && data.input.size() <= 50000
-        && data.timestamp is number && data.timestamp >= 0
-        && data.user_id == request.auth.uid;
-    }
-
-    function isValidUser(data) {
-      return data.keys().hasAll(['uid', 'fullName', 'udiseCode', 'role', 'status', 'tokensUsed', 'monthlyLimitRs', 'createdAt'])
-        && data.keys().hasOnly([
-          'uid', 'evvId', 'email', 'mobile', 'mpinHash', 'linkedGoogleUid',
-          'fullName', 'udiseCode', 'schoolName', 'role', 'status',
-          'tokensUsed', 'tokenQuota', 'costInRs', 'monthlyLimitRs',
-          'lastResetTimestamp', 'createdAt', 'updatedAt', 'failedAttempts', 'lockoutUntil'
-        ])
-        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
-        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
-        && (!('evvId' in data) || (data.evvId is string && data.evvId.size() <= 20))
-        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 20))
-        && (!('linkedGoogleUid' in data) || (data.linkedGoogleUid is string && data.linkedGoogleUid.size() <= 128))
-        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 200))
-        && (!('mpinHash' in data) || (data.mpinHash is string && data.mpinHash.size() <= 128))
-        && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 200
-        && data.udiseCode is string && data.udiseCode.size() <= 30
-        && (data.role == 'admin' || data.role == 'user' || data.role == 'teacher')
-        && (data.status == 'approved' || data.status == 'pending' || data.status == 'rejected' || data.status == 'suspended')
-        && data.tokensUsed is number && data.tokensUsed >= 0
-        && (!('tokenQuota' in data) || (data.tokenQuota is number && data.tokenQuota >= 0))
-        && (!('costInRs' in data) || (data.costInRs is number && data.costInRs >= 0))
-        && data.monthlyLimitRs is number && data.monthlyLimitRs >= 0 && data.monthlyLimitRs <= 100000
-        && (!('lastResetTimestamp' in data) || (data.lastResetTimestamp is number && data.lastResetTimestamp >= 0))
-        && data.createdAt is number && data.createdAt >= 0
-        && (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0))
-        && (!('failedAttempts' in data) || (data.failedAttempts is number && data.failedAttempts >= 0 && data.failedAttempts <= 20))
-        && (!('lockoutUntil' in data) || (data.lockoutUntil is number && data.lockoutUntil >= 0));
-    }
-
-    function isValidReward(data) {
-      return data.keys().hasAll(['xp', 'level', 'levelTitle', 'streak', 'lastActiveDate', 'stats', 'badges', 'updatedAt'])
-        && data.keys().hasOnly(['xp', 'level', 'levelTitle', 'streak', 'lastActiveDate', 'stats', 'badges', 'updatedAt'])
-        && data.xp is number && data.xp >= 0
-        && data.level is number && data.level >= 1 && data.level <= 100
-        && data.levelTitle is string && data.levelTitle.size() <= 200
-        && data.streak is number && data.streak >= 0
-        && data.lastActiveDate is string && data.lastActiveDate.size() <= 20
-        && data.stats is map
-        && data.badges is list && data.badges.size() <= 50
-        && data.updatedAt is number && data.updatedAt >= 0;
-    }
-
-    function isValidFavorite(data) {
-      let isDictionaryFav = data.keys().hasAll(['user_id', 'entry_id', 'timestamp']) && data.keys().hasOnly(['user_id', 'entry_id', 'timestamp']);
-      let isTranslationFav = data.keys().hasAll(['user_id', 'input', 'output', 'timestamp']) && data.keys().hasOnly(['user_id', 'input', 'output', 'timestamp']);
-
-      return (isDictionaryFav || isTranslationFav)
-        && data.timestamp is number && data.timestamp >= 0
-        && data.user_id == request.auth.uid
-        && (!isDictionaryFav || (data.entry_id is string && data.entry_id.size() <= 128))
-        && (!isTranslationFav || (data.input is string && data.input.size() <= 50000 && data.output is string && data.output.size() <= 100000));
-    }
-
-    function isValidContribution(data) {
-      return data.keys().hasAll(['santali_deva', 'roman_student', 'pos', 'hindi', 'contributed_by', 'timestamp'])
-        && data.keys().hasOnly(['santali_deva', 'roman_student', 'pos', 'hindi', 'english', 'example_santali', 'example_hindi', 'contributed_by', 'timestamp'])
-        && data.santali_deva is string && data.santali_deva.size() <= 5000
-        && data.roman_student is string && data.roman_student.size() <= 5000
-        && data.pos is string && data.pos.size() <= 100
-        && data.hindi is string && data.hindi.size() <= 5000
-        && (!('english' in data) || (data.english is string && data.english.size() <= 5000))
-        && (!('example_santali' in data) || (data.example_santali is string && data.example_santali.size() <= 10000))
-        && (!('example_hindi' in data) || (data.example_hindi is string && data.example_hindi.size() <= 10000))
-        && data.contributed_by is string && data.contributed_by.size() <= 500
-        && data.timestamp is number && data.timestamp >= 0;
-    }
-
-    function isValidHarnessRule(data) {
-      return data.keys().hasAll(['source_phrase', 'target_correction', 'explanation_or_reason', 'created_by', 'timestamp'])
-        && data.keys().hasOnly(['source_phrase', 'target_correction', 'explanation_or_reason', 'feedback_type', 'confidence_score', 'trigger_count', 'created_by', 'is_active', 'timestamp'])
-        && data.source_phrase is string && data.source_phrase.size() <= 10000
-        && data.target_correction is string && data.target_correction.size() <= 10000
-        && data.explanation_or_reason is string && data.explanation_or_reason.size() <= 10000
-        && (!('feedback_type' in data) || (data.feedback_type is string && data.feedback_type.size() <= 100))
-        && (!('confidence_score' in data) || (data.confidence_score is number && data.confidence_score >= 0 && data.confidence_score <= 1))
-        && (!('trigger_count' in data) || (data.trigger_count is number && data.trigger_count >= 0))
-        && (!('is_active' in data) || data.is_active is bool)
-        && data.created_by is string && data.created_by.size() <= 500
-        && data.timestamp is number && data.timestamp >= 0;
-    }
-
-    function isValidUserMdDocument(data) {
-      return data.keys().hasAll(['user_id', 'content', 'timestamp'])
-        && data.keys().hasOnly(['user_id', 'fileName', 'title', 'content', 'extractedCount', 'timestamp'])
-        && data.user_id == request.auth.uid
-        && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 500))
-        && (!('title' in data) || (data.title is string && data.title.size() <= 500))
-        && data.content is string && data.content.size() <= 100000
-        && (!('extractedCount' in data) || (data.extractedCount is number && data.extractedCount >= 0))
-        && data.timestamp is number && data.timestamp >= 0;
-    }
-
-    function isValidSystemSecurity(data) {
-      return data.keys().hasAll(['failSafeActive', 'timestamp'])
-        && data.keys().hasOnly(['failSafeActive', 'updatedBy', 'timestamp'])
-        && data.failSafeActive is bool
-        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
-        && data.timestamp is number && data.timestamp >= 0;
-    }
-
-    // Default Deny Catch-All
+    // Default Deny Catch-All (Frontend is strictly Read-Only; all client writes are blocked)
     match /{document=**} { allow read, write: if false; }
 
     match /translations/{translationId} {
       allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
       allow get: if isSignedIn() && isValidId(translationId) && (isOwner() || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(translationId) && isValidTranslation(incoming());
-      allow update: if isVerifiedUser() && isValidId(translationId) && isValidTranslation(incoming()) && (isAdmin() || (isOwner() && incoming().user_id == existing().user_id));
-      allow delete: if isAdmin() && isValidId(translationId);
+      allow create, update, delete: if false;
     }
 
     match /voice_logs/{logId} {
       allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
       allow get: if isSignedIn() && isValidId(logId) && (isOwner() || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(logId) && isValidVoiceLog(incoming());
-      allow update: if isVerifiedUser() && isValidId(logId) && isValidVoiceLog(incoming()) && (isAdmin() || (isOwner() && incoming().user_id == existing().user_id));
-      allow delete: if isAdmin() && isValidId(logId);
+      allow create, update, delete: if false;
     }
 
     match /santali_dataset/{dataId} {
-      allow list: if true;
-      allow get: if isValidId(dataId);
-      allow create, update: if isAdmin() && isValidId(dataId) && isValidSantaliDataset(incoming());
-      allow delete: if isAdmin() && isValidId(dataId);
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(dataId);
+      allow create, update, delete: if false;
     }
 
     match /feedback/{feedbackId} {
-      allow create: if isVerifiedUser() && isValidId(feedbackId) && isValidFeedback(incoming());
       allow list: if isAdmin();
       allow get: if isAdmin() && isValidId(feedbackId);
-      allow update: if false;
-      allow delete: if isAdmin() && isValidId(feedbackId);
+      allow create, update, delete: if false;
     }
 
     match /favorites/{favoriteId} {
       allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
       allow get: if isSignedIn() && isValidId(favoriteId) && isOwner();
-      allow create: if isVerifiedUser() && isValidId(favoriteId) && isValidFavorite(incoming());
-      allow update: if isVerifiedUser() && isValidId(favoriteId) && isValidFavorite(incoming()) && (isAdmin() || (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['timestamp'])));
-      allow delete: if isVerifiedUser() && isValidId(favoriteId) && isOwner();
+      allow create, update, delete: if false;
     }
 
     match /contributions/{contributionId} {
       allow list: if isSignedIn();
       allow get: if isSignedIn() && isValidId(contributionId);
-      allow create: if isVerifiedUser() && isValidId(contributionId) && isValidContribution(incoming());
-      allow update: if isAdmin() && isValidId(contributionId) && isValidContribution(incoming());
-      allow delete: if isAdmin() && isValidId(contributionId);
+      allow create, update, delete: if false;
     }
 
     match /continual_harness/{harnessId} {
       allow list: if isSignedIn();
       allow get: if isSignedIn() && isValidId(harnessId);
-      allow create: if isVerifiedUser() && isValidId(harnessId) && isValidHarnessRule(incoming());
-      allow update: if isAdmin() && isValidId(harnessId) && isValidHarnessRule(incoming());
-      allow delete: if isAdmin() && isValidId(harnessId);
+      allow create, update, delete: if false;
     }
 
     match /user_md_documents/{docId} {
       allow list: if isSignedIn() && resource.data.user_id == request.auth.uid;
       allow get: if isSignedIn() && isValidId(docId) && (isOwner() || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(docId) && isValidUserMdDocument(incoming());
-      allow update: if isVerifiedUser() && isValidId(docId) && isValidUserMdDocument(incoming()) && (isAdmin() || (isOwner() && incoming().user_id == existing().user_id && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'extractedCount', 'fileName', 'title', 'timestamp'])));
-      allow delete: if isVerifiedUser() && isValidId(docId) && (isOwner() || isAdmin());
+      allow create, update, delete: if false;
     }
 
     match /system_security/{docId} {
       allow list: if isAdmin();
-      allow get: if isValidId(docId);
-      allow create, update: if isAdmin() && isValidId(docId) && isValidSystemSecurity(incoming());
-      allow delete: if isAdmin() && isValidId(docId);
+      allow get: if isSignedIn() && isValidId(docId);
+      allow create, update, delete: if false;
     }
 
     match /users/{userId} {
@@ -256,37 +93,12 @@ service cloud.firestore {
         (('linkedGoogleUid' in existing()) && existing().linkedGoogleUid == request.auth.uid) ||
         (('email' in existing()) && existing().email is string && existing().email == request.auth.token.email)
       );
-      allow create: if isVerifiedUser() && isValidId(userId) && isValidUser(incoming()) && (
-        isAdmin() || (
-          request.auth.uid == userId &&
-          incoming().uid == userId &&
-          incoming().role == 'user' &&
-          incoming().status == 'pending' &&
-          incoming().monthlyLimitRs <= 100 &&
-          incoming().tokensUsed == 0
-        )
-      );
-      allow update: if isVerifiedUser() && isValidId(userId) && isValidUser(incoming()) && (
-        isAdmin() || (
-          request.auth.uid == userId &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['tokensUsed', 'costInRs', 'lastResetTimestamp', 'failedAttempts', 'lockoutUntil', 'linkedGoogleUid', 'updatedAt']) &&
-          incoming().uid == existing().uid &&
-          incoming().createdAt == existing().createdAt &&
-          incoming().role == existing().role &&
-          incoming().status == existing().status &&
-          incoming().monthlyLimitRs == existing().monthlyLimitRs &&
-          incoming().udiseCode == existing().udiseCode &&
-          (!('email' in existing()) || incoming().email == existing().email)
-        )
-      );
-      allow delete: if isAdmin() && isValidId(userId);
+      allow create, update, delete: if false;
 
       match /rewards/{rewardId} {
         allow list: if isVerifiedUser() && (request.auth.uid == userId || isAdmin());
         allow get: if isVerifiedUser() && isValidId(rewardId) && (request.auth.uid == userId || isAdmin());
-        allow create: if isVerifiedUser() && isValidId(rewardId) && isValidReward(incoming()) && (request.auth.uid == userId || isAdmin());
-        allow update: if isVerifiedUser() && isValidId(rewardId) && isValidReward(incoming()) && (request.auth.uid == userId || isAdmin());
-        allow delete: if isAdmin() && isValidId(rewardId);
+        allow create, update, delete: if false;
       }
     }
 
