@@ -45,13 +45,10 @@ import {
 import {
   buildSanthalParganaUnderstandingHints,
   buildUnifiedSanthalParganaSystemInstruction,
-  detectInputLanguage,
-  lookupSanthalParganaExact
+  lookupSanthalParganaExact,
+  resolveSanthalParganaDirection
 } from './santhalParganaEngine';
-import {
-  applySameerSurgeonGate,
-  auditSameerCompliance
-} from './domanSahuSameerUtrahiRules';
+import { applySameerSurgeonGate } from './domanSahuSameerUtrahiRules';
 
 export { fastTM };
 
@@ -220,41 +217,17 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
   // ============================================================================
   // STAGE 0: HIGH-PRECISION LANGUAGE DETECTION & SAFE DIRECTION RESOLUTION
   // ============================================================================
-  const langDetection = detectInputLanguage(rawTrimmed);
+  // Delegates to the SAME heuristic server.ts's /api/translate uses (resolveSanthalParganaDirection
+  // in santhalParganaEngine.ts) — this was previously reimplemented independently here and on
+  // the server, risking the two resolving a different direction for identical input depending
+  // on which endpoint served the request.
+  const directionResolution = resolveSanthalParganaDirection(rawTrimmed, sourceLang, targetLang);
+  const langDetection = directionResolution.langDetection;
   const srcLower = (sourceLang || 'auto detect').toLowerCase();
-  const tgtLower = (targetLang || '').toLowerCase();
-  const isAutoSource = !srcLower || srcLower.includes('auto');
 
-  let effectiveSourceLang = sourceLang;
-  let effectiveTargetLang = targetLang;
-  let isTargetSantali = tgtLower.includes('santali');
-
-  if (isAutoSource) {
-    if (langDetection.isSantali) {
-      effectiveSourceLang =
-        langDetection.language === 'santali_olchiki'
-          ? 'Santali (Ol Chiki)'
-          : 'Santali (Devanagari)';
-      // CRITICAL FIX: If user typed Santali while Auto Detect -> Santali was selected,
-      // automatically translate Santali -> Hindi instead of corrupting Santali into Santali!
-      if (isTargetSantali) {
-        effectiveTargetLang = 'Hindi';
-        isTargetSantali = false;
-      }
-    } else if (langDetection.language === 'english') {
-      effectiveSourceLang = 'English';
-    } else {
-      effectiveSourceLang = 'Hindi';
-    }
-  } else if (srcLower.includes('santali') && isTargetSantali) {
-    // Allow Ol Chiki <-> Devanagari script conversion only when scripts differ; otherwise translate to Hindi
-    const srcWantsOlChiki = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(sourceLang) || hasOlChiki(rawTrimmed);
-    const tgtWantsOlChiki = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(targetLang);
-    if (srcWantsOlChiki === tgtWantsOlChiki) {
-      effectiveTargetLang = 'Hindi';
-      isTargetSantali = false;
-    }
-  }
+  let effectiveSourceLang = directionResolution.effectiveSourceLang;
+  let effectiveTargetLang = directionResolution.effectiveTargetLang;
+  let isTargetSantali = directionResolution.isTargetSantali;
 
   const inputIsSantali = !isTargetSantali || langDetection.isSantali || srcLower.includes('santali');
   const detectedSourceInfo = inputIsSantali
@@ -430,18 +403,29 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
         throw new Error('Malformed structured JSON from Gemini translation engine.');
       }
 
-      let cleanedDeva = applySameerSurgeonGate(
-        SantaliZeroErrorEngine.repairTranslation(
-          rawDeva || olChikiToDevanagari(rawOlck),
-          'Santali (Devanagari)',
-          trimmed
-        )
+      // Canonical finalize pipeline: repair -> Doman Sahu 'Sameer' surgical gate -> compliance
+      // audit. `registerPair: false` because the eventual runtime-pair registration below
+      // happens AFTER STAGE-3B refinement + dialect/tone adaptation, on the text actually
+      // shown to the user — registering this intermediate draft too would teach the mind a
+      // pair that's about to be superseded.
+      const initialFinalize = SantaliZeroErrorEngine.finalizeSantaliTranslation(
+        rawDeva || olChikiToDevanagari(rawOlck),
+        trimmed,
+        { targetLang: 'Santali (Devanagari)', registerPair: false }
       );
+      let cleanedDeva = initialFinalize.text;
       let refinedOlck = rawOlck;
 
-      // STAGE-3B: If fidelity audit catches genuine Hindi leakage, run a targeted Gemini 4 Flash
-      // refinement pass — NEVER feed Santali output back into the Hindi regex engine!
+      // STAGE-3B: If either the generic fidelity audit OR the Dr. Doman Sahu 'Sameer' standard
+      // compliance audit catches genuine issues, run a targeted Gemini 4 Flash refinement pass
+      // — NEVER feed Santali output back into the Hindi regex engine!
       const fidelityAudit = auditTranslationFidelity(trimmed, cleanedDeva, 'hi_to_sa');
+      if (!initialFinalize.audit.passed && initialFinalize.audit.issues.length > 0) {
+        for (const issue of initialFinalize.audit.issues) {
+          if (!fidelityAudit.issues.includes(issue)) fidelityAudit.issues.push(issue);
+        }
+        fidelityAudit.passed = false;
+      }
       if (!fidelityAudit.passed && fidelityAudit.issues.length > 0 && !signal?.aborted) {
         try {
           const refinePrompt = `Original Hindi: "${trimmed}"
@@ -466,11 +450,14 @@ Fix ONLY the Hindi borrowings, oblique -ों suffixes, or grammatical issues s
           const refRaw = (refineRes?.text || '').trim();
           const refParsed = parseJsonSafely<{ santali_devanagari?: string; santali_olchiki?: string }>(refRaw);
           if (refParsed?.santali_devanagari && refParsed.santali_devanagari.trim().length >= 2) {
-            const candidateRefined = SantaliZeroErrorEngine.repairTranslation(
+            // Same canonical finalize pipeline as the initial draft — the refinement pass must
+            // ALSO pass through the Doman Sahu 'Sameer' surgical gate; fixing Hindi leakage is
+            // worthless if it reintroduces a forbidden visarga or unvoiced checked stop.
+            const candidateRefined = SantaliZeroErrorEngine.finalizeSantaliTranslation(
               refParsed.santali_devanagari.trim(),
-              'Santali (Devanagari)',
-              trimmed
-            );
+              trimmed,
+              { targetLang: 'Santali (Devanagari)', registerPair: false }
+            ).text;
             const refinedAudit = auditTranslationFidelity(trimmed, candidateRefined, 'hi_to_sa');
             if (refinedAudit.score >= fidelityAudit.score) {
               cleanedDeva = candidateRefined;
@@ -486,7 +473,10 @@ Fix ONLY the Hindi borrowings, oblique -ों suffixes, or grammatical issues s
         }
       }
 
-      const hardenedDeva = adaptOutputToTargetDialect(cleanedDeva, targetDialect, tone);
+      // Final Sameer-gate safety pass: dialect/tone adaptation substitutes dialectal word
+      // forms and must not be allowed to silently reintroduce a forbidden visarga or unvoiced
+      // checked stop that the gate above already eliminated.
+      const hardenedDeva = applySameerSurgeonGate(adaptOutputToTargetDialect(cleanedDeva, targetDialect, tone));
 
       const isCleanPureOlChiki =
         Boolean(refinedOlck) &&

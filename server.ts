@@ -23,6 +23,7 @@ import {
 } from './src/lib/santaliReverseEngine';
 import {
   devanagariToOlChiki,
+  hasOlChiki,
   olChikiToDevanagari
 } from './src/lib/santaliScriptBridge';
 import {
@@ -34,16 +35,14 @@ import {
 } from './src/lib/santaliReverseEngineeredMind';
 import {
   applyDomanSahuSameerStandard,
-  applySameerSurgeonGate,
-  auditSameerCompliance,
   getDomanSahuSameerPromptDirectives
 } from './src/lib/domanSahuSameerUtrahiRules';
 import {
-  detectInputLanguage,
   buildSanthalParganaUnderstandingHints,
   extractSanthalParganaRagContext,
   buildUnifiedSanthalParganaSystemInstruction,
-  lookupSanthalParganaExact
+  lookupSanthalParganaExact,
+  resolveSanthalParganaDirection
 } from './src/lib/santhalParganaEngine';
 
 dotenv.config();
@@ -1552,10 +1551,20 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
           const lookupWord = (normWord: string): string | undefined =>
             localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
           const holistic = enforceHolisticSantaliGrammar(src, lookupWord);
-          const repaired = SantaliZeroErrorEngine.repairTranslation(holistic, 'Santali (Devanagari)', src);
-          registerBidirectionalRuntimePair(src, repaired);
-          localVocabReverseCache[repaired] = src;
-          return repaired;
+          // Canonical finalize pipeline: this offline holistic-grammar fallback was previously
+          // the ONE path on this server that skipped the Doman Sahu 'Sameer' surgical gate
+          // entirely, letting Sanskritized visargas / unvoiced checked stops reach the user
+          // whenever the Gemini proxy was unavailable and Sarvam's own output was also used.
+          const finalized = SantaliZeroErrorEngine.finalizeSantaliTranslation(holistic, src, {
+            targetLang: 'Santali (Devanagari)',
+            registerPair: false
+          });
+          if (!finalized.audit.passed) {
+            console.warn(`[DomanSahuSameer] /api/gemini/stream offline-fallback compliance audit failed (score ${finalized.audit.score}): ${finalized.audit.issues.join('; ')}`);
+          }
+          registerBidirectionalRuntimePair(src, finalized.text);
+          localVocabReverseCache[finalized.text] = src;
+          return finalized.text;
         };
 
         const buildHolisticHindi = (srcSa: string): string => {
@@ -1567,8 +1576,17 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
         if (sarvamKey) {
           const sarvamRes = await callSarvamChat(sysInstr, userPrompt, [], sarvamKey);
           if (sarvamRes?.text) {
+            // Same canonical finalize pipeline — Sarvam's own chat completion is just as
+            // capable of leaking Hindi borrowings or non-Sameer-compliant orthography as any
+            // other upstream model, so it must pass through the same surgical gate. The gate
+            // (and its compliance audit) assumes Devanagari input, so normalize first in case
+            // Sarvam answered in Ol Chiki.
             const finalOut = isSantaliTarget
-              ? SantaliZeroErrorEngine.repairTranslation(sarvamRes.text, 'Santali (Devanagari)', sourceText || undefined)
+              ? SantaliZeroErrorEngine.finalizeSantaliTranslation(
+                  hasOlChiki(sarvamRes.text) ? olChikiToDevanagari(sarvamRes.text) : sarvamRes.text,
+                  sourceText || '',
+                  { targetLang: 'Santali (Devanagari)', registerPair: Boolean(sourceText) }
+                ).text
               : sarvamRes.text;
 
             res.write(`data: ${JSON.stringify({ text: finalOut })}\n\n`);
@@ -2755,18 +2773,25 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         return res.json({ translated_text: '', translatedText: '', source: 'empty', cached: true });
       }
 
-      const langDetection = detectInputLanguage(trimmedText);
-      const isAutoSource = !effectiveSourceLang || effectiveSourceLang.toLowerCase().includes('auto');
-      let isTargetHindi =
+      // This endpoint's callers (browser extension, REST clients) send short target codes
+      // ('hi'/'hin'/'sat') rather than the full labels the shared resolver expects; normalize
+      // once, then delegate to the SAME direction-resolution heuristic the client hybrid
+      // router uses (resolveSanthalParganaDirection), so auto-detect + "never translate
+      // Santali into Santali" + same-script Ol Chiki guard behave identically everywhere.
+      const requestedTargetIsHindi =
         effectiveTargetLang === 'hi' ||
         effectiveTargetLang === 'hin' ||
         effectiveTargetLang.toLowerCase().includes('hindi');
+      // IMPORTANT: when the request isn't asking for Hindi, pass the ORIGINAL target label
+      // through unchanged (not a synthetic "Santali (Devanagari)") — resolveSanthalParganaDirection
+      // regex-matches the target string for "Ol Chiki" to detect a same-script Ol Chiki ->
+      // Ol Chiki request (which must flip to Hindi, since there's no script conversion to do);
+      // collapsing it to a fixed label here would silently defeat that check.
+      const normalizedTargetLangLabel = requestedTargetIsHindi ? 'Hindi' : (effectiveTargetLang || 'Santali (Devanagari)');
 
-      // CRITICAL AUTO-DETECT FIX: If user sent Santhal Pargana Santali text with auto source
-      // and target was Santali, flip target to Hindi so it accurately translates Santali -> Hindi!
-      if (isAutoSource && langDetection.isSantali && !isTargetHindi) {
-        isTargetHindi = true;
-      }
+      const directionResolution = resolveSanthalParganaDirection(trimmedText, effectiveSourceLang, normalizedTargetLangLabel);
+      const langDetection = directionResolution.langDetection;
+      const isTargetHindi = !directionResolution.isTargetSantali;
 
       const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetHindi ? 'sa_to_hi' : 'hi_to_sa';
       const cacheKey = `sp_v5_${trimmedText.toLowerCase()}_${direction}_${script}`;
@@ -2983,14 +3008,20 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       }
 
       // Non-destructive polish & runtime pair registration (NEVER overwrite neural output with crude regexes!)
+      // Canonical finalize pipeline (repair -> Doman Sahu 'Sameer' surgical gate -> compliance
+      // audit) — the SAME composition used by the client hybrid router, so a Santali output
+      // doesn't drift in quality depending on whether the client or this server endpoint
+      // ultimately produced it.
       if (!isTargetHindi && translatedResult) {
-        translatedResult = applySameerSurgeonGate(
-          SantaliZeroErrorEngine.repairTranslation(
-            translatedResult,
-            'Santali (Devanagari)',
-            trimmedText
-          )
+        const finalized = SantaliZeroErrorEngine.finalizeSantaliTranslation(
+          translatedResult,
+          trimmedText,
+          { targetLang: 'Santali (Devanagari)', registerPair: false }
         );
+        translatedResult = finalized.text;
+        if (!finalized.audit.passed) {
+          console.warn(`[DomanSahuSameer] /api/translate compliance audit failed (score ${finalized.audit.score}): ${finalized.audit.issues.join('; ')}`);
+        }
         registerBidirectionalRuntimePair(trimmedText, translatedResult);
         localVocabReverseCache[translatedResult] = trimmedText;
         if (isPureSantaliOutput(translatedResult, trimmedText)) {

@@ -2180,12 +2180,27 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
       
       if (currentTranslateRun.current !== runId) return;
       const rawFinalText = chunkTextAcc.replace(/<reasoning>[\s\S]*?(?:<\/reasoning>|$)/g, '').replace('[END_OF_TRANSLATION]', '').trim();
-      const finalDisplayableText = targetLang.includes('Santali')
-        ? SantaliZeroErrorEngine.repairTranslation(rawFinalText, targetLang, cleanInput)
-        : rawFinalText;
+      // Document/attachment mode streams raw Gemini text directly (no structured JSON step),
+      // so unlike the main hybrid pipeline it previously relied ENTIRELY on prompt compliance
+      // with zero verification — this was the one Santali-output path with no Doman Sahu
+      // 'Sameer' surgical gate at all. Route it through the same canonical finalize pipeline
+      // used everywhere else once streaming completes (not per-chunk, to avoid re-running the
+      // full gate on an ever-growing string on every SSE chunk). The gate operates on
+      // Devanagari ONLY (matching every other call site, e.g. hybridTranslationRouter.ts) — if
+      // Gemini streamed Ol Chiki back, normalize to Devanagari, gate it, then re-derive both
+      // scripts so an explicit Ol Chiki target still displays Ol Chiki as primary, unchanged
+      // from the pre-existing behavior.
+      let finalDisplayableText = rawFinalText;
       if (targetLang.includes('Santali')) {
-        const dualDoc = getDualScriptSantali(finalDisplayableText);
+        const wantsOlChikiPrimary = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(targetLang);
+        const devaForGate = isOlChiki(rawFinalText) ? olChikiToDevanagari(rawFinalText) : rawFinalText;
+        const gatedDeva = SantaliZeroErrorEngine.finalizeSantaliTranslation(devaForGate, cleanInput, {
+          targetLang: 'Santali (Devanagari)',
+          registerPair: true
+        }).text;
+        const dualDoc = getDualScriptSantali(gatedDeva);
         setDualScriptOutput({ deva: dualDoc.deva, olChiki: dualDoc.olChiki });
+        finalDisplayableText = wantsOlChikiPrimary ? dualDoc.olChiki : dualDoc.deva;
       } else {
         setDualScriptOutput(null);
       }

@@ -583,6 +583,78 @@ export function detectInputLanguage(rawText: string): LanguageDetectionResult {
   return { language: 'hindi', isSantali: false, confidence: 0.5, matchedSignals: [] };
 }
 
+export interface SanthalParganaDirectionResolution {
+  /** Final source language label to carry into the translation pipeline. */
+  effectiveSourceLang: string;
+  /** Final target language label to carry into the translation pipeline. */
+  effectiveTargetLang: string;
+  /** Whether the resolved target is Santhal Pargana Santali (vs. Hindi). */
+  isTargetSantali: boolean;
+  /** The underlying language detection used to make the decision, for logging/telemetry. */
+  langDetection: LanguageDetectionResult;
+}
+
+/**
+ * SINGLE SOURCE OF TRUTH for "auto-detect + safe direction" resolution, used identically by
+ * the client hybrid pipeline (`hybridTranslationRouter.ts`) and the server REST/stream
+ * endpoints (`server.ts`). Previously this exact heuristic (plus its "never translate Santali
+ * into Santali" and "same-script Ol Chiki<->Ol Chiki is actually a Hindi request" guards) was
+ * duplicated independently in both places, risking silent drift if one side's fix wasn't
+ * mirrored to the other — the direction two different request paths resolve for the SAME
+ * input text must always agree, or a user gets a different translation depending on which
+ * endpoint happened to serve their request.
+ *
+ * Rules (in order):
+ * 1. Auto-detected source + Santali input + Santali target requested -> flip target to Hindi
+ *    (translating Santali into Santali would otherwise corrupt the input).
+ * 2. Auto-detected source otherwise resolves to the detected language (Santali/English/Hindi).
+ * 3. Explicit Santali source + Santali target, where source and target scripts are the SAME
+ *    (both Devanagari or both Ol Chiki) -> flip target to Hindi (there is no script conversion
+ *    to do, so a same-script "Santali -> Santali" request is actually "Santali -> Hindi").
+ *    A genuine Devanagari<->Ol Chiki script-conversion request is left alone.
+ */
+export function resolveSanthalParganaDirection(
+  rawText: string,
+  sourceLang: string | undefined,
+  targetLang: string | undefined
+): SanthalParganaDirectionResolution {
+  const trimmed = (rawText || '').trim();
+  const langDetection = detectInputLanguage(trimmed);
+  const srcLower = (sourceLang || 'auto detect').toLowerCase();
+  const tgtLower = (targetLang || '').toLowerCase();
+  const isAutoSource = !srcLower || srcLower.includes('auto');
+
+  let effectiveSourceLang = sourceLang || 'auto detect';
+  let effectiveTargetLang = targetLang || '';
+  let isTargetSantali = tgtLower.includes('santali');
+
+  if (isAutoSource) {
+    if (langDetection.isSantali) {
+      effectiveSourceLang =
+        langDetection.language === 'santali_olchiki'
+          ? 'Santali (Ol Chiki)'
+          : 'Santali (Devanagari)';
+      if (isTargetSantali) {
+        effectiveTargetLang = 'Hindi';
+        isTargetSantali = false;
+      }
+    } else if (langDetection.language === 'english') {
+      effectiveSourceLang = 'English';
+    } else {
+      effectiveSourceLang = 'Hindi';
+    }
+  } else if (srcLower.includes('santali') && isTargetSantali) {
+    const srcWantsOlChiki = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(sourceLang || '') || hasOlChiki(trimmed);
+    const tgtWantsOlChiki = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(targetLang || '');
+    if (srcWantsOlChiki === tgtWantsOlChiki) {
+      effectiveTargetLang = 'Hindi';
+      isTargetSantali = false;
+    }
+  }
+
+  return { effectiveSourceLang, effectiveTargetLang, isTargetSantali, langDetection };
+}
+
 // ============================================================================
 // 4. SANTHAL PARGANA COLLOQUIAL MORPHOLOGY & CLITIC DECODER (FOR SANTALI INPUT)
 // ============================================================================
