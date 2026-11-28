@@ -412,6 +412,61 @@ class SantaliTTSService {
   }
 
   /**
+   * Warms the audio cache for `text` WITHOUT playing anything — call this as soon as a
+   * translation finishes (before the user has pressed Play) so that by the time they press
+   * Play, speak() finds every chunk already cached and plays instantly instead of waiting on
+   * a fresh network round-trip + neural TTS synthesis (typically the dominant source of
+   * "Play feels slow" — the synthesis itself, not any client-side processing).
+   *
+   * Uses the SAME chunk-splitting, phonetic preparation, and engine-selection order as speak(),
+   * so the cache keys it populates are guaranteed to be the ones speak() will look up.
+   * Fire-and-forget: never throws, never blocks the caller, and silently does nothing if the
+   * preferred engine is on cooldown (speak() will just fall through to the next engine itself,
+   * same as it always has — prefetch is a pure optimization, never a requirement for speak()
+   * to work).
+   */
+  public async prefetch(text: string, options: SantaliSpeechOptions = {}): Promise<void> {
+    try {
+      const opts: SantaliSpeechOptions = {
+        speaker: this.currentSpeaker || 'ritu',
+        model: 'bulbul:v3',
+        engine: this.preferredEngine,
+        ...options
+      };
+      const dialect = opts.dialect || this.currentDialect;
+      const tonality = opts.tonality || this.currentTonality;
+
+      const rawText = (text || '').trim();
+      if (!rawText) return;
+
+      const rawChunks = splitTextIntoTtsChunks(rawText);
+      const requestedEngine = opts.engine || this.preferredEngine || 'auto';
+
+      for (const rawChunk of rawChunks) {
+        const processedChunk = prepareSantaliPhoneticsForSpeech(rawChunk, { dialect, tonality }).slice(0, TTS_API_HARD_LIMIT);
+        if (!processedChunk) continue;
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        try {
+          if ((requestedEngine === 'sarvam' || requestedEngine === 'auto') && Date.now() >= this.sarvamCooldownUntil) {
+            const config = this.getSarvamAcousticConfig(opts);
+            await this.fetchAndCacheSarvamAudio(processedChunk, config, controller.signal);
+          } else if (requestedEngine === 'bhashini' && Date.now() >= this.bhashiniCooldownUntil) {
+            await this.fetchAndCacheBhashiniAudio(processedChunk, opts, controller.signal);
+          }
+        } catch {
+          // Best-effort warm-up only; speak() will fetch fresh if this failed to cache anything.
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+    } catch {
+      // Never let a prefetch failure surface to the caller.
+    }
+  }
+
+  /**
    * Speaks the given Santali text using Sarvam AI Text-to-Speech API
    * with seamless WebSpeech fallback. Guarantees single audio stream execution.
    */
@@ -664,6 +719,82 @@ class SantaliTTSService {
   /**
    * Call Sarvam AI Server Proxy to generate high-fidelity audio with caching
    */
+  /**
+   * Fetches (or returns from cache) Sarvam TTS audio for ONE chunk. Pure data-fetch — no
+   * playback, no activeRequestId gating — so it can be shared between the real play path
+   * (which wraps it with this.currentAbortController for barge-in cancellation) and
+   * prefetch() (which warms the cache ahead of the user ever pressing Play, using its own
+   * independent, short-lived AbortController that stop() never touches).
+   */
+  private async fetchAndCacheSarvamAudio(
+    text: string,
+    config: {
+      target_language_code: string;
+      speaker: string;
+      pitch: number;
+      pace: number;
+      loudness: number;
+      model: string;
+    },
+    signal: AbortSignal
+  ): Promise<string | null> {
+    const ttsKey = `sarvam_${text.trim()}_${config.target_language_code}_${config.speaker}_${config.pace}_${config.model}`;
+    const cached = SantaliTTSService.audioCache.get(ttsKey);
+    if (cached) return cached;
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const userSarvamKey = typeof window !== 'undefined' ? localStorage.getItem('sarvam_api_key') : null;
+    if (userSarvamKey) {
+      headers['x-sarvam-key'] = userSarvamKey.trim();
+    }
+    attachUserIdentityHeaders(headers);
+
+    let res: Response;
+    try {
+      res = await fetch('/api/sarvam-tts', {
+        method: 'POST',
+        headers,
+        signal,
+        body: JSON.stringify({
+          text,
+          target_language_code: config.target_language_code,
+          speaker: config.speaker,
+          pitch: config.pitch,
+          pace: config.pace,
+          loudness: config.loudness,
+          model: config.model,
+          enable_preprocessing: true
+        })
+      });
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        this.sarvamCooldownUntil = Date.now() + 60000;
+      }
+      return null;
+    }
+
+    if (!res.ok) {
+      this.sarvamCooldownUntil = Date.now() + 60000;
+      return null;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (data.available === false || !data.audios || !Array.isArray(data.audios) || data.audios.length === 0) {
+      if (data.available === false) {
+        this.sarvamCooldownUntil = Date.now() + 60000;
+      }
+      return null;
+    }
+
+    const base64Audio = data.audios[0];
+    if (SantaliTTSService.audioCache.size > 200) {
+      const firstK = SantaliTTSService.audioCache.keys().next().value;
+      if (firstK) SantaliTTSService.audioCache.delete(firstK);
+    }
+    SantaliTTSService.audioCache.set(ttsKey, base64Audio);
+    return base64Audio;
+  }
+
   private async speakWithSarvamAI(
     text: string,
     id: string,
@@ -679,76 +810,21 @@ class SantaliTTSService {
     requestId: number,
     onStateChange?: (speakingId: string | null) => void
   ): Promise<boolean> {
-    const ttsKey = `sarvam_${text.trim()}_${config.target_language_code}_${config.speaker}_${config.pace}_${config.model}`;
-    let base64Audio = SantaliTTSService.audioCache.get(ttsKey);
+    const abortController = new AbortController();
+    this.currentAbortController = abortController;
+    const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
 
-    if (!base64Audio) {
-      const abortController = new AbortController();
-      this.currentAbortController = abortController;
-
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const userSarvamKey = typeof window !== 'undefined' ? localStorage.getItem('sarvam_api_key') : null;
-      if (userSarvamKey) {
-        headers['x-sarvam-key'] = userSarvamKey.trim();
+    let base64Audio: string | null;
+    try {
+      base64Audio = await this.fetchAndCacheSarvamAudio(text, config, abortController.signal);
+    } finally {
+      clearTimeout(timeoutTimer);
+      if (this.currentAbortController === abortController) {
+        this.currentAbortController = null;
       }
-      attachUserIdentityHeaders(headers);
-
-      let res: Response;
-      const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
-      try {
-        res = await fetch('/api/sarvam-tts', {
-          method: 'POST',
-          headers,
-          signal: abortController.signal,
-          body: JSON.stringify({
-            text,
-            target_language_code: config.target_language_code,
-            speaker: config.speaker,
-            pitch: config.pitch,
-            pace: config.pace,
-            loudness: config.loudness,
-            model: config.model,
-            enable_preprocessing: true
-          })
-        });
-      } catch (err: any) {
-        if (err?.name !== 'AbortError') {
-          this.sarvamCooldownUntil = Date.now() + 60000;
-        }
-        return false;
-      } finally {
-        clearTimeout(timeoutTimer);
-        if (this.currentAbortController === abortController) {
-          this.currentAbortController = null;
-        }
-      }
-
-      if (requestId !== this.activeRequestId) {
-        return false;
-      }
-
-      if (!res.ok) {
-        this.sarvamCooldownUntil = Date.now() + 60000;
-        return false;
-      }
-
-      const data = await res.json().catch(() => ({}));
-      if (data.available === false || !data.audios || !Array.isArray(data.audios) || data.audios.length === 0) {
-        if (data.available === false) {
-          this.sarvamCooldownUntil = Date.now() + 60000;
-        }
-        return false;
-      }
-
-      base64Audio = data.audios[0];
-      if (SantaliTTSService.audioCache.size > 200) {
-        const firstK = SantaliTTSService.audioCache.keys().next().value;
-        if (firstK) SantaliTTSService.audioCache.delete(firstK);
-      }
-      SantaliTTSService.audioCache.set(ttsKey, base64Audio);
     }
 
-    if (requestId !== this.activeRequestId) {
+    if (requestId !== this.activeRequestId || !base64Audio) {
       return false;
     }
 
@@ -758,6 +834,68 @@ class SantaliTTSService {
   /**
    * Call Bhashini ULCA Regional Voice Proxy for authentic Santali speech synthesis
    */
+  /**
+   * Fetches (or returns from cache) Bhashini TTS audio for ONE chunk. Same pure-fetch
+   * split as fetchAndCacheSarvamAudio — shared by the real play path and prefetch().
+   */
+  private async fetchAndCacheBhashiniAudio(
+    text: string,
+    options: SantaliSpeechOptions,
+    signal: AbortSignal
+  ): Promise<string | null> {
+    const udyatKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_udyat_key') : null;
+    const inferenceKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_inference_key') : null;
+
+    const ttsKey = `bhashini_${text.trim()}_${options.lang || 'sat'}_${options.bhashiniGender || 'female'}`;
+    const cached = SantaliTTSService.audioCache.get(ttsKey);
+    if (cached) return cached;
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
+    if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+    attachUserIdentityHeaders(headers);
+
+    let res: Response;
+    try {
+      res = await fetch('/api/bhashini-tts', {
+        method: 'POST',
+        headers,
+        signal,
+        body: JSON.stringify({
+          text,
+          lang: options.lang === 'hi' || options.lang === 'hi-IN' ? 'hi' : 'sat',
+          gender: options.bhashiniGender || (options.speaker === 'anand' || options.speaker === 'shubh' || options.speaker === 'aditya' || options.speaker === 'ratan' ? 'male' : 'female')
+        })
+      });
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        this.bhashiniCooldownUntil = Date.now() + 60000;
+      }
+      return null;
+    }
+
+    if (!res.ok) {
+      this.bhashiniCooldownUntil = Date.now() + 60000;
+      return null;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (data.available === false || !data.audios || !Array.isArray(data.audios) || data.audios.length === 0) {
+      if (data.available === false) {
+        this.bhashiniCooldownUntil = Date.now() + 60000;
+      }
+      return null;
+    }
+
+    const base64Audio = data.audios[0];
+    if (SantaliTTSService.audioCache.size > 200) {
+      const firstK = SantaliTTSService.audioCache.keys().next().value;
+      if (firstK) SantaliTTSService.audioCache.delete(firstK);
+    }
+    SantaliTTSService.audioCache.set(ttsKey, base64Audio);
+    return base64Audio;
+  }
+
   private async speakWithBhashini(
     text: string,
     id: string,
@@ -765,70 +903,23 @@ class SantaliTTSService {
     options: SantaliSpeechOptions,
     onStateChange?: (speakingId: string | null) => void
   ): Promise<boolean> {
-    const udyatKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_udyat_key') : null;
-    const inferenceKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_inference_key') : null;
+    const abortController = new AbortController();
+    this.currentAbortController = abortController;
+    const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
 
-    const ttsKey = `bhashini_${text.trim()}_${options.lang || 'sat'}_${options.bhashiniGender || 'female'}`;
-    let base64Audio = SantaliTTSService.audioCache.get(ttsKey);
-
-    if (!base64Audio) {
-      const abortController = new AbortController();
-      this.currentAbortController = abortController;
-
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
-      if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
-      attachUserIdentityHeaders(headers);
-
-      let res: Response;
-      const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
-      try {
-        res = await fetch('/api/bhashini-tts', {
-          method: 'POST',
-          headers,
-          signal: abortController.signal,
-          body: JSON.stringify({
-            text,
-            lang: options.lang === 'hi' || options.lang === 'hi-IN' ? 'hi' : 'sat',
-            gender: options.bhashiniGender || (options.speaker === 'anand' || options.speaker === 'shubh' || options.speaker === 'aditya' || options.speaker === 'ratan' ? 'male' : 'female')
-          })
-        });
-      } catch (err: any) {
-        if (err?.name !== 'AbortError') {
-          this.bhashiniCooldownUntil = Date.now() + 60000;
-        }
-        return false;
-      } finally {
-        clearTimeout(timeoutTimer);
-        if (this.currentAbortController === abortController) {
-          this.currentAbortController = null;
-        }
+    let base64Audio: string | null;
+    try {
+      base64Audio = await this.fetchAndCacheBhashiniAudio(text, options, abortController.signal);
+    } finally {
+      clearTimeout(timeoutTimer);
+      if (this.currentAbortController === abortController) {
+        this.currentAbortController = null;
       }
-
-      if (requestId !== this.activeRequestId) return false;
-
-      if (!res.ok) {
-        this.bhashiniCooldownUntil = Date.now() + 60000;
-        return false;
-      }
-
-      const data = await res.json().catch(() => ({}));
-      if (data.available === false || !data.audios || !Array.isArray(data.audios) || data.audios.length === 0) {
-        if (data.available === false) {
-          this.bhashiniCooldownUntil = Date.now() + 60000;
-        }
-        return false;
-      }
-
-      base64Audio = data.audios[0];
-      if (SantaliTTSService.audioCache.size > 200) {
-        const firstK = SantaliTTSService.audioCache.keys().next().value;
-        if (firstK) SantaliTTSService.audioCache.delete(firstK);
-      }
-      SantaliTTSService.audioCache.set(ttsKey, base64Audio);
     }
 
-    if (requestId !== this.activeRequestId) return false;
+    if (requestId !== this.activeRequestId || !base64Audio) {
+      return false;
+    }
 
     return this.playAudioFromBase64(base64Audio, id, requestId, options, onStateChange);
   }

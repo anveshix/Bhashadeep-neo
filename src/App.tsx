@@ -1901,23 +1901,44 @@ export default function App() {
     }
   };
 
+  // Shared with prefetchSpeech() below so the options object (and therefore the TTS audio
+  // cache key it produces) is byte-identical whether this text is warmed up in the background
+  // or actually played — a mismatch here would make prefetching silently useless.
+  const buildTTSOptions = (lang: string) => ({
+    lang,
+    speaker: ttsSettings.speaker || 'ritu',
+    model: 'bulbul:v3' as const,
+    engine: ttsSettings.engine || 'auto',
+    rate: ttsSettings.rate,
+    pitch: ttsSettings.pitch,
+    dialect: santaliTTS.getDialect(),
+    tonality: santaliTTS.getEmotionalTonality(),
+  });
+
   const speakText = (text: string, id: string, lang: string = 'hi-IN') => {
-    const safeText = (text || '').trim().slice(0, 480);
+    // NOTE: no 480-char pre-slice here — santaliTTS.speak() now splits long text into
+    // sentence-aware chunks internally and speaks all of it; truncating here would silently
+    // drop the end of any sentence/translation longer than 480 chars before it ever reached
+    // that chunking logic.
+    const safeText = (text || '').trim();
     santaliTTS.speak(
       safeText,
       id,
-      {
-        lang,
-        speaker: ttsSettings.speaker || 'ritu',
-        model: 'bulbul:v3',
-        engine: ttsSettings.engine || 'auto',
-        rate: ttsSettings.rate,
-        pitch: ttsSettings.pitch,
-        dialect: santaliTTS.getDialect(),
-        tonality: santaliTTS.getEmotionalTonality(),
-      },
+      buildTTSOptions(lang),
       (activeSpeakingId) => setSpeakingId(activeSpeakingId)
     );
+  };
+
+  // Warms the TTS audio cache for `text` in the background, as soon as it's available (right
+  // after a translation completes), so the Play button's actual speakText() call almost
+  // always finds the audio already cached and starts playback instantly — the perceptible
+  // "Play feels slow" delay is the network round-trip + neural TTS synthesis, not anything the
+  // client does, and that cost only has to be paid once if we pay it ahead of time instead of
+  // at the moment the user is impatiently waiting on it.
+  const prefetchSpeech = (text: string, lang: string = 'hi-IN') => {
+    const safeText = (text || '').trim();
+    if (!safeText) return;
+    santaliTTS.prefetch(safeText, buildTTSOptions(lang)).catch(() => {});
   };
 
   // Frontend feedback/correction database submissions are disabled (backend-only updates).
@@ -2016,8 +2037,13 @@ export default function App() {
                 deva: result.santaliDevanagari,
                 olChiki: result.santaliOlChiki
               });
+              // Warm the cache for whichever script the user currently has selected to view
+              // (speakText's click handlers read santaliScriptMode at click time) — by the
+              // time they press Play, it's almost always already fetched.
+              prefetchSpeech(santaliScriptMode === 'olchiki' && result.santaliOlChiki ? result.santaliOlChiki : result.santaliDevanagari);
             } else {
               setDualScriptOutput(null);
+              if (result.translatedText) prefetchSpeech(result.translatedText);
             }
             setIsTranslating(false);
             setTranslationProgress('');
