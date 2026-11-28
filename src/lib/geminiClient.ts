@@ -1,3 +1,5 @@
+import { attachUserIdentityHeaders } from './currentUserIdentity';
+
 export interface GenerateContentParams {
   model?: string;
   contents: any;
@@ -37,6 +39,7 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
         if (customKey) {
           headers['x-custom-gemini-key'] = customKey;
         }
+        attachUserIdentityHeaders(headers);
 
         const res = await fetch('/api/gemini/generate', {
           method: 'POST',
@@ -68,6 +71,7 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
         if (customKey) {
           headers['x-custom-gemini-key'] = customKey;
         }
+        attachUserIdentityHeaders(headers);
 
         const res = await fetch('/api/gemini/stream', {
           method: 'POST',

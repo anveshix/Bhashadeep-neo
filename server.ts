@@ -4,7 +4,6 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { WebSocketServer, WebSocket } from 'ws';
 import { createServer } from 'http';
 import crypto from 'crypto';
 import * as cheerio from 'cheerio';
@@ -24,6 +23,7 @@ import {
 } from './src/lib/santaliReverseEngine';
 import {
   devanagariToOlChiki,
+  hasOlChiki,
   olChikiToDevanagari
 } from './src/lib/santaliScriptBridge';
 import {
@@ -35,16 +35,14 @@ import {
 } from './src/lib/santaliReverseEngineeredMind';
 import {
   applyDomanSahuSameerStandard,
-  applySameerSurgeonGate,
-  auditSameerCompliance,
   getDomanSahuSameerPromptDirectives
 } from './src/lib/domanSahuSameerUtrahiRules';
 import {
-  detectInputLanguage,
   buildSanthalParganaUnderstandingHints,
   extractSanthalParganaRagContext,
   buildUnifiedSanthalParganaSystemInstruction,
-  lookupSanthalParganaExact
+  lookupSanthalParganaExact,
+  resolveSanthalParganaDirection
 } from './src/lib/santhalParganaEngine';
 
 dotenv.config();
@@ -63,6 +61,22 @@ const getDirname = () => {
 
 
 const currentDirname = getDirname();
+
+/**
+ * Constant-time string comparison to avoid timing side-channels when comparing
+ * secrets/hashes (PIN hashes, API keys) of potentially differing length.
+ */
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(String(a ?? ''), 'utf-8');
+  const bufB = Buffer.from(String(b ?? ''), 'utf-8');
+  if (bufA.length !== bufB.length) {
+    // Still run a constant-time compare against a same-length dummy buffer so the
+    // length mismatch itself doesn't short-circuit observably faster than a real compare.
+    crypto.timingSafeEqual(bufA, Buffer.alloc(bufA.length));
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 async function startServer() {
   const app = express();
@@ -148,6 +162,94 @@ async function startServer() {
   };
 
   app.use('/api/', apiRateLimiter);
+
+  // ==========================================
+  // SERVER-SIDE MONTHLY QUOTA ENFORCEMENT (paid AI/TTS/STT endpoints)
+  // ==========================================
+  // The ₹/month cost cap previously existed ONLY in the client's quotaManager (localStorage),
+  // which is purely advisory — any direct caller of these endpoints (or a user who clears
+  // localStorage) could exceed budget with zero server-side resistance. This middleware is a
+  // second, authoritative check against the same per-user `costInRs`/`monthlyLimitRs` fields
+  // already tracked in the server's auth registry (authUsersMap, declared below — referenced
+  // here via closure; safe because this middleware only ever runs once the server has finished
+  // booting and every request handler/const below is already initialized).
+  //
+  // Identity is read from x-user-uid / x-user-email headers (sent by the frontend's fetch
+  // helpers via attachUserIdentityHeaders). If a caller supplies their OWN API key for the
+  // service being hit (x-custom-gemini-key / x-sarvam-key / x-udyat-key / x-inference-key /
+  // x-bhashini-udyat-key / x-bhashini-inference-key), they are paying for that call themselves,
+  // so quota enforcement is skipped for that request. If no identity is present at all (legacy
+  // callers, or a user who hasn't logged in yet), the request is allowed through unmetered
+  // rather than guessing — this still closes the gap for the overwhelmingly common case of an
+  // identified logged-in user bypassing their own client-side cap.
+  const PAID_API_PATH_PREFIXES = [
+    '/api/gemini/generate',
+    '/api/gemini/stream',
+    '/api/miru/chat',
+    '/api/miru/lexicon-insight',
+    '/api/stt',
+    '/api/translate',
+    '/api/bhashini-translate',
+    '/api/sarvam-tts',
+    '/api/bhashini-tts',
+    '/api/v1/web-reader',
+    '/api/v1/extension/translate-batch'
+  ];
+  const CUSTOM_KEY_HEADER_NAMES = [
+    'x-custom-gemini-key',
+    'x-sarvam-key',
+    'x-udyat-key',
+    'x-inference-key',
+    'x-bhashini-udyat-key',
+    'x-bhashini-inference-key'
+  ];
+  // Mirrors the client's own coarse estimate (quotaManager.checkAndDeductQuota: ~120 tokens,
+  // ₹0.001/token) rather than metering exact per-provider cost, which varies per endpoint type.
+  const SERVER_QUOTA_ESTIMATED_TOKENS_PER_CALL = 120;
+  const SERVER_QUOTA_RS_PER_TOKEN = 0.001;
+
+  const serverQuotaGuard = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const isPaidPath = PAID_API_PATH_PREFIXES.some(p => req.path === p || req.path.startsWith(p));
+    if (!isPaidPath) return next();
+    if (CUSTOM_KEY_HEADER_NAMES.some(h => Boolean(req.headers[h]))) return next();
+
+    const uidHeader = String(req.headers['x-user-uid'] || '').trim();
+    const emailHeader = String(req.headers['x-user-email'] || '').trim().toLowerCase();
+    if (!uidHeader && !emailHeader) return next();
+
+    const user =
+      (uidHeader && authUsersMap.get(uidHeader)) ||
+      (emailHeader ? findServerUserByIdentifier(emailHeader) : undefined);
+    if (!user) return next();
+
+    const cleanUserEmail = (user.email || '').toLowerCase().trim();
+    if (user.role === 'admin' || SUPER_ADMIN_EMAILS_SERVER.includes(cleanUserEmail)) return next();
+
+    if ((user.costInRs || 0) >= (user.monthlyLimitRs || 100)) {
+      return res.status(429).json({
+        error: 'Monthly API cost limit reached. Operating in high-speed offline local fallback mode.',
+        code: 'QUOTA_EXCEEDED',
+        monthlyLimitRs: user.monthlyLimitRs,
+        costInRs: user.costInRs
+      });
+    }
+
+    // Deduct only after a successful (non-error) response, so failed upstream calls that never
+    // actually reached a paid provider don't count against the user's cap.
+    res.once('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        user.tokensUsed = (user.tokensUsed || 0) + SERVER_QUOTA_ESTIMATED_TOKENS_PER_CALL;
+        user.costInRs = Number(
+          ((user.costInRs || 0) + SERVER_QUOTA_ESTIMATED_TOKENS_PER_CALL * SERVER_QUOTA_RS_PER_TOKEN).toFixed(2)
+        );
+        user.updatedAt = Date.now();
+        persistAuthRegistry();
+      }
+    });
+
+    next();
+  };
+  app.use('/api/', serverQuotaGuard);
 
   // API Endpoints
   app.get('/api/health', (req, res) => {
@@ -1449,10 +1551,20 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
           const lookupWord = (normWord: string): string | undefined =>
             localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
           const holistic = enforceHolisticSantaliGrammar(src, lookupWord);
-          const repaired = SantaliZeroErrorEngine.repairTranslation(holistic, 'Santali (Devanagari)', src);
-          registerBidirectionalRuntimePair(src, repaired);
-          localVocabReverseCache[repaired] = src;
-          return repaired;
+          // Canonical finalize pipeline: this offline holistic-grammar fallback was previously
+          // the ONE path on this server that skipped the Doman Sahu 'Sameer' surgical gate
+          // entirely, letting Sanskritized visargas / unvoiced checked stops reach the user
+          // whenever the Gemini proxy was unavailable and Sarvam's own output was also used.
+          const finalized = SantaliZeroErrorEngine.finalizeSantaliTranslation(holistic, src, {
+            targetLang: 'Santali (Devanagari)',
+            registerPair: false
+          });
+          if (!finalized.audit.passed) {
+            console.warn(`[DomanSahuSameer] /api/gemini/stream offline-fallback compliance audit failed (score ${finalized.audit.score}): ${finalized.audit.issues.join('; ')}`);
+          }
+          registerBidirectionalRuntimePair(src, finalized.text);
+          localVocabReverseCache[finalized.text] = src;
+          return finalized.text;
         };
 
         const buildHolisticHindi = (srcSa: string): string => {
@@ -1464,8 +1576,17 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
         if (sarvamKey) {
           const sarvamRes = await callSarvamChat(sysInstr, userPrompt, [], sarvamKey);
           if (sarvamRes?.text) {
+            // Same canonical finalize pipeline — Sarvam's own chat completion is just as
+            // capable of leaking Hindi borrowings or non-Sameer-compliant orthography as any
+            // other upstream model, so it must pass through the same surgical gate. The gate
+            // (and its compliance audit) assumes Devanagari input, so normalize first in case
+            // Sarvam answered in Ol Chiki.
             const finalOut = isSantaliTarget
-              ? SantaliZeroErrorEngine.repairTranslation(sarvamRes.text, 'Santali (Devanagari)', sourceText || undefined)
+              ? SantaliZeroErrorEngine.finalizeSantaliTranslation(
+                  hasOlChiki(sarvamRes.text) ? olChikiToDevanagari(sarvamRes.text) : sarvamRes.text,
+                  sourceText || '',
+                  { targetLang: 'Santali (Devanagari)', registerPair: Boolean(sourceText) }
+                ).text
               : sarvamRes.text;
 
             res.write(`data: ${JSON.stringify({ text: finalOut })}\n\n`);
@@ -2652,18 +2773,25 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         return res.json({ translated_text: '', translatedText: '', source: 'empty', cached: true });
       }
 
-      const langDetection = detectInputLanguage(trimmedText);
-      const isAutoSource = !effectiveSourceLang || effectiveSourceLang.toLowerCase().includes('auto');
-      let isTargetHindi =
+      // This endpoint's callers (browser extension, REST clients) send short target codes
+      // ('hi'/'hin'/'sat') rather than the full labels the shared resolver expects; normalize
+      // once, then delegate to the SAME direction-resolution heuristic the client hybrid
+      // router uses (resolveSanthalParganaDirection), so auto-detect + "never translate
+      // Santali into Santali" + same-script Ol Chiki guard behave identically everywhere.
+      const requestedTargetIsHindi =
         effectiveTargetLang === 'hi' ||
         effectiveTargetLang === 'hin' ||
         effectiveTargetLang.toLowerCase().includes('hindi');
+      // IMPORTANT: when the request isn't asking for Hindi, pass the ORIGINAL target label
+      // through unchanged (not a synthetic "Santali (Devanagari)") — resolveSanthalParganaDirection
+      // regex-matches the target string for "Ol Chiki" to detect a same-script Ol Chiki ->
+      // Ol Chiki request (which must flip to Hindi, since there's no script conversion to do);
+      // collapsing it to a fixed label here would silently defeat that check.
+      const normalizedTargetLangLabel = requestedTargetIsHindi ? 'Hindi' : (effectiveTargetLang || 'Santali (Devanagari)');
 
-      // CRITICAL AUTO-DETECT FIX: If user sent Santhal Pargana Santali text with auto source
-      // and target was Santali, flip target to Hindi so it accurately translates Santali -> Hindi!
-      if (isAutoSource && langDetection.isSantali && !isTargetHindi) {
-        isTargetHindi = true;
-      }
+      const directionResolution = resolveSanthalParganaDirection(trimmedText, effectiveSourceLang, normalizedTargetLangLabel);
+      const langDetection = directionResolution.langDetection;
+      const isTargetHindi = !directionResolution.isTargetSantali;
 
       const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetHindi ? 'sa_to_hi' : 'hi_to_sa';
       const cacheKey = `sp_v5_${trimmedText.toLowerCase()}_${direction}_${script}`;
@@ -2880,14 +3008,20 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       }
 
       // Non-destructive polish & runtime pair registration (NEVER overwrite neural output with crude regexes!)
+      // Canonical finalize pipeline (repair -> Doman Sahu 'Sameer' surgical gate -> compliance
+      // audit) — the SAME composition used by the client hybrid router, so a Santali output
+      // doesn't drift in quality depending on whether the client or this server endpoint
+      // ultimately produced it.
       if (!isTargetHindi && translatedResult) {
-        translatedResult = applySameerSurgeonGate(
-          SantaliZeroErrorEngine.repairTranslation(
-            translatedResult,
-            'Santali (Devanagari)',
-            trimmedText
-          )
+        const finalized = SantaliZeroErrorEngine.finalizeSantaliTranslation(
+          translatedResult,
+          trimmedText,
+          { targetLang: 'Santali (Devanagari)', registerPair: false }
         );
+        translatedResult = finalized.text;
+        if (!finalized.audit.passed) {
+          console.warn(`[DomanSahuSameer] /api/translate compliance audit failed (score ${finalized.audit.score}): ${finalized.audit.issues.join('; ')}`);
+        }
         registerBidirectionalRuntimePair(trimmedText, translatedResult);
         localVocabReverseCache[translatedResult] = trimmedText;
         if (isPureSantaliOutput(translatedResult, trimmedText)) {
@@ -3373,7 +3507,32 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   };
 
   // Cryptographic HMAC-SHA256 Admin Session Tokens (for approved Super Admin EVV/MPIN logins)
-  const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_SECRET_KEY || crypto.randomBytes(32).toString('hex');
+  // CRITICAL: Must survive process restarts/redeploys, or every admin session silently invalidates.
+  // Priority: explicit env secret > explicit env admin key > a secret persisted to disk > freshly generated+persisted.
+  const ADMIN_SESSION_SECRET_FILE = path.join(process.cwd(), '.bhashadeep-admin-secret.json');
+  const resolveAdminSessionSecret = (): string => {
+    if (process.env.ADMIN_SESSION_SECRET) return process.env.ADMIN_SESSION_SECRET;
+    if (process.env.ADMIN_SECRET_KEY) return process.env.ADMIN_SECRET_KEY;
+    try {
+      if (fs.existsSync(ADMIN_SESSION_SECRET_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(ADMIN_SESSION_SECRET_FILE, 'utf-8'));
+        if (parsed && typeof parsed.secret === 'string' && parsed.secret.length >= 32) {
+          return parsed.secret;
+        }
+      }
+    } catch {
+      // Fall through to generating a fresh persisted secret
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    try {
+      fs.writeFileSync(ADMIN_SESSION_SECRET_FILE, JSON.stringify({ secret: generated, createdAt: Date.now() }), 'utf-8');
+      console.warn('[BhashaDeep] ADMIN_SESSION_SECRET not set via env; generated and persisted a local secret at .bhashadeep-admin-secret.json. Set ADMIN_SESSION_SECRET in production for multi-instance deployments.');
+    } catch {
+      console.warn('[BhashaDeep] ADMIN_SESSION_SECRET not set and could not be persisted to disk; admin sessions will invalidate on restart. Set ADMIN_SESSION_SECRET in your environment.');
+    }
+    return generated;
+  };
+  const ADMIN_SESSION_SECRET = resolveAdminSessionSecret();
 
   const issueAdminSessionToken = (uid: string, email: string): string => {
     const exp = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
@@ -3408,7 +3567,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     const authHeader = req.headers['authorization'] as string | undefined;
     const adminSessionHeader = req.headers['x-admin-session'] as string | undefined;
 
-    if (envAdminKey && adminKey && adminKey === envAdminKey) {
+    if (envAdminKey && adminKey && timingSafeStringEqual(adminKey, envAdminKey)) {
       return next();
     }
 
@@ -4295,7 +4454,10 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       }
 
       const isMatch = Boolean(
-        user.mpinHash && (user.mpinHash.toLowerCase() === cleanHash || (cleanLegacy && user.mpinHash === cleanLegacy))
+        user.mpinHash && (
+          timingSafeStringEqual(user.mpinHash.toLowerCase(), cleanHash) ||
+          (cleanLegacy && timingSafeStringEqual(user.mpinHash, cleanLegacy))
+        )
       );
 
       if (!isMatch) {
@@ -4448,9 +4610,31 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   });
 
   // 4. Minimal Non-PII Session Status Refresh (Checks live Google Sheet TRUE/FALSE checkbox first)
+  // Rudimentary per-identifier throttle so this unauthenticated polling endpoint
+  // can't be used to rapidly enumerate account existence/status across many addresses.
+  const statusCheckAttempts = new Map<string, { count: number; resetTime: number }>();
+  const isStatusCheckThrottled = (key: string): boolean => {
+    const now = Date.now();
+    const windowMs = 60 * 1000;
+    const maxAttempts = 20;
+    let rec = statusCheckAttempts.get(key);
+    if (!rec || rec.resetTime < now) {
+      rec = { count: 1, resetTime: now + windowMs };
+      statusCheckAttempts.set(key, rec);
+      return false;
+    }
+    rec.count++;
+    return rec.count > maxAttempts;
+  };
+
   app.post('/api/auth/status-check', async (req, res) => {
-    await syncApprovalsFromGoogleSheetCsv(true).catch(() => false);
     const { uid, evvId, email } = req.body || {};
+    const throttleKey = `${req.ip || 'unknown'}:${String(uid || email || evvId || '').toLowerCase().trim()}`;
+    if (isStatusCheckThrottled(throttleKey)) {
+      return res.status(429).json({ exists: false, error: 'Too many status checks. Please wait a moment.' });
+    }
+
+    await syncApprovalsFromGoogleSheetCsv(true).catch(() => false);
     const target =
       (uid && authUsersMap.get(String(uid).trim())) ||
       (email ? findServerUserByIdentifier(String(email)) : undefined) ||
@@ -4458,6 +4642,32 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     if (!target) {
       return res.json({ exists: false });
     }
+
+    // SECURITY: Without proof the caller owns this account (a verified Firebase ID token
+    // matching the record), only return the minimal fields needed for "is my pending
+    // registration approved yet?" polling — never spend, quota, role or full name, which
+    // would otherwise let anyone who can guess/derive a uid/email enumerate account data.
+    const authHeader = req.headers['authorization'] as string | undefined;
+    let isOwner = false;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const decoded = await verifyFirebaseIdToken(authHeader.slice(7).trim());
+      if (decoded && decoded.emailVerified) {
+        const decodedEmail = decoded.email.toLowerCase().trim();
+        isOwner =
+          decoded.uid === target.uid ||
+          target.linkedGoogleUid === decoded.uid ||
+          (target.email || '').toLowerCase().trim() === decodedEmail;
+      }
+    }
+
+    if (!isOwner) {
+      return res.json({
+        exists: true,
+        uid: target.uid,
+        status: target.status
+      });
+    }
+
     return res.json({
       exists: true,
       uid: target.uid,
@@ -4788,7 +4998,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   const authenticatedUserGuard = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const envAdminKey = process.env.ADMIN_SECRET_KEY;
     const adminKey = req.headers['x-admin-key'] as string | undefined;
-    if (envAdminKey && adminKey && adminKey === envAdminKey) return next();
+    if (envAdminKey && adminKey && timingSafeStringEqual(adminKey, envAdminKey)) return next();
 
     const authHeader = req.headers['authorization'] as string | undefined;
     if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -4849,19 +5059,11 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     res.json(batch);
   });
 
-  // WebSocket Server for Real-Time Streaming
-  const wss = new WebSocketServer({ server, path: '/stream' });
-
-  wss.on('connection', (ws: WebSocket) => {
-    console.log('📡 Voice Stream Client Connected');
-    
-    ws.on('message', async (message: string) => {
-      // Backend Gemini usage is deprecated. Logic moved to frontend.
-      // Keeping WS for potential future non-LLM streaming or signaling.
-    });
-
-    ws.on('close', () => console.log('📡 Voice Stream Client Disconnected'));
-  });
+  // NOTE: A `/stream` WebSocketServer previously lived here for real-time voice streaming.
+  // Backend Gemini usage over that socket was deprecated (logic moved to the frontend's SSE +
+  // MediaRecorder/VAD pipeline), leaving an unauthenticated, functionally-empty open WebSocket
+  // endpoint as pure attack surface. Removed; re-add properly authenticated if genuine duplex
+  // streaming is implemented in the future.
 
   // Public OAuth Verification Legal Routes (crawler-readable static HTML without login or JS requirement)
   const resolvePublicHtml = (filename: string): string | null => {

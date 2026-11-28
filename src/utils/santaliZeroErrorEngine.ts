@@ -4,7 +4,8 @@
  * and repairs morphological/orthographic patterns.
  */
 
-import { applySameerSurgeonGate } from '../lib/domanSahuSameerUtrahiRules';
+import { applySameerSurgeonGate, auditSameerCompliance, SameerComplianceAudit } from '../lib/domanSahuSameerUtrahiRules';
+import { registerBidirectionalRuntimePair } from '../lib/santaliReverseEngine';
 
 // Pure Dr. Doman Sahu 'Sameer' orthographic & diacritic normalizer (NO naive word-by-word string replacement)
 
@@ -366,6 +367,50 @@ export class SantaliZeroErrorEngine {
     }
 
     return SantaliZeroErrorEngine.repairSingleLine(devaNormalized, targetLang);
+  }
+
+  /**
+   * SINGLE SOURCE OF TRUTH for turning any raw Hindi -> Santali candidate (from Gemini, Sarvam,
+   * the offline holistic-grammar engine, or the reverse-engineered mind) into a FINAL,
+   * platform-wide-consistent Santhal Pargana (Utrahi) Devanagari translation.
+   *
+   * Every produced Santali string MUST pass through this pipeline, in this exact order,
+   * before reaching a user or being cached/learned from — previously this exact sequence
+   * (repair -> Doman Sahu 'Sameer' surgical gate -> compliance audit -> runtime-pair learning)
+   * was reimplemented ad hoc and INCONSISTENTLY across the client hybrid router, the server's
+   * `/api/translate`, `/api/miru/lexicon-insight`, and `/api/gemini/stream` endpoints — some
+   * paths applied the Sameer gate, some didn't, risking drift between what a user sees
+   * depending on which code path happened to serve their request.
+   *
+   * 1. `repairTranslation` — script normalization (Ol Chiki/Bengali/Odia -> Devanagari) +
+   *    halant/anunasik orthography + grammatical punctuation.
+   * 2. `applySameerSurgeonGate` — Dr. Doman Sahu 'Sameer' corpus-backed surgical standard:
+   *    eliminates Sanskritized visargas, enforces checked stops & voicing sandhi.
+   * 3. `auditSameerCompliance` — non-mutating compliance score/issues against the Sameer
+   *    standard, returned to the caller for telemetry/logging (never silently dropped).
+   * 4. `registerBidirectionalRuntimePair` — teaches the in-memory reverse-engineered mind this
+   *    verified Hindi<->Santali pair for future direct lookups, unless explicitly disabled.
+   */
+  static finalizeSantaliTranslation(
+    rawCandidate: string,
+    sourceText: string,
+    options: { targetLang?: string; registerPair?: boolean } = {}
+  ): { text: string; audit: SameerComplianceAudit } {
+    const { targetLang, registerPair = true } = options;
+
+    const repaired = SantaliZeroErrorEngine.repairTranslation(rawCandidate, targetLang, sourceText);
+    const gated = applySameerSurgeonGate(repaired);
+    const audit = auditSameerCompliance(sourceText, gated);
+
+    if (registerPair && gated && sourceText) {
+      try {
+        registerBidirectionalRuntimePair(sourceText, gated);
+      } catch {
+        // Non-fatal: runtime-pair learning is a best-effort enhancement, never blocks translation output.
+      }
+    }
+
+    return { text: gated, audit };
   }
 
   /**

@@ -8,6 +8,7 @@ import { validatePhoneticSantali, normalizeDialect, ValidationResult } from './l
 import { santaliTTS, SARVAM_SPEAKERS, TTSEngineType } from './lib/santaliTTSEngine';
 import { getDualScriptSantali, isOlChiki, devanagariToOlChiki, olChikiToDevanagari } from './lib/santaliScriptBridge';
 import { checkSpeechSupport, requestMicPermission, cleanupSpeechRecognition, MicState } from './lib/voiceManager';
+import { attachUserIdentityHeaders } from './lib/currentUserIdentity';
 import { getSpeechRecognitionLang, isDefaultHindiScriptSetup, enforceHindiDevanagariText, enforceLiveTypingHindiRule, transliterateToHindiAsync } from './lib/devanagariRuleEngine';
 import { SohraiRobot } from './components/SohraiRobot';
 import { getSantaliLinguisticContext, parseTextOrMarkdownContent, NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_GRAMMAR_PARADIGMS, searchFullSantaliDatabase } from './data/santaliGrammarContext';
@@ -1561,6 +1562,7 @@ export default function App() {
               if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
               const inferenceKey = localStorage.getItem('bhashini_inference_key');
               if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+              attachUserIdentityHeaders(headers);
 
               const resp = await fetch('/api/stt', {
                 method: 'POST',
@@ -2040,17 +2042,24 @@ export default function App() {
           }
         } finally {
           isAiStreamBusyRef.current = false;
-          const nextQueued = (pendingQueuedTextRef.current || sourceTextRef.current || '').trim();
-          const normQueued = (hindiScriptRuleActive && isDefaultHindiScriptSetup(sourceLang) && /[a-zA-Z]/.test(nextQueued))
-            ? enforceHindiDevanagariText(nextQueued, sourceLang).trim()
-            : nextQueued;
-          if (normQueued && normQueued !== cleanInput && normQueued !== lastCompletedAiSourceRef.current) {
-            pendingQueuedTextRef.current = '';
-            setTimeout(() => {
-              handleTranslate(sourceTextRef.current);
-            }, 30);
-          } else {
-            pendingQueuedTextRef.current = '';
+          // Only this run's own completion should decide whether to re-queue a follow-up
+          // translate. If a newer run already superseded this one (currentTranslateRun.current
+          // !== runId), that newer run owns isAiStreamBusyRef/queuing already — re-queuing here
+          // too would fire a second overlapping pipeline call (duplicate Bhashini/Gemini spend)
+          // for every fast keystroke instead of just the latest one.
+          if (currentTranslateRun.current === runId) {
+            const nextQueued = (pendingQueuedTextRef.current || sourceTextRef.current || '').trim();
+            const normQueued = (hindiScriptRuleActive && isDefaultHindiScriptSetup(sourceLang) && /[a-zA-Z]/.test(nextQueued))
+              ? enforceHindiDevanagariText(nextQueued, sourceLang).trim()
+              : nextQueued;
+            if (normQueued && normQueued !== cleanInput && normQueued !== lastCompletedAiSourceRef.current) {
+              pendingQueuedTextRef.current = '';
+              setTimeout(() => {
+                handleTranslate(sourceTextRef.current);
+              }, 30);
+            } else {
+              pendingQueuedTextRef.current = '';
+            }
           }
         }
 
@@ -2171,12 +2180,27 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
       
       if (currentTranslateRun.current !== runId) return;
       const rawFinalText = chunkTextAcc.replace(/<reasoning>[\s\S]*?(?:<\/reasoning>|$)/g, '').replace('[END_OF_TRANSLATION]', '').trim();
-      const finalDisplayableText = targetLang.includes('Santali')
-        ? SantaliZeroErrorEngine.repairTranslation(rawFinalText, targetLang, cleanInput)
-        : rawFinalText;
+      // Document/attachment mode streams raw Gemini text directly (no structured JSON step),
+      // so unlike the main hybrid pipeline it previously relied ENTIRELY on prompt compliance
+      // with zero verification — this was the one Santali-output path with no Doman Sahu
+      // 'Sameer' surgical gate at all. Route it through the same canonical finalize pipeline
+      // used everywhere else once streaming completes (not per-chunk, to avoid re-running the
+      // full gate on an ever-growing string on every SSE chunk). The gate operates on
+      // Devanagari ONLY (matching every other call site, e.g. hybridTranslationRouter.ts) — if
+      // Gemini streamed Ol Chiki back, normalize to Devanagari, gate it, then re-derive both
+      // scripts so an explicit Ol Chiki target still displays Ol Chiki as primary, unchanged
+      // from the pre-existing behavior.
+      let finalDisplayableText = rawFinalText;
       if (targetLang.includes('Santali')) {
-        const dualDoc = getDualScriptSantali(finalDisplayableText);
+        const wantsOlChikiPrimary = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(targetLang);
+        const devaForGate = isOlChiki(rawFinalText) ? olChikiToDevanagari(rawFinalText) : rawFinalText;
+        const gatedDeva = SantaliZeroErrorEngine.finalizeSantaliTranslation(devaForGate, cleanInput, {
+          targetLang: 'Santali (Devanagari)',
+          registerPair: true
+        }).text;
+        const dualDoc = getDualScriptSantali(gatedDeva);
         setDualScriptOutput({ deva: dualDoc.deva, olChiki: dualDoc.olChiki });
+        finalDisplayableText = wantsOlChikiPrimary ? dualDoc.olChiki : dualDoc.deva;
       } else {
         setDualScriptOutput(null);
       }
