@@ -58,6 +58,9 @@ const SantaliGrammarPlayground = React.lazy(() => import('./components/SantaliGr
 const MiruBot = React.lazy(() => import('./components/MiruBot').then(m => ({ default: m.MiruBot })));
 const WebReader = React.lazy(() => import('./components/WebReader').then(m => ({ default: m.WebReader })));
 const LiveInterpreter = React.lazy(() => import('./components/LiveInterpreter').then(m => ({ default: m.LiveInterpreter })));
+const MeruStandaloneApp = React.lazy(() => import('./components/MeruStandaloneApp').then(m => ({ default: m.MeruStandaloneApp })));
+import { meruHeartbeatMonitor, meruAutonomousEngine, HeartbeatSnapshot } from './lib/meruAutonomousEngine';
+import { localVectorCache } from './lib/localVectorCache';
 
 const TabLoadingSkeleton = () => (
   <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-4 text-cyan-400 min-h-[400px]">
@@ -497,8 +500,12 @@ const mergeSpeechChunks = (base: string, addition: string): string => {
 };
 
 export default function App() {
-  const [isAdminRoute, setIsAdminRoute] = useState(() => 
-    typeof window !== 'undefined' && (window.location.pathname === '/admin-secure-gateway' || window.location.hash.includes('admin'))
+  const [isAdminRoute, setIsAdminRoute] = useState(() =>
+    typeof window !== 'undefined' && (
+      window.location.pathname === '/admin-secure-gateway' ||
+      window.location.pathname === '/admin' ||
+      window.location.hash.includes('admin')
+    )
   );
   const [publicPath, setPublicPath] = useState<string>(() => {
     if (typeof window === 'undefined') return '/';
@@ -509,6 +516,38 @@ export default function App() {
     }
     return p;
   });
+
+  const [meruHeartbeat, setMeruHeartbeat] = useState<HeartbeatSnapshot>(() => meruHeartbeatMonitor.getSnapshot());
+  const [meruManualOpen, setMeruManualOpen] = useState(false);
+
+  useEffect(() => {
+    const unsub = meruHeartbeatMonitor.subscribe(setMeruHeartbeat);
+    const syncTimer = setTimeout(() => {
+      void localVectorCache.syncFromBackendCsvFeed(160);
+      void meruAutonomousEngine.refreshOfflineSnapshot();
+    }, 2000);
+    return () => {
+      unsub();
+      clearTimeout(syncTimer);
+    };
+  }, []);
+
+  const openMeruStandalone = () => {
+    setMeruManualOpen(true);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/meru') {
+      try { window.history.pushState({}, '', '/meru'); } catch {}
+    }
+    setPublicPath('/meru');
+  };
+
+  const returnFromMeruToPrimary = () => {
+    setMeruManualOpen(false);
+    meruHeartbeatMonitor.dismissAutoFailover();
+    if (typeof window !== 'undefined' && window.location.pathname === '/meru') {
+      try { window.history.pushState({}, '', '/'); } catch {}
+    }
+    setPublicPath('/');
+  };
 
   const navigatePublicPath = (targetPath: '/' | '/privacy-policy' | '/terms-of-service' | '/login') => {
     const resolvedPath = targetPath === '/login' ? '/' : targetPath;
@@ -524,7 +563,7 @@ export default function App() {
   useEffect(() => {
     const handleLocationChange = () => {
       const path = window.location.pathname;
-      setIsAdminRoute(path === '/admin-secure-gateway' || window.location.hash.includes('admin'));
+      setIsAdminRoute(path === '/admin-secure-gateway' || path === '/admin' || window.location.hash.includes('admin'));
       if (path === '/login') {
         try { window.history.replaceState({}, '', '/'); } catch {}
         setPublicPath('/');
@@ -1012,9 +1051,31 @@ export default function App() {
       subtitleEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [voiceSubtitles]);
-  // Open public access: no user registration or login required
-  const user: any = null;
-  const isAdmin = false;
+  // Open public access for all visitors; passively detect verified Super Admin for Admin Panel rights
+  const SUPER_ADMIN_EMAILS_CLIENT = ['pranav19.inteal5@gmail.com', 'pranav19feb87@gmail.com'];
+  const [user, setUser] = useState<any>(() => auth.currentUser);
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
+    const email = auth.currentUser?.email?.toLowerCase().trim() || '';
+    return SUPER_ADMIN_EMAILS_CLIENT.includes(email);
+  });
+
+  useEffect(() => {
+    const unsubAuth = auth.onAuthStateChanged((fbUser) => {
+      setUser(fbUser);
+      const email = fbUser?.email?.toLowerCase().trim() || '';
+      setIsAdmin(SUPER_ADMIN_EMAILS_CLIENT.includes(email));
+    });
+    return () => unsubAuth();
+  }, []);
+
+  const openAdminGateway = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.history.pushState({}, '', '/admin-secure-gateway');
+      } catch {}
+    }
+    setIsAdminRoute(true);
+  };
 
   const [securityState, setSecurityState] = useState(() => securitySandbox.getLockdownDetails());
 
@@ -2976,6 +3037,17 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
     return <TermsOfServicePage onNavigate={navigatePublicPath} />;
   }
 
+  if (publicPath === '/meru' || meruManualOpen || meruHeartbeat.autoFailoverActive) {
+    return (
+      <React.Suspense fallback={<TabLoadingSkeleton />}>
+        <MeruStandaloneApp
+          onReturnToPrimary={returnFromMeruToPrimary}
+          failoverTriggered={meruHeartbeat.autoFailoverActive}
+        />
+      </React.Suspense>
+    );
+  }
+
   if (isAdminRoute) {
     return (
       <React.Suspense fallback={<TabLoadingSkeleton />}>
@@ -3087,6 +3159,17 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
             {/* Compact Accessible Theme Selector (Day / System / Night) */}
              <ThemeSelector />
 
+             {/* Autonomous Meru AI Standalone Backup Trigger */}
+             <button
+               type="button"
+               onClick={openMeruStandalone}
+               title="Meru AI — Autonomous Offline & Backup Subsystem"
+               className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] border border-[var(--border)] rounded-xl transition-all text-xs font-bold cursor-pointer whitespace-nowrap"
+             >
+               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+               <span className="hidden lg:inline">Meru AI</span>
+             </button>
+
              {/* Standalone Chrome Extension 1-Click .ZIP & Studio Button */}
              <div className="flex items-center bg-[var(--primary-subtle)] border border-[var(--border)] rounded-xl p-0.5 shadow-2xs">
                <button
@@ -3134,7 +3217,20 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                          Admin Only
                        </span>
                      </div>
-                     {/* Frontend DB sync/enrichment tools removed under backend-only corpus policy */}
+                     <button
+                       onClick={() => { setIsToolsDropdownOpen(false); openAdminGateway(); }}
+                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-amber-500 transition-colors cursor-pointer"
+                     >
+                       <ShieldCheck className="w-4 h-4 text-amber-500" />
+                       <span>एडमिन पैनल व CSV सिंक (Admin Panel)</span>
+                     </button>
+                     <button
+                       onClick={() => { setIsToolsDropdownOpen(false); setCostDashboardOpen(true); }}
+                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
+                     >
+                       <Sparkles className="w-4 h-4 text-emerald-500" />
+                       <span>लागत व टेलीमेट्री (Cost Dashboard)</span>
+                     </button>
                      <button
                        onClick={() => { setIsToolsDropdownOpen(false); setExtensionModalOpen(true); }}
                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
@@ -3195,16 +3291,19 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                </button>
              </div>
 
-             {isAdmin && (
-               <button
-                 onClick={() => setCostDashboardOpen(true)}
-                 title="Admin Control Panel & System Telemetry"
-                 className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-600 dark:text-amber-300 border border-amber-400/40 rounded-xl transition-all text-xs font-bold shadow-2xs group cursor-pointer"
-               >
-                 <ShieldCheck className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
-                 <span className="hidden sm:inline">Admin Panel</span>
-               </button>
-             )}
+             <button
+               type="button"
+               onClick={openAdminGateway}
+               title={isAdmin ? 'Open Master Admin Nerve Center (Approvals, CSV Sync, Security & Settings)' : 'Admin Login & Master Control Panel'}
+               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all text-xs font-bold shadow-2xs group cursor-pointer whitespace-nowrap ${
+                 isAdmin
+                   ? 'bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-600 dark:text-amber-300 border-amber-400/50'
+                   : 'bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] border-[var(--border)]'
+               }`}
+             >
+               <ShieldCheck className={`w-3.5 h-3.5 ${isAdmin ? 'text-amber-500' : 'text-amber-500/80'} group-hover:scale-110 transition-transform`} />
+               <span className="hidden sm:inline">{isAdmin ? 'Admin Panel' : 'Admin'}</span>
+             </button>
 
           </div>
         </div>

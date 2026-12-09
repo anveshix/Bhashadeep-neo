@@ -55,6 +55,8 @@ import {
   estimateFallbackConfidence
 } from './server/inBandConfidenceExtractor';
 import { pilotRateLimiter } from './server/pilotRateLimiter';
+import { backendCsvSyncEngine } from './server/csvSyncEngine';
+import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
 dotenv.config();
 
@@ -146,7 +148,13 @@ async function startServer() {
         if (req.path === '/translate' && req.body && typeof req.body.text === 'string') {
           const trimmed = req.body.text.trim();
           const norm = trimmed.toLowerCase().replace(/[।.,!?:;"'“”‘’\(\)\[\]{}—–-]+$/g, '').replace(/\s+/g, ' ').trim();
-          if (localVocabCache[trimmed] || localVocabCache[norm] || localVocabReverseCache[trimmed] || localVocabReverseCache[norm]) {
+          if (
+            localVocabCache[trimmed] ||
+            localVocabCache[norm] ||
+            localVocabReverseCache[trimmed] ||
+            localVocabReverseCache[norm] ||
+            backendCsvSyncEngine.lookupExact(trimmed, 'auto')
+          ) {
             return true;
           }
           const targetLang = String(req.body.targetLang || 'Santali (Devanagari)');
@@ -160,15 +168,45 @@ async function startServer() {
 
   app.use('/api/', apiRateLimiter);
 
+  // Autonomous Decoupled "Meru AI" Backup Subsystem (Zero external cloud dependency)
+  app.use('/api/meru', createMeruBackupRouter());
+
+  // Automated Backend CSV Synchronization Read-Only Status & Client Vector Cache Delta Feed
+  app.get('/api/corpus/sync-status', (_req, res) => {
+    res.json(backendCsvSyncEngine.getSyncStatus());
+  });
+
+  app.get('/api/corpus/sync-delta', (req, res) => {
+    const since = Number(req.query.since || 0);
+    const limit = Number(req.query.limit || 250);
+    res.json(
+      backendCsvSyncEngine.getDeltaForVectorCache(
+        Number.isFinite(since) ? since : 0,
+        Number.isFinite(limit) ? limit : 250
+      )
+    );
+  });
+
   // API Endpoints
   app.get('/api/health', (req, res) => {
+    const csvSync = backendCsvSyncEngine.getSyncStatus();
     res.json({
       status: 'ok',
       engine: 'Santali Pro Max Real-Time',
+      meruBackup: 'operational',
+      csvSync: {
+        engine: csvSync.engine,
+        watcherActive: csvSync.watcherActive,
+        syncVersion: csvSync.syncVersion,
+        totalCorpusEntries: csvSync.totalCorpusEntries,
+        dropinTemplateEntries: csvSync.dropinTemplateEntries,
+        syncedFilesCount: csvSync.syncedFilesCount,
+        lastSyncAtMs: csvSync.lastSyncAtMs
+      },
       pilotReadiness: {
         writeOnlyTelemetry: writeOnlyTelemetryDb.getWriteOnlyHealthCounters(),
         rateLimiter: pilotRateLimiter.getDiagnostics(),
-        offlineCorpusEntries: masterCorpusEntries.length,
+        offlineCorpusEntries: Math.max(masterCorpusEntries.length, csvSync.totalCorpusEntries),
         ttsAudioCacheSize: serverTtsAudioCache.size,
         activeLiveWebSockets: activeLiveWsConnections
       }
@@ -537,6 +575,55 @@ async function startServer() {
 
       santaliMind.ingestEntries(masterCorpusEntries);
       console.log(`[BhashaDeep] Ingested total ${masterCorpusEntries.length} items (${Object.keys(localVocabCache).length} vocab mappings) into server memory & Reverse-Engineered Mind.`);
+
+      // Connect automated CSV Synchronization Engine (SQLite WAL + live drop-in watcher)
+      backendCsvSyncEngine.setOnSyncedCallback((syncedRecords, sourceFile) => {
+        const syncedItems: MasterCorpusItem[] = [];
+        for (const rec of syncedRecords) {
+          const item: MasterCorpusItem = {
+            id: rec.id,
+            hindi: rec.hindi,
+            santhali_devanagari: rec.santaliDevanagari,
+            english: rec.english,
+            sa_rom: rec.santaliRoman,
+            pos: rec.pos,
+            category: rec.category
+          };
+          syncedItems.push(item);
+          // For authoritative drop-in CSV overrides, update live maps immediately
+          if (rec.isDropin && rec.hindi && rec.santaliDevanagari) {
+            const normH = normalizeServerText(rec.hindi);
+            const normS = normalizeServerText(rec.santaliDevanagari);
+            localVocabCache[rec.hindi] = rec.santaliDevanagari;
+            if (normH) {
+              localVocabCache[normH] = rec.santaliDevanagari;
+              masterHindiMap.set(normH, item);
+            }
+            localVocabReverseCache[rec.santaliDevanagari] = rec.hindi;
+            if (normS) {
+              localVocabReverseCache[normS] = rec.hindi;
+              masterSantaliMap.set(normS, item);
+            }
+            if (rec.english) {
+              const normE = normalizeServerText(rec.english);
+              localVocabCache[rec.english.toLowerCase()] = rec.santaliDevanagari;
+              if (normE) {
+                localVocabCache[normE] = rec.santaliDevanagari;
+                masterEnglishMap.set(normE, item);
+              }
+            }
+            registerBidirectionalRuntimePair(rec.hindi, rec.santaliDevanagari);
+          } else {
+            registerMasterItem(item);
+          }
+        }
+        if (syncedItems.length > 0) {
+          santaliMind.ingestEntries(syncedItems);
+          console.log(`[BhashaDeep] Live-synced ${syncedItems.length} CSV records from ${sourceFile} into RAM caches & Mind.`);
+        }
+      });
+
+      await backendCsvSyncEngine.startAsyncSyncAndWatch(process.cwd());
     } catch (err) {
       console.warn('[BhashaDeep] Error preloading datasets:', err);
     }
@@ -3026,6 +3113,28 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetHindi ? 'sa_to_hi' : 'hi_to_sa';
       const cacheKey = `sp_v5_${trimmedText.toLowerCase()}_${direction}_${script}`;
 
+      // 0. Check Automated CSV-Synced SQLite WAL Corpus FIRST for curated drop-in templates (0% external API tokens!)
+      const csvSyncedHit = backendCsvSyncEngine.lookupExact(trimmedText, direction);
+      if (csvSyncedHit && csvSyncedHit.isDropin) {
+        const outText = direction === 'sa_to_hi'
+          ? csvSyncedHit.hindi
+          : (script === 'olck' ? csvSyncedHit.santaliOlChiki : csvSyncedHit.santaliDevanagari);
+        if (outText && outText !== trimmedText) {
+          return res.json({
+            success: true,
+            translated_text: outText,
+            translatedText: outText,
+            santali_ol_chiki: csvSyncedHit.santaliOlChiki,
+            santali_roman: csvSyncedHit.santaliRoman,
+            source: 'csv_sync_dropin_sqlite',
+            model: 'csv_sync_dropin_sqlite',
+            cached: true,
+            externalApiTokensUsed: 0,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+      }
+
       // 1. Check Curated Santhal Pargana Master Lexicon FIRST (100% pure, zero Hindi calques)
       const spExact = lookupSanthalParganaExact(trimmedText, direction);
       if (spExact && spExact !== trimmedText) {
@@ -3036,8 +3145,33 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
           source: 'santhal_pargana_master_lexicon',
           model: 'santhal_pargana_master_lexicon',
           cached: true,
+          externalApiTokensUsed: 0,
           processing_time_ms: Date.now() - startTime
         });
+      }
+
+      // 1b. Check Full SQLite WAL CSV-Synced Corpus (0% external API tokens for known corpus lookups)
+      if (csvSyncedHit && !csvSyncedHit.isDropin) {
+        const outText = direction === 'sa_to_hi'
+          ? csvSyncedHit.hindi
+          : (script === 'olck' ? csvSyncedHit.santaliOlChiki : csvSyncedHit.santaliDevanagari);
+        const passesPurity = direction === 'sa_to_hi'
+          ? isPureHindiOutput(outText, trimmedText)
+          : (isPureSantaliOutput(csvSyncedHit.santaliDevanagari, trimmedText) && scoreSantaliPairPurity(trimmedText, csvSyncedHit.santaliDevanagari) >= 70);
+        if (outText && outText !== trimmedText && passesPurity) {
+          return res.json({
+            success: true,
+            translated_text: outText,
+            translatedText: outText,
+            santali_ol_chiki: csvSyncedHit.santaliOlChiki,
+            santali_roman: csvSyncedHit.santaliRoman,
+            source: 'csv_sync_corpus_sqlite',
+            model: 'csv_sync_corpus_sqlite',
+            cached: true,
+            externalApiTokensUsed: 0,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
       }
 
       // 2. Purity-checked local dictionary & verified corpus lookup (blocks polluted expansion entries!)
@@ -3672,7 +3806,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   // ==========================================
   // HARDENED ADMIN GUARD & PERSISTENT AUTH REGISTRY
   // ==========================================
-  const SUPER_ADMIN_EMAILS_SERVER = ['pranav19.inteal5@gmail.com'];
+  const SUPER_ADMIN_EMAILS_SERVER = ['pranav19.inteal5@gmail.com', 'pranav19feb87@gmail.com'];
   let firebaseWebApiKey = '';
   try {
     const fbCfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
@@ -3819,6 +3953,34 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       success: true,
       message: 'All server translation, TTS audio, token, and web reader caches cleared successfully.'
     });
+  });
+
+  // Super Admin Automated CSV Synchronization Upload & Management Endpoints
+  app.post('/api/admin/csv-sync/upload', failSafeMutationGuard, adminAccessGuard, async (req, res) => {
+    try {
+      const filename = typeof req.body?.filename === 'string' ? req.body.filename : 'admin_upload.csv';
+      const csvContent = typeof req.body?.csvContent === 'string' ? req.body.csvContent : '';
+      const result = await backendCsvSyncEngine.saveAndSyncDropinCsv(filename, csvContent);
+      if (!result.ok) {
+        return res.status(400).json(result);
+      }
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'CSV sync upload failed.' });
+    }
+  });
+
+  app.delete('/api/admin/csv-sync/file/:filename', failSafeMutationGuard, adminAccessGuard, async (req, res) => {
+    try {
+      const filename = String(req.params.filename || '');
+      const result = await backendCsvSyncEngine.deleteDropinCsv(filename);
+      if (!result.ok) {
+        return res.status(400).json(result);
+      }
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'CSV delete failed.' });
+    }
   });
 
   app.post('/api/security/lockdown', adminAccessGuard, (req, res) => {
@@ -5561,6 +5723,7 @@ Use pure Santhal Pargana Munda vocabulary for Santali (दाक्/दाः, �
       wss.close();
     } catch {}
     pilotRateLimiter.destroy();
+    backendCsvSyncEngine.close();
     writeOnlyTelemetryDb.flushAndCloseOnShutdown();
     server.close(() => {
       console.log('HTTP server closed');

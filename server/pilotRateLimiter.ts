@@ -108,6 +108,7 @@ export class PilotTokenBucketLimiter {
     if (
       p === '/health' ||
       p === '/gemini/config' ||
+      p.startsWith('/meru') ||
       p.startsWith('/dictionary') ||
       p.startsWith('/corpus') ||
       p.startsWith('/master-corpus') ||

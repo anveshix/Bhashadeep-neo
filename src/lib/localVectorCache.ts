@@ -470,6 +470,71 @@ class LocalVectorCacheEngine {
       totalHits: this.totalHits
     };
   }
+
+  private lastServerSyncVersion = -1;
+
+  /**
+   * Automatically pulls curated drop-in CSV templates & recent backend SQLite corpus deltas
+   * into the client local vector cache so known corpus queries resolve with 0% API tokens.
+   */
+  public async syncFromBackendCsvFeed(limit = 160): Promise<number> {
+    if (typeof window === 'undefined' || typeof fetch === 'undefined') return 0;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(`/api/corpus/sync-delta?limit=${encodeURIComponent(String(limit))}`, {
+        method: 'GET',
+        signal: controller.signal,
+        headers: { Accept: 'application/json' }
+      });
+      clearTimeout(timer);
+      if (!res.ok) return 0;
+
+      const data = await res.json();
+      const serverVersion = Number(data?.syncVersion ?? 0);
+      const entries = Array.isArray(data?.entries) ? data.entries : [];
+      if (serverVersion > 0 && serverVersion === this.lastServerSyncVersion && entries.length > 0) {
+        return 0;
+      }
+
+      let syncedCount = 0;
+      for (const item of entries) {
+        const hi = typeof item?.hindi === 'string' ? item.hindi.trim() : '';
+        const saDeva = typeof item?.santaliDevanagari === 'string' ? item.santaliDevanagari.trim() : '';
+        const saOlck = typeof item?.santaliOlChiki === 'string' ? item.santaliOlChiki.trim() : '';
+        if (!hi || !saDeva) continue;
+
+        this.upsert({
+          direction: 'hi_to_sa',
+          sourceText: hi,
+          translatedText: saDeva,
+          santaliDevanagari: saDeva,
+          santaliOlChiki: saOlck,
+          detectedSourceLang: 'Hindi',
+          effectiveTargetLang: 'Santali (Devanagari)'
+        });
+
+        this.upsert({
+          direction: 'sa_to_hi',
+          sourceText: saDeva,
+          translatedText: hi,
+          santaliDevanagari: saDeva,
+          santaliOlChiki: saOlck,
+          detectedSourceLang: 'Santali',
+          effectiveTargetLang: 'Hindi'
+        });
+        syncedCount++;
+      }
+
+      if (serverVersion > 0) {
+        this.lastServerSyncVersion = serverVersion;
+      }
+      return syncedCount;
+    } catch {
+      return 0;
+    }
+  }
 }
 
 export const localVectorCache = new LocalVectorCacheEngine();
+

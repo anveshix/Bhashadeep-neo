@@ -12,8 +12,9 @@ import { securitySandbox, SecurityIncident } from '../lib/securitySandbox';
 import { CostDashboardModal } from './CostDashboardModal';
 import { ContinualHarnessModal } from './ContinualHarnessModal';
 import { BenchmarkModal } from './BenchmarkModal';
+import { AdminCsvSyncPanel } from './AdminCsvSyncPanel';
 
-const SUPER_ADMIN_EMAILS = ['pranav19.inteal5@gmail.com'];
+const SUPER_ADMIN_EMAILS = ['pranav19.inteal5@gmail.com', 'pranav19feb87@gmail.com'];
 
 export function AdminProtectedRoute({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState(auth.currentUser);
@@ -128,7 +129,7 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
 }
 
 export function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<'users' | 'telemetry' | 'harness' | 'security' | 'settings'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'csv' | 'telemetry' | 'harness' | 'security' | 'settings'>('users');
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [searchFilter, setSearchFilter] = useState('');
   const [globalWeeklyLimit, setGlobalWeeklyLimit] = useState<number>(() => quotaManager.getDefaultWeeklyLimit());
@@ -420,6 +421,16 @@ export function AdminDashboard() {
             </button>
 
             <button
+              onClick={() => setActiveTab('csv')}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                activeTab === 'csv' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
+              }`}
+            >
+              <FileSpreadsheet className="w-5 h-5" />
+              <span>CSV Corpus Sync</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('telemetry')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === 'telemetry' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
@@ -489,6 +500,7 @@ export function AdminDashboard() {
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-white">
               {activeTab === 'users' && 'User Approvals & Quota Enforcer'}
+              {activeTab === 'csv' && 'Automated CSV Corpus Sync & Schema Manager'}
               {activeTab === 'telemetry' && 'Live Operational Cost & Token Telemetry'}
               {activeTab === 'harness' && 'Quality Benchmark & Continuous Harness'}
               {activeTab === 'security' && 'Zero-Trust Cybersecurity & Fail-Safe Read-Only Sandbox'}
@@ -504,6 +516,8 @@ export function AdminDashboard() {
         </header>
 
         <div className="p-8 flex-1">
+          {activeTab === 'csv' && <AdminCsvSyncPanel />}
+
           {activeTab === 'users' && (
             <div className="space-y-6">
               {/* Google Sheets TRUE/FALSE Approval Registry Control Panel */}
