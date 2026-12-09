@@ -1,23 +1,24 @@
 /**
- * 3-STAGE HYBRID TRANSLATION PIPELINE (BHASHA DEEP-Neo)
+ * UNIFIED HIGH-SPEED LOW-LATENCY STREAMING TRANSLATION PIPELINE (BHASHA DEEP-Neo)
  *
+ * Single Custom Optimized Pipeline:
  * Stage 0: High-Precision Language & Script Detection (`detectInputLanguage`)
- *          - Automatically recognizes written Santhal Pargana Santali (Devanagari, Sameer, informal mobile,
- *            Ol Chiki, or Roman Santali) vs Hindi vs English.
- *          - Prevents source corruption: NEVER applies Santali normalization to Hindi input!
- * Stage 1: Santhal Pargana (Utrahi) Contextual Glossary, Parallel Sentences & Clitic Decoder (RAG)
- * Stage 2: Bhashini ULCA NMT API Baseline Draft (`hi` <-> `sat`)
- * Stage 3: Gemini 4 Flash (`gemini-4-hydrogen`) Linguistic Surgeon & Syntactic Restructurer
- *          with unified, contradiction-free Santhal Pargana system instructions + optional Stage-3B
- *          targeted neural refinement if leakage is detected (NEVER overwrites neural output with crude regexes!).
+ * Stage 1: Local Semantic Vector Cache (`localVectorCache`) + Session Cache + Exact Santhal Pargana Corpus (<2ms, 0 API calls)
+ * Stage 2: Unified Single-Call Streaming Neural Pipeline (`gemini-4-hydrogen` via `generateContentStream`)
+ *          with Santhal Pargana Utrahi RAG context, emitting live target-language chunks immediately
+ *          so parallel TTS synthesis begins on the very first phrase (ZERO blocking JSON wrapper,
+ *          ZERO sequential multi-model pre-calls, ZERO redundant second-pass API calls).
+ * Stage 3: Deterministic Local Post-Gate (Sameer Surgeon Gate + Ol Chiki Script Bridge in <1ms)
+ *          + Local Vector Cache Learning (`upsert`) for instant future 0-API hits.
+ * Fallback: Bhashini ULCA NMT -> `/api/translate` -> Local Offline Grammar/Corpus Engine (only on failure/offline).
  */
 
 import { fastTM } from './translationPipeline';
-import { attachUserIdentityHeaders } from './currentUserIdentity';
 import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
 import { quotaManager } from './quotaManager';
+import { localVectorCache } from './localVectorCache';
 import { SantaliZeroErrorEngine } from '../utils/santaliZeroErrorEngine';
 import {
   enforceHolisticSantaliGrammar,
@@ -45,17 +46,27 @@ import {
 import {
   buildSanthalParganaUnderstandingHints,
   buildUnifiedSanthalParganaSystemInstruction,
-  lookupSanthalParganaExact,
-  resolveSanthalParganaDirection
+  detectInputLanguage,
+  lookupSanthalParganaExact
 } from './santhalParganaEngine';
 import { applySameerSurgeonGate } from './domanSahuSameerUtrahiRules';
 
-export { fastTM };
+export { fastTM, localVectorCache };
 
 const PRIMARY_GEMINI_MODEL = 'gemini-4-hydrogen';
 
 function normalizeCacheKey(s: string): string {
   return (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function cleanStreamedText(raw: string): string {
+  return (raw || '')
+    .replace(/\[\[\s*CONF(?:IDENCE)?\s*[:=]\s*[01.]*\d*\s*\]\]/gi, '')
+    .replace(/\[\[\s*CONF(?:IDENCE)?[^\]]*$/gi, '')
+    .replace(/^```(?:text|json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .replace(/^["'“”]+|["'“”]+$/g, '')
+    .trim();
 }
 
 export type RoutingSource = TranslationSource | 'bhashini';
@@ -76,6 +87,8 @@ export interface HybridTranslationResult {
   latencyMs: number;
   costSavedInr: number;
   fromCache: boolean;
+  vectorCacheHit?: boolean;
+  vectorSimilarity?: number;
 }
 
 export interface RouteTranslationOptions {
@@ -129,7 +142,15 @@ const MAX_VERIFIED_CACHE = 400;
       const keysToClear: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && (k.includes('translation_cache') || k.includes('tm_cache') || k.includes('tier1_cache') || k.includes('bhashadeep_hybrid_v') || k.includes('bhashadeep_sameer'))) {
+        if (
+          k &&
+          !k.includes('vector_cache') &&
+          (k.includes('translation_cache') ||
+            k.includes('tm_cache') ||
+            k.includes('tier1_cache') ||
+            k.includes('bhashadeep_hybrid_v') ||
+            k.includes('bhashadeep_sameer'))
+        ) {
           keysToClear.push(k);
         }
       }
@@ -148,35 +169,31 @@ export function getInstantLiveTranslationPreview(
 ): string {
   const trimmed = (text || '').trim();
   if (!trimmed) return '';
-  const cacheKey = `${sourceLang}=>${targetLang}::fast::${normalizeCacheKey(trimmed)}`;
+  const cacheKey = `${sourceLang}=>${targetLang}::fast::formal::${normalizeCacheKey(trimmed)}`;
   const cached = verifiedSessionCache.get(cacheKey);
-  return cached ? cached.translatedText : '';
+  if (cached) return cached.translatedText;
+
+  const isTargetSantali = (targetLang || '').toLowerCase().includes('santali');
+  const vecHit = localVectorCache.search(isTargetSantali ? 'hi_to_sa' : 'sa_to_hi', trimmed, 0.95);
+  return vecHit ? vecHit.entry.translatedText : '';
 }
 
-function parseJsonSafely<T = any>(rawText: string): T | null {
-  if (!rawText) return null;
-  const cleaned = rawText
-    .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .trim();
-  try {
-    return JSON.parse(cleaned) as T;
-  } catch {
-    const match = cleaned.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        return JSON.parse(match[0]) as T;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }
+function getVectorDirectionKey(
+  effectiveSourceLang: string,
+  isTargetSantali: boolean,
+  mode: string
+): string {
+  const srcLower = (effectiveSourceLang || '').toLowerCase();
+  const baseDir = isTargetSantali
+    ? srcLower.includes('english')
+      ? 'en_to_sa'
+      : 'hi_to_sa'
+    : 'sa_to_hi';
+  return mode === 'literary' ? `${baseDir}_literary` : baseDir;
 }
 
 /**
- * Primary 3-Stage Hybrid Translation Pipeline (`routeTranslation` / `translateText`)
+ * Primary Single-Pipeline High-Speed Streaming Translation Engine (`routeTranslation` / `translateText`)
  */
 export async function routeTranslation(options: RouteTranslationOptions): Promise<HybridTranslationResult> {
   const startTime = performance.now();
@@ -217,17 +234,38 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
   // ============================================================================
   // STAGE 0: HIGH-PRECISION LANGUAGE DETECTION & SAFE DIRECTION RESOLUTION
   // ============================================================================
-  // Delegates to the SAME heuristic server.ts's /api/translate uses (resolveSanthalParganaDirection
-  // in santhalParganaEngine.ts) — this was previously reimplemented independently here and on
-  // the server, risking the two resolving a different direction for identical input depending
-  // on which endpoint served the request.
-  const directionResolution = resolveSanthalParganaDirection(rawTrimmed, sourceLang, targetLang);
-  const langDetection = directionResolution.langDetection;
+  const langDetection = detectInputLanguage(rawTrimmed);
   const srcLower = (sourceLang || 'auto detect').toLowerCase();
+  const tgtLower = (targetLang || '').toLowerCase();
+  const isAutoSource = !srcLower || srcLower.includes('auto');
 
-  let effectiveSourceLang = directionResolution.effectiveSourceLang;
-  let effectiveTargetLang = directionResolution.effectiveTargetLang;
-  let isTargetSantali = directionResolution.isTargetSantali;
+  let effectiveSourceLang = sourceLang;
+  let effectiveTargetLang = targetLang;
+  let isTargetSantali = tgtLower.includes('santali');
+
+  if (isAutoSource) {
+    if (langDetection.isSantali) {
+      effectiveSourceLang =
+        langDetection.language === 'santali_olchiki'
+          ? 'Santali (Ol Chiki)'
+          : 'Santali (Devanagari)';
+      if (isTargetSantali) {
+        effectiveTargetLang = 'Hindi';
+        isTargetSantali = false;
+      }
+    } else if (langDetection.language === 'english') {
+      effectiveSourceLang = 'English';
+    } else {
+      effectiveSourceLang = 'Hindi';
+    }
+  } else if (srcLower.includes('santali') && isTargetSantali) {
+    const srcWantsOlChiki = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(sourceLang) || hasOlChiki(rawTrimmed);
+    const tgtWantsOlChiki = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(targetLang);
+    if (srcWantsOlChiki === tgtWantsOlChiki) {
+      effectiveTargetLang = 'Hindi';
+      isTargetSantali = false;
+    }
+  }
 
   const inputIsSantali = !isTargetSantali || langDetection.isSantali || srcLower.includes('santali');
   const detectedSourceInfo = inputIsSantali
@@ -235,41 +273,169 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
     : { detectedDialect: 'santhal_pargana' as DialectCode, confidence: 0.95, markersFound: ['hindi_or_en_source'] };
   const activeSourceDialect = dialect || detectedSourceInfo.detectedDialect;
 
-  // CRITICAL FIX: NEVER run Santali dialect normalization on Hindi or English input!
+  // NEVER run Santali dialect normalization on Hindi or English input!
   const trimmed =
     inputIsSantali && langDetection.language === 'santali_deva'
       ? normalizeDialectToCanonical(rawTrimmed, activeSourceDialect)
       : rawTrimmed;
 
+  const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetSantali ? 'hi_to_sa' : 'sa_to_hi';
+  const vectorDirection = getVectorDirectionKey(effectiveSourceLang, isTargetSantali, mode);
   const wantsOlChikiPrimary = isTargetSantali && /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(effectiveTargetLang);
   const effectiveStreamCallback = onStreamChunk || options.onChunk;
   const effectiveUserEmail = userEmailOrId || options.userEmail;
   const effectiveUdyatKey = bhashiniUdyatKey || options.udyatKey;
   const effectiveInferenceKey = bhashiniInferenceKey || options.inferenceKey;
-  const cacheKey = `${effectiveSourceLang}=>${effectiveTargetLang}::${mode}::${tone}::${normalizeCacheKey(trimmed)}`;
+  const cacheKey = `${effectiveSourceLang}=>${effectiveTargetLang}::${mode}::${tone}::${targetDialect}::${normalizeCacheKey(trimmed)}`;
 
-  // Check session-verified 3-Stage cache
+  // ============================================================================
+  // STAGE 1: ZERO-LATENCY LOCAL MEMORY + SEMANTIC VECTOR CACHE (0 API CALLS)
+  // ============================================================================
+  // 1A. In-memory session verified cache
   const cachedVerified = verifiedSessionCache.get(cacheKey);
-  if (cachedVerified && Date.now() - cachedVerified.timestamp < 15 * 60 * 1000) {
+  if (cachedVerified && Date.now() - cachedVerified.timestamp < 30 * 60 * 1000) {
     if (effectiveStreamCallback) effectiveStreamCallback(cachedVerified.translatedText);
     const latencyMs = Math.max(1, Math.round(performance.now() - startTime));
+    tokenTelemetry.record({
+      sourceText: trimmed,
+      translatedText: cachedVerified.translatedText,
+      sourceLang: effectiveSourceLang,
+      targetLang: effectiveTargetLang,
+      translationSource: 'local_tm',
+      cacheHit: true,
+      inputTokens: 0,
+      outputTokens: 0,
+      thinkingTokens: 0,
+      latencyMs,
+      model: 'local-session-cache'
+    });
     return {
       translatedText: cachedVerified.translatedText,
       santaliDevanagari: cachedVerified.santaliDevanagari,
       santaliOlChiki: cachedVerified.santaliOlChiki,
       detectedSourceLang: cachedVerified.detectedSourceLang || effectiveSourceLang,
       effectiveTargetLang: cachedVerified.effectiveTargetLang || effectiveTargetLang,
-      source: 'gemini_flash',
-      model: cachedVerified.model,
-      inputTokens: cachedVerified.inputTokens,
-      outputTokens: cachedVerified.outputTokens,
-      thinkingTokens: cachedVerified.thinkingTokens,
-      bhashiniDraftUsed: cachedVerified.bhashiniDraftUsed,
+      source: 'local_tm',
+      model: 'local-session-cache',
+      inputTokens: 0,
+      outputTokens: 0,
+      thinkingTokens: 0,
+      bhashiniDraftUsed: false,
       glossaryCount: cachedVerified.glossaryCount,
       latencyMs,
-      costSavedInr: 0,
-      fromCache: true
+      costSavedInr: 0.04,
+      fromCache: true,
+      vectorCacheHit: false
     };
+  }
+
+  // 1B. Local Semantic Vector Database Cache (IndexedDB-backed, <2ms cosine similarity hit)
+  const canUseVectorCache = targetDialect === 'santhal_pargana';
+  if (canUseVectorCache) {
+    const vectorHit = localVectorCache.search(vectorDirection, trimmed, 0.93);
+    if (vectorHit) {
+      const hitDeva = vectorHit.entry.santaliDevanagari || (isTargetSantali ? vectorHit.entry.translatedText : trimmed);
+      const hitDual = getDualScriptSantali(hitDeva, vectorHit.entry.santaliOlChiki || undefined);
+      const finalVecOut = isTargetSantali
+        ? wantsOlChikiPrimary
+          ? hitDual.olChiki
+          : hitDual.deva
+        : vectorHit.entry.translatedText;
+
+      if (effectiveStreamCallback) effectiveStreamCallback(finalVecOut);
+      const latencyMs = Math.max(1, Math.round(performance.now() - startTime));
+
+      tokenTelemetry.record({
+        sourceText: trimmed,
+        translatedText: finalVecOut,
+        sourceLang: effectiveSourceLang,
+        targetLang: effectiveTargetLang,
+        translationSource: 'local_tm',
+        cacheHit: true,
+        inputTokens: 0,
+        outputTokens: 0,
+        thinkingTokens: 0,
+        latencyMs,
+        model: `local-vector-db (${Math.round(vectorHit.similarity * 100)}%)`
+      });
+
+      return {
+        translatedText: finalVecOut,
+        santaliDevanagari: hitDual.deva,
+        santaliOlChiki: hitDual.olChiki,
+        detectedSourceLang: vectorHit.entry.detectedSourceLang || effectiveSourceLang,
+        effectiveTargetLang: vectorHit.entry.effectiveTargetLang || effectiveTargetLang,
+        source: 'local_tm',
+        model: `local-vector-db (${Math.round(vectorHit.similarity * 100)}%)`,
+        inputTokens: 0,
+        outputTokens: 0,
+        thinkingTokens: 0,
+        bhashiniDraftUsed: false,
+        glossaryCount: 0,
+        latencyMs,
+        costSavedInr: 0.05,
+        fromCache: true,
+        vectorCacheHit: true,
+        vectorSimilarity: vectorHit.similarity
+      };
+    }
+  }
+
+  // 1C. Exact Santhal Pargana Verified Phrase Bank hit (<1ms, 0 API calls)
+  if (mode === 'fast' && targetDialect === 'santhal_pargana' && !effectiveSourceLang.toLowerCase().includes('english')) {
+    const exactMatch = lookupSanthalParganaExact(trimmed, direction);
+    if (exactMatch) {
+      const dual = isTargetSantali
+        ? getDualScriptSantali(exactMatch)
+        : getDualScriptSantali(hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed, hasOlChiki(trimmed) ? trimmed : undefined);
+      const finalExact = isTargetSantali && wantsOlChikiPrimary ? dual.olChiki : exactMatch;
+      if (effectiveStreamCallback) effectiveStreamCallback(finalExact);
+
+      localVectorCache.upsert({
+        direction: vectorDirection,
+        sourceText: trimmed,
+        translatedText: exactMatch,
+        santaliDevanagari: dual.deva,
+        santaliOlChiki: dual.olChiki,
+        detectedSourceLang: effectiveSourceLang,
+        effectiveTargetLang
+      });
+
+      const latencyMs = Math.max(1, Math.round(performance.now() - startTime));
+      tokenTelemetry.record({
+        sourceText: trimmed,
+        translatedText: finalExact,
+        sourceLang: effectiveSourceLang,
+        targetLang: effectiveTargetLang,
+        translationSource: 'local_tm',
+        cacheHit: true,
+        inputTokens: 0,
+        outputTokens: 0,
+        thinkingTokens: 0,
+        latencyMs,
+        model: 'santhal-pargana-corpus-exact'
+      });
+
+      return {
+        translatedText: finalExact,
+        santaliDevanagari: dual.deva,
+        santaliOlChiki: dual.olChiki,
+        detectedSourceLang: effectiveSourceLang,
+        effectiveTargetLang,
+        source: 'local_tm',
+        model: 'santhal-pargana-corpus-exact',
+        inputTokens: 0,
+        outputTokens: 0,
+        thinkingTokens: 0,
+        bhashiniDraftUsed: false,
+        glossaryCount: 1,
+        latencyMs,
+        costSavedInr: 0.05,
+        fromCache: true,
+        vectorCacheHit: true,
+        vectorSimilarity: 1.0
+      };
+    }
   }
 
   // Quota check if user account has strict monthly ceiling
@@ -281,25 +447,10 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
   }
 
   // ============================================================================
-  // STAGE 1: SANTHAL PARGANA LEXICON, PARALLEL EXAMPLES & CLITIC DECODER (RAG)
+  // STAGE 2: SINGLE CUSTOM OPTIMIZED STREAMING PIPELINE (1 API CALL ONLY)
   // ============================================================================
-  const ragGlossary = buildMinimalContextPrompt(trimmed, effectiveSourceLang, effectiveTargetLang, 24);
+  const ragGlossary = buildMinimalContextPrompt(trimmed, effectiveSourceLang, effectiveTargetLang, 18);
 
-  // ============================================================================
-  // STAGE 2: BHASHINI ULCA NMT API BASELINE DRAFT (`hi` <-> `sat`)
-  // ============================================================================
-  const bhashiniDraft = await fetchBhashiniNmtDraft(
-    trimmed,
-    isTargetSantali ? 'hi' : 'sat',
-    isTargetSantali ? 'sat' : 'hi',
-    effectiveUdyatKey,
-    effectiveInferenceKey,
-    signal
-  );
-
-  // ============================================================================
-  // STAGE 3: GEMINI 4 FLASH (`gemini-4-hydrogen`) SANTHAL PARGANA LINGUISTIC ENGINE
-  // ============================================================================
   const modeGuidance =
     mode === 'literary'
       ? '\n[STYLE]: Use elevated, poetic, culturally rich Santhal Pargana literary phrasing.'
@@ -307,247 +458,138 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
       ? '\n[STYLE]: Keep phrasing clear, pedagogical, and crystal-accurate for students and teachers.'
       : '';
 
-  const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetSantali ? 'hi_to_sa' : 'sa_to_hi';
-  const unifiedSystemInstruction =
-    buildUnifiedSanthalParganaSystemInstruction(direction, { tone, mode }) +
-    '\n\n' +
-    buildDialectAndToneSystemPrompt({ sourceDialect: activeSourceDialect, targetDialect, tone });
+  const baseUnifiedInstruction = buildUnifiedSanthalParganaSystemInstruction(direction, { tone, mode })
+    .replace(/(?:\d+\.\s*)?OUTPUT FORMAT:[\s\S]*$/i, '')
+    .trim();
 
-  let stage3Prompt = '';
+  const streamingOutputContract = isTargetSantali
+    ? `\n\nSTREAMING OUTPUT CONTRACT (CRITICAL — LOW-LATENCY DIRECT STREAM):
+- Output ONLY the final 100% authentic Santhal Pargana (Utrahi) Santali translation in clean Devanagari script.
+- NO JSON, NO markdown code blocks, NO surrounding quotes, NO Ol Chiki block (Ol Chiki is computed deterministically in <1ms), NO labels, and NO explanations.
+- Emit the very first translated word immediately so parallel speech synthesis can begin without delay.
+- ONLY AFTER the final character of your translation, append [[CONF:X.XX]] (your calibrated confidence 0.00–1.00, e.g. [[CONF:0.94]]) and emit nothing after it.`
+    : `\n\nSTREAMING OUTPUT CONTRACT (CRITICAL — LOW-LATENCY DIRECT STREAM):
+- Output ONLY the final natural, fluent, grammatically pure standard Hindi translation in clean Devanagari script.
+- NO JSON, NO markdown code blocks, NO surrounding quotes, NO labels, and NO explanations.
+- Emit the very first translated word immediately so parallel speech synthesis can begin without delay.
+- ONLY AFTER the final character of your translation, append [[CONF:X.XX]] (your calibrated confidence 0.00–1.00, e.g. [[CONF:0.95]]) and emit nothing after it.`;
+
+  const unifiedSystemInstruction =
+    baseUnifiedInstruction +
+    '\n\n' +
+    buildDialectAndToneSystemPrompt({ sourceDialect: activeSourceDialect, targetDialect, tone }) +
+    streamingOutputContract;
+
+  let singlePipelinePrompt = '';
   if (isTargetSantali) {
-    const bhashiniBlock = bhashiniDraft.available
-      ? `\n\n[STAGE-2 BHASHINI NMT DRAFT (Use only as a loose reference; fix all Hindi borrowings, bad idioms, and grammar)]:\n- Santali Devanagari Draft: "${bhashiniDraft.santaliDevanagari}"\n- Santali Ol Chiki Draft: "${bhashiniDraft.santaliOlChiki}"`
-      : '';
     const glossaryBlock = ragGlossary.promptBlock ? `\n\n${ragGlossary.promptBlock}` : '';
-    stage3Prompt = `[SOURCE TEXT (${effectiveSourceLang})]:\n${trimmed}${glossaryBlock}${bhashiniBlock}${modeGuidance}\n\nTranslate into 100% authentic Santhal Pargana (Utrahi) Santali in synchronized Devanagari and Ol Chiki JSON:`;
+    singlePipelinePrompt = `[SOURCE (${effectiveSourceLang})]:\n${trimmed}${glossaryBlock}${modeGuidance}\n\nDirect Santhal Pargana (Utrahi) Santali translation (Devanagari only):`;
   } else {
     const devaNormalizedSource = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
     const scriptNote = hasOlChiki(trimmed)
-      ? `\n[PHONETIC DEVANAGARI TRANSCRIPTION OF OL CHIKI SOURCE]:\n${devaNormalizedSource}`
+      ? `\n[PHONETIC DEVANAGARI]: ${devaNormalizedSource}`
       : langDetection.language === 'santali_roman'
-      ? `\n[NOTE]: The source text is Romanized Santhal Pargana Santali. Decode every Santali word, clitic, and tense accurately.`
+      ? `\n[NOTE]: Source is Romanized Santhal Pargana Santali.`
       : '';
     const extraHints = buildSanthalParganaUnderstandingHints(devaNormalizedSource);
-    const hintsBlock = extraHints && !ragGlossary.promptBlock.includes('[SANTHAL PARGANA MORPHOLOGY')
-      ? `\n\n[SANTHAL PARGANA CLITIC & LEXICAL HINTS]:\n- ${extraHints}`
-      : '';
-    const bhashiniBlock = bhashiniDraft.available && bhashiniDraft.hindiText
-      ? `\n\n[STAGE-2 BHASHINI NMT DRAFT]:\n"${bhashiniDraft.hindiText}"`
-      : '';
+    const hintsBlock =
+      extraHints && !ragGlossary.promptBlock.includes('[SANTHAL PARGANA MORPHOLOGY')
+        ? `\n\n[SANTHAL PARGANA CLITIC HINTS]:\n- ${extraHints}`
+        : '';
     const glossaryBlock = ragGlossary.promptBlock ? `\n\n${ragGlossary.promptBlock}` : '';
-    stage3Prompt = `[SOURCE TEXT (Santhal Pargana Santali)]:\n${trimmed}${scriptNote}${glossaryBlock}${hintsBlock}${bhashiniBlock}\n\nTranslate accurately into natural, fluent, grammatically pure standard Hindi JSON:`;
+    singlePipelinePrompt = `[SOURCE (Santhal Pargana Santali)]:\n${trimmed}${scriptNote}${glossaryBlock}${hintsBlock}\n\nDirect fluent Hindi translation:`;
   }
-
-  const responseSchema = isTargetSantali
-    ? {
-        type: 'OBJECT',
-        properties: {
-          santali_devanagari: {
-            type: 'STRING',
-            description: '100% authentic Santhal Pargana (Utrahi) Santali translation in Devanagari script with zero Hindi function-word leakage and strict SOV verb endings.'
-          },
-          santali_olchiki: {
-            type: 'STRING',
-            description: 'Exact phonetic counterpart of santali_devanagari in Ol Chiki (ᱚᱞ ᱪᱤᱠᱤ) script.'
-          }
-        },
-        required: ['santali_devanagari', 'santali_olchiki']
-      }
-    : {
-        type: 'OBJECT',
-        properties: {
-          hindi_translation: {
-            type: 'STRING',
-            description: 'Fluent, natural, grammatically accurate standard Hindi translation in Devanagari script.'
-          }
-        },
-        required: ['hindi_translation']
-      };
 
   try {
     const ai = getAI();
-    const response = await ai.models.generateContent(
+    const stream = await ai.models.generateContentStream(
       {
         model: PRIMARY_GEMINI_MODEL,
-        contents: stage3Prompt,
+        contents: singlePipelinePrompt,
         config: {
           systemInstruction: unifiedSystemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema,
-          thinkingConfig: { thinkingLevel: 'MEDIUM' }
+          thinkingConfig: { thinkingLevel: mode === 'literary' ? 'MEDIUM' : 'LOW' }
         }
       },
       signal
     );
 
-    const rawText = (response?.text || '').trim();
-    const usage = response?.usageMetadata || {};
-    let inputTokens = usage.promptTokenCount || Math.max(24, Math.ceil(stage3Prompt.length / 3.5));
-    let outputTokens = usage.candidatesTokenCount || Math.max(12, Math.ceil(rawText.length / 3.5));
-    let thinkingTokens = usage.thoughtsTokenCount || 0;
+    let streamedRaw = '';
+    for await (const chunk of stream) {
+      if (signal?.aborted) {
+        const abortErr = new Error('Translation aborted');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      const delta = chunk?.text || '';
+      if (!delta) continue;
+      streamedRaw += delta;
 
-    if (!rawText) {
-      throw new Error('Empty response returned from Gemini linguistic engine.');
+      if (effectiveStreamCallback) {
+        const cleanPartial = cleanStreamedText(streamedRaw);
+        if (cleanPartial) {
+          const liveOutput =
+            isTargetSantali && wantsOlChikiPrimary
+              ? getDualScriptSantali(cleanPartial).olChiki
+              : cleanPartial;
+          effectiveStreamCallback(liveOutput);
+        }
+      }
     }
 
+    const rawText = cleanStreamedText(streamedRaw);
+    if (!rawText) {
+      throw new Error('Empty response returned from unified streaming translation pipeline.');
+    }
+
+    const inputTokens = Math.max(24, Math.ceil(singlePipelinePrompt.length / 3.5));
+    const outputTokens = Math.max(8, Math.ceil(rawText.length / 3.5));
+    const thinkingTokens = 0;
+
+    // ============================================================================
+    // STAGE 3: DETERMINISTIC LOCAL POST-GATE (<1ms) + VECTOR CACHE LEARNING
+    // ============================================================================
     let finalTranslatedText = '';
     let finalDeva = '';
     let finalOlChiki = '';
 
     if (isTargetSantali) {
-      const parsed = parseJsonSafely<{ santali_devanagari?: string; santali_olchiki?: string }>(rawText);
-      const rawDeva = (parsed?.santali_devanagari || (!rawText.startsWith('{') ? rawText : '')).trim();
-      const rawOlck = (parsed?.santali_olchiki || '').trim();
-
-      if (!rawDeva && !rawOlck) {
-        throw new Error('Malformed structured JSON from Gemini translation engine.');
-      }
-
-      // Canonical finalize pipeline: repair -> Doman Sahu 'Sameer' surgical gate -> compliance
-      // audit. `registerPair: false` because the eventual runtime-pair registration below
-      // happens AFTER STAGE-3B refinement + dialect/tone adaptation, on the text actually
-      // shown to the user — registering this intermediate draft too would teach the mind a
-      // pair that's about to be superseded.
-      const initialFinalize = SantaliZeroErrorEngine.finalizeSantaliTranslation(
-        rawDeva || olChikiToDevanagari(rawOlck),
-        trimmed,
-        { targetLang: 'Santali (Devanagari)', registerPair: false }
+      const cleanedDeva = applySameerSurgeonGate(
+        SantaliZeroErrorEngine.repairTranslation(rawText, 'Santali (Devanagari)', trimmed)
       );
-      let cleanedDeva = initialFinalize.text;
-      let refinedOlck = rawOlck;
-
-      // STAGE-3B: If either the generic fidelity audit OR the Dr. Doman Sahu 'Sameer' standard
-      // compliance audit catches genuine issues, run a targeted Gemini 4 Flash refinement pass
-      // — NEVER feed Santali output back into the Hindi regex engine!
-      const fidelityAudit = auditTranslationFidelity(trimmed, cleanedDeva, 'hi_to_sa');
-      if (!initialFinalize.audit.passed && initialFinalize.audit.issues.length > 0) {
-        for (const issue of initialFinalize.audit.issues) {
-          if (!fidelityAudit.issues.includes(issue)) fidelityAudit.issues.push(issue);
-        }
-        fidelityAudit.passed = false;
-      }
-      if (!fidelityAudit.passed && fidelityAudit.issues.length > 0 && !signal?.aborted) {
-        try {
-          const refinePrompt = `Original Hindi: "${trimmed}"
-Draft Santhal Pargana Santali: "${cleanedDeva}"
-Detected Issues to Fix: ${fidelityAudit.issues.join('; ')}
-
-Fix ONLY the Hindi borrowings, oblique -ों suffixes, or grammatical issues so the output is 100% pure, authentic Santhal Pargana (Utrahi) Santali while preserving the exact meaning. Return JSON with "santali_devanagari" and "santali_olchiki".`;
-
-          const refineRes = await ai.models.generateContent(
-            {
-              model: PRIMARY_GEMINI_MODEL,
-              contents: refinePrompt,
-              config: {
-                systemInstruction: unifiedSystemInstruction,
-                responseMimeType: 'application/json',
-                responseSchema,
-                thinkingConfig: { thinkingLevel: 'LOW' }
-              }
-            },
-            signal
-          );
-          const refRaw = (refineRes?.text || '').trim();
-          const refParsed = parseJsonSafely<{ santali_devanagari?: string; santali_olchiki?: string }>(refRaw);
-          if (refParsed?.santali_devanagari && refParsed.santali_devanagari.trim().length >= 2) {
-            // Same canonical finalize pipeline as the initial draft — the refinement pass must
-            // ALSO pass through the Doman Sahu 'Sameer' surgical gate; fixing Hindi leakage is
-            // worthless if it reintroduces a forbidden visarga or unvoiced checked stop.
-            const candidateRefined = SantaliZeroErrorEngine.finalizeSantaliTranslation(
-              refParsed.santali_devanagari.trim(),
-              trimmed,
-              { targetLang: 'Santali (Devanagari)', registerPair: false }
-            ).text;
-            const refinedAudit = auditTranslationFidelity(trimmed, candidateRefined, 'hi_to_sa');
-            if (refinedAudit.score >= fidelityAudit.score) {
-              cleanedDeva = candidateRefined;
-              if (refParsed.santali_olchiki) refinedOlck = refParsed.santali_olchiki.trim();
-            }
-            const refUsage = refineRes?.usageMetadata || {};
-            inputTokens += refUsage.promptTokenCount || 0;
-            outputTokens += refUsage.candidatesTokenCount || 0;
-            thinkingTokens += refUsage.thoughtsTokenCount || 0;
-          }
-        } catch {
-          // Keep the primary neural translation intact if refinement fails
-        }
-      }
-
-      // Final Sameer-gate safety pass: dialect/tone adaptation substitutes dialectal word
-      // forms and must not be allowed to silently reintroduce a forbidden visarga or unvoiced
-      // checked stop that the gate above already eliminated.
-      const hardenedDeva = applySameerSurgeonGate(adaptOutputToTargetDialect(cleanedDeva, targetDialect, tone));
-
-      const isCleanPureOlChiki =
-        Boolean(refinedOlck) &&
-        hasOlChiki(refinedOlck) &&
-        !/[a-zA-Z\u0900-\u0965]/.test(refinedOlck);
-
-      const dual = getDualScriptSantali(
-        hardenedDeva,
-        isCleanPureOlChiki && hardenedDeva === cleanedDeva
-          ? SantaliZeroErrorEngine.repairTranslation(refinedOlck, 'Santali (Ol Chiki)')
-          : undefined
-      );
+      const hardenedDeva = adaptOutputToTargetDialect(cleanedDeva, targetDialect, tone);
+      const dual = getDualScriptSantali(hardenedDeva);
 
       finalDeva = dual.deva;
       finalOlChiki = dual.olChiki;
       finalTranslatedText = wantsOlChikiPrimary ? finalOlChiki : finalDeva;
+
       registerBidirectionalRuntimePair(trimmed, finalDeva);
       santaliMind.addPair(`LIVE_${Date.now()}`, trimmed, finalDeva, '', 'Verified Santhal Pargana Translation');
     } else {
-      const parsed = parseJsonSafely<{ hindi_translation?: string }>(rawText);
-      let candidateHindi = (parsed?.hindi_translation || (!rawText.startsWith('{') ? rawText : '')).trim();
-      if (!candidateHindi) {
-        throw new Error('Malformed Hindi JSON output from Gemini translation engine.');
-      }
-
-      // STAGE-3B: If reverse fidelity audit catches untranslated Santali particles in Hindi output,
-      // refine via Gemini 4 Flash instead of destroying fluent Hindi with naive token replacement!
-      const reverseAudit = auditTranslationFidelity(trimmed, candidateHindi, 'sa_to_hi');
-      if (!reverseAudit.passed && reverseAudit.issues.length > 0 && !signal?.aborted) {
-        try {
-          const refineRevPrompt = `Original Santhal Pargana Santali: "${trimmed}"
-Draft Hindi Translation: "${candidateHindi}"
-Detected Untranslated Santali Tokens/Issues: ${reverseAudit.issues.join('; ')}
-
-Rewrite into 100% natural, fluent, standard Hindi with ZERO untranslated Santali particles left behind. Return JSON with "hindi_translation".`;
-
-          const refineRes = await ai.models.generateContent(
-            {
-              model: PRIMARY_GEMINI_MODEL,
-              contents: refineRevPrompt,
-              config: {
-                systemInstruction: unifiedSystemInstruction,
-                responseMimeType: 'application/json',
-                responseSchema,
-                thinkingConfig: { thinkingLevel: 'LOW' }
-              }
-            },
-            signal
-          );
-          const refParsed = parseJsonSafely<{ hindi_translation?: string }>((refineRes?.text || '').trim());
-          if (refParsed?.hindi_translation && refParsed.hindi_translation.trim().length >= 2) {
-            candidateHindi = refParsed.hindi_translation.trim();
-            const refUsage = refineRes?.usageMetadata || {};
-            inputTokens += refUsage.promptTokenCount || 0;
-            outputTokens += refUsage.candidatesTokenCount || 0;
-            thinkingTokens += refUsage.thoughtsTokenCount || 0;
-          }
-        } catch {
-          // Keep the primary neural Hindi translation intact
-        }
-      }
-
-      finalTranslatedText = candidateHindi;
+      finalTranslatedText = rawText;
       finalDeva = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
       finalOlChiki = getDualScriptSantali(finalDeva, hasOlChiki(trimmed) ? trimmed : undefined).olChiki;
+
       registerBidirectionalRuntimePair(finalTranslatedText, finalDeva);
       santaliMind.addPair(`LIVE_REV_${Date.now()}`, finalTranslatedText, finalDeva, '', 'Verified Reverse Translation');
     }
 
     if (effectiveStreamCallback) {
       effectiveStreamCallback(finalTranslatedText);
+    }
+
+    // Persist into Local Semantic Vector Database Cache for instant 0-API future reuse
+    if (canUseVectorCache) {
+      localVectorCache.upsert({
+        direction: vectorDirection,
+        sourceText: trimmed,
+        translatedText: isTargetSantali ? finalDeva : finalTranslatedText,
+        santaliDevanagari: finalDeva,
+        santaliOlChiki: finalOlChiki,
+        detectedSourceLang: effectiveSourceLang,
+        effectiveTargetLang
+      });
     }
 
     // Store in session verified cache
@@ -565,7 +607,7 @@ Rewrite into 100% natural, fluent, standard Hindi with ZERO untranslated Santali
       outputTokens,
       thinkingTokens,
       model: PRIMARY_GEMINI_MODEL,
-      bhashiniDraftUsed: bhashiniDraft.available,
+      bhashiniDraftUsed: false,
       glossaryCount: ragGlossary.matchedCount,
       timestamp: Date.now()
     });
@@ -601,54 +643,68 @@ Rewrite into 100% natural, fluent, standard Hindi with ZERO untranslated Santali
       inputTokens,
       outputTokens,
       thinkingTokens,
-      bhashiniDraftUsed: bhashiniDraft.available,
+      bhashiniDraftUsed: false,
       glossaryCount: ragGlossary.matchedCount,
       latencyMs,
       costSavedInr: 0,
-      fromCache: false
+      fromCache: false,
+      vectorCacheHit: false
     };
   } catch (err: any) {
     if (signal?.aborted || err?.name === 'AbortError') {
       throw err;
     }
 
-    // If Stage-2 Bhashini succeeded even though Stage-3 Gemini was unreachable, use Bhashini NMT draft
-    if (bhashiniDraft.available) {
-      const deva = bhashiniDraft.santaliDevanagari || '';
-      const olck = bhashiniDraft.santaliOlChiki || '';
-      const out = isTargetSantali
-        ? (wantsOlChikiPrimary ? olck : SantaliZeroErrorEngine.repairTranslation(deva, 'Santali (Devanagari)', trimmed))
-        : (bhashiniDraft.hindiText || bhashiniDraft.rawOutput);
-      const dual = isTargetSantali ? getDualScriptSantali(out) : getDualScriptSantali(trimmed);
-      if (effectiveStreamCallback) effectiveStreamCallback(out);
-      return {
-        translatedText: out,
-        santaliDevanagari: dual.deva,
-        santaliOlChiki: dual.olChiki,
-        detectedSourceLang: effectiveSourceLang,
-        effectiveTargetLang,
-        source: 'bhashini',
-        model: 'bhashini-ulca-nmt',
-        inputTokens: 0,
-        outputTokens: 0,
-        thinkingTokens: 0,
-        bhashiniDraftUsed: true,
-        glossaryCount: ragGlossary.matchedCount,
-        latencyMs: Math.max(1, Math.round(performance.now() - startTime)),
-        costSavedInr: 0,
-        fromCache: false
-      };
-    }
-
-    // ============================================================================
-    // SERVER BACKUP (/api/translate) BEFORE TRUE OFFLINE FALLBACK
-    // ============================================================================
     const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+    // Fallback 1: Bhashini ULCA NMT (only invoked on primary stream failure, never blocks primary path)
     if (!isOffline) {
+      try {
+        const bhashiniDraft = await fetchBhashiniNmtDraft(
+          trimmed,
+          isTargetSantali ? 'hi' : 'sat',
+          isTargetSantali ? 'sat' : 'hi',
+          effectiveUdyatKey,
+          effectiveInferenceKey,
+          signal
+        );
+        if (bhashiniDraft.available) {
+          const deva = bhashiniDraft.santaliDevanagari || '';
+          const olck = bhashiniDraft.santaliOlChiki || '';
+          const out = isTargetSantali
+            ? wantsOlChikiPrimary
+              ? olck
+              : SantaliZeroErrorEngine.repairTranslation(deva, 'Santali (Devanagari)', trimmed)
+            : bhashiniDraft.hindiText || bhashiniDraft.rawOutput;
+          const dual = isTargetSantali ? getDualScriptSantali(out) : getDualScriptSantali(trimmed);
+          if (effectiveStreamCallback) effectiveStreamCallback(out);
+          return {
+            translatedText: out,
+            santaliDevanagari: dual.deva,
+            santaliOlChiki: dual.olChiki,
+            detectedSourceLang: effectiveSourceLang,
+            effectiveTargetLang,
+            source: 'bhashini',
+            model: 'bhashini-ulca-nmt',
+            inputTokens: 0,
+            outputTokens: 0,
+            thinkingTokens: 0,
+            bhashiniDraftUsed: true,
+            glossaryCount: ragGlossary.matchedCount,
+            latencyMs: Math.max(1, Math.round(performance.now() - startTime)),
+            costSavedInr: 0,
+            fromCache: false
+          };
+        }
+      } catch {
+        // Proceed to server backup
+      }
+
+      // Fallback 2: Server Backup (/api/translate)
       try {
         const backupRes = await fetch('/api/translate', {
           method: 'POST',
-          headers: attachUserIdentityHeaders({ 'Content-Type': 'application/json' }),
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             text: trimmed,
             sourceLang: effectiveSourceLang,
@@ -689,7 +745,7 @@ Rewrite into 100% natural, fluent, standard Hindi with ZERO untranslated Santali
       }
     }
 
-    // Last-resort local offline fallback when completely disconnected from network
+    // Fallback 3: Last-resort local offline corpus & grammar engine
     const exactSpOffline = lookupSanthalParganaExact(trimmed, direction);
     let offlineOut = exactSpOffline || '';
 

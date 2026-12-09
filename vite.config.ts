@@ -5,13 +5,13 @@ import {defineConfig, loadEnv} from 'vite';
 
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({command, mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [
       react(), 
       tailwindcss(),
-      VitePWA({
+      ...(command === 'build' ? [VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
         workbox: {
@@ -77,7 +77,7 @@ export default defineConfig(({mode}) => {
             }
           ]
         }
-      })
+      })] : [])
     ],
     resolve: {
       alias: {

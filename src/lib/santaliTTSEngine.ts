@@ -1,5 +1,5 @@
 import { isOlChiki, olChikiToDevanagari } from './santaliScriptBridge';
-import { attachUserIdentityHeaders } from './currentUserIdentity';
+import { getPilotClientSessionId } from './clientSessionId';
 
 /**
  * Santali Phonetic & Speech Synthesis Engine with Sarvam AI & Bhashini Integration
@@ -142,72 +142,6 @@ export interface SantaliSpeechOptions {
 }
 
 /**
- * The TTS API ceiling (Sarvam/Bhashini both cap single-call inputs at 480 characters).
- * Kept lower than that as the SOURCE-text split target (before phonetic preparation, which
- * can slightly lengthen text, e.g. nasalization expansions), leaving headroom so the processed
- * chunk still safely clears the hard 480-char API limit.
- */
-const TTS_SOURCE_CHUNK_TARGET_LEN = 400;
-const TTS_API_HARD_LIMIT = 480;
-
-/**
- * Splits text into sentence-aware chunks so long translations/documents are spoken in full
- * instead of being silently truncated at the TTS API's 480-character limit.
- *
- * Prefers splitting at sentence-ending punctuation used across Hindi/Santali/English
- * (। . ! ? ;); a single sentence longer than the target length is hard-split at the nearest
- * word boundary so no chunk ever exceeds the API's hard limit.
- */
-export function splitTextIntoTtsChunks(
-  text: string,
-  targetLen: number = TTS_SOURCE_CHUNK_TARGET_LEN
-): string[] {
-  const trimmed = (text || '').trim();
-  if (!trimmed) return [];
-  if (trimmed.length <= targetLen) return [trimmed];
-
-  const sentenceRegex = /[^।.!?;]+[।.!?;]*\s*/g;
-  const sentences = trimmed.match(sentenceRegex) || [trimmed];
-
-  const hardSplitLongSentence = (sentence: string): string[] => {
-    const pieces: string[] = [];
-    let remaining = sentence;
-    while (remaining.length > targetLen) {
-      let cut = remaining.lastIndexOf(' ', targetLen);
-      if (cut <= 0) cut = targetLen;
-      pieces.push(remaining.slice(0, cut).trim());
-      remaining = remaining.slice(cut).trim();
-    }
-    if (remaining) pieces.push(remaining);
-    return pieces;
-  };
-
-  const chunks: string[] = [];
-  let current = '';
-  for (const sentence of sentences) {
-    if (sentence.length > targetLen) {
-      if (current.trim()) {
-        chunks.push(current.trim());
-        current = '';
-      }
-      chunks.push(...hardSplitLongSentence(sentence));
-      continue;
-    }
-    if (current && (current.length + sentence.length) > targetLen) {
-      chunks.push(current.trim());
-      current = sentence;
-    } else {
-      current += sentence;
-    }
-  }
-  if (current.trim()) chunks.push(current.trim());
-
-  // Final safety net: guarantee nothing ever reaches the engines above the hard API limit,
-  // even after phonetic preparation potentially lengthens a chunk.
-  return chunks.filter(Boolean).map(c => c.slice(0, TTS_API_HARD_LIMIT));
-}
-
-/**
  * Dedicated Santali Speech Synthesis Service
  * 
  * Combines Sarvam AI Indic Neural TTS with Bhashini ULCA TTS & Web Speech fallback.
@@ -221,13 +155,33 @@ class SantaliTTSService {
   private currentTonality: EmotionalTonality = 'warm';
   private preferredEngine: TTSEngineType = 'auto';
   private sarvamCooldownUntil: number = 0;
+  private sarvamConsecutiveFailures: number = 0;
   private bhashiniCooldownUntil: number = 0;
   private currentAbortController: AbortController | null = null;
+  private inFlightAbortControllers = new Set<AbortController>();
   private activeRequestId: number = 0;
   private currentStateChangeCallback: ((speakingId: string | null) => void) | null = null;
-  // Resolver for whichever TTS chunk is currently mid-playback, so stop() (barge-in) can force
-  // the sequential chunk-playback loop in speak() to unblock instead of hanging forever.
-  private pendingChunkSettle: ((ok: boolean) => void) | null = null;
+
+  // Mobile Autoplay Unlock & Duplex Echo-Guard Playback Tracking
+  private unlockedAudioCtx: AudioContext | null = null;
+  private audioUnlocked: boolean = false;
+  private isCurrentlySpeaking: boolean = false;
+  private lastSpeechEndedAt: number = 0;
+  private playbackListeners = new Set<(speaking: boolean, speakingId: string | null) => void>();
+
+  // Parallel Pipelined Streaming TTS Queue
+  private muted: boolean = false;
+  private muteListeners = new Set<(muted: boolean) => void>();
+  private activeStreamId: string | null = null;
+  private activeStreamRequestId: number = 0;
+  private activeStreamOptions: SantaliSpeechOptions = {};
+  private activeStreamStateCallback: ((speakingId: string | null) => void) | null = null;
+  private streamQueue: Array<{
+    processedText: string;
+    audioPromise: Promise<string | null>;
+  }> = [];
+  private isDrainingStream: boolean = false;
+  private streamEnded: boolean = false;
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -236,6 +190,114 @@ class SantaliTTSService {
         // Warm up WebSpeech voices cache for fallback
       };
     }
+    if (typeof window !== 'undefined') {
+      try {
+        this.muted = localStorage.getItem('bhashadeep_tts_muted') === 'true';
+      } catch {}
+    }
+  }
+
+  /**
+   * Synchronously unlocks Web Audio / mobile autoplay inside a user gesture (mic or translate tap).
+   * Prevents iOS Safari & Android Chrome from blocking async Sarvam/Bhashini playback.
+   */
+  public unlockAudioContext(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        if (!this.unlockedAudioCtx || this.unlockedAudioCtx.state === 'closed') {
+          this.unlockedAudioCtx = new AudioCtx();
+        }
+        if (this.unlockedAudioCtx.state === 'suspended') {
+          void this.unlockedAudioCtx.resume().catch(() => {});
+        }
+        if (!this.audioUnlocked) {
+          const buffer = this.unlockedAudioCtx.createBuffer(1, 1, 22050);
+          const source = this.unlockedAudioCtx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(this.unlockedAudioCtx.destination);
+          source.start(0);
+          this.audioUnlocked = true;
+        }
+      }
+    } catch {
+      // Non-fatal on restricted environments
+    }
+  }
+
+  private setPlaybackActive(active: boolean, speakingId: string | null = null): void {
+    const changed = this.isCurrentlySpeaking !== active;
+    this.isCurrentlySpeaking = active;
+    if (!active) {
+      this.lastSpeechEndedAt = Date.now();
+    }
+    if (changed) {
+      this.playbackListeners.forEach((cb) => {
+        try { cb(active, speakingId); } catch {}
+      });
+    }
+  }
+
+  public isSpeaking(): boolean {
+    return this.isCurrentlySpeaking || this.currentSpeakingId !== null;
+  }
+
+  public getLastSpeechEndedAt(): number {
+    return this.lastSpeechEndedAt;
+  }
+
+  public onPlaybackChange(listener: (speaking: boolean, speakingId: string | null) => void): () => void {
+    this.playbackListeners.add(listener);
+    return () => this.playbackListeners.delete(listener);
+  }
+
+  private recordSarvamSuccess(): void {
+    this.sarvamConsecutiveFailures = 0;
+    this.sarvamCooldownUntil = 0;
+  }
+
+  private recordSarvamFailure(explicitlyUnavailable = false): void {
+    if (explicitlyUnavailable) {
+      this.sarvamConsecutiveFailures = 3;
+      this.sarvamCooldownUntil = Date.now() + 45000;
+      return;
+    }
+    this.sarvamConsecutiveFailures += 1;
+    // Allow 1 transient glitch without triggering cooldown; apply exponential backoff from 2nd failure
+    if (this.sarvamConsecutiveFailures >= 2) {
+      const backoffMs = Math.min(30000, 5000 * Math.pow(2, this.sarvamConsecutiveFailures - 2));
+      this.sarvamCooldownUntil = Date.now() + backoffMs;
+    }
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public setMuted(muted: boolean): void {
+    this.muted = Boolean(muted);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('bhashadeep_tts_muted', String(this.muted));
+      } catch {}
+    }
+    if (this.muted) {
+      this.stop();
+    }
+    this.muteListeners.forEach((cb) => {
+      try { cb(this.muted); } catch {}
+    });
+  }
+
+  public toggleMute(): boolean {
+    this.setMuted(!this.muted);
+    return this.muted;
+  }
+
+  public onMuteChange(listener: (muted: boolean) => void): () => void {
+    this.muteListeners.add(listener);
+    return () => this.muteListeners.delete(listener);
   }
 
   /**
@@ -307,24 +369,25 @@ class SantaliTTSService {
   } {
     if (this.preferredEngine === 'sarvam' || (this.preferredEngine === 'auto' && this.isSarvamAvailable())) {
       return {
-        name: 'Sarvam AI Bulbul v3 (Cloud Neural)',
+        name: 'Sarvam AI Bulbul v3 (Cloud)',
         type: 'sarvam',
         badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-        description: 'High-fidelity cloud neural voice synthesis'
+        description: 'Cloud neural Indic voice synthesis with 480-char parallel chunking'
       };
-    } else if (this.preferredEngine === 'browser' || !this.isSarvamAvailable()) {
+    }
+    if (this.preferredEngine === 'bhashini' && Date.now() >= this.bhashiniCooldownUntil) {
       return {
-        name: 'Native Offline Neural (Enhanced Formants)',
+        name: 'Bhashini ULCA (Regional)',
         type: 'offline_neural',
         badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-        description: 'Locally synthesized neural waveform with formant prosody tuning'
+        description: 'Regional Bhashini voice synthesis'
       };
     }
     return {
       name: 'Browser Web Speech (Fallback)',
       type: 'browser',
       badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-      description: 'Standard device speech synthesizer fallback'
+      description: 'Device browser speech synthesis fallback'
     };
   }
 
@@ -432,6 +495,20 @@ class SantaliTTSService {
       return false;
     }
 
+    // Explicit Play click automatically unmutes audio so user hears requested speech
+    if (this.muted) {
+      this.setMuted(false);
+    }
+
+    // For long texts (> 480 chars), automatically use the parallel 480-char chunk streaming queue
+    const fullTrimmed = (text || '').trim();
+    if (fullTrimmed.length > 480) {
+      this.beginStream(id, options, onStateChange);
+      this.enqueueStreamChunk(fullTrimmed, id);
+      this.finishStream(id);
+      return true;
+    }
+
     // Unconditionally stop any ongoing playback & cancel in-flight requests
     this.stop();
 
@@ -446,141 +523,65 @@ class SantaliTTSService {
       ...options
     };
 
+    // Prepare phonetically refined Santali text (truncated to stay within 480 characters)
+    const rawText = fullTrimmed.slice(0, 480);
     const dialect = opts.dialect || this.currentDialect;
     const tonality = opts.tonality || this.currentTonality;
+    const processedText = prepareSantaliPhoneticsForSpeech(rawText, { dialect, tonality }).slice(0, 480);
 
-    const rawText = (text || '').trim();
-    if (!rawText) {
+    if (!processedText) {
       if (onStateChange) onStateChange(null);
       return false;
     }
 
-    // Split BEFORE phonetic preparation so chunk boundaries land on real sentence breaks in
-    // the source text (not mid-word inside a phonetically-expanded form). Any translation or
-    // document-mode output longer than the 480-char TTS API limit is spoken in full across
-    // multiple sequential chunks instead of being silently cut off.
-    const rawChunks = splitTextIntoTtsChunks(rawText);
-    if (rawChunks.length === 0) {
-      if (onStateChange) onStateChange(null);
-      return false;
-    }
+    const requestedEngine = opts.engine || this.preferredEngine || 'auto';
 
-    let anySucceeded = false;
-    for (let i = 0; i < rawChunks.length; i++) {
-      if (requestId !== this.activeRequestId) break; // superseded or stopped (barge-in) mid-sequence
-
-      const processedChunk = prepareSantaliPhoneticsForSpeech(rawChunks[i], { dialect, tonality }).slice(0, TTS_API_HARD_LIMIT);
-      if (!processedChunk) continue;
-
-      const isFirstChunk = i === 0;
-      const isLastChunk = i === rawChunks.length - 1;
-      const chunkOk = await this.speakProcessedChunk(processedChunk, id, opts, requestId, onStateChange, isFirstChunk, isLastChunk);
-
-      if (chunkOk) {
-        anySucceeded = true;
-      } else {
-        break; // Don't read remaining chunks out of order after a failure/interruption.
+    // 1. If Bhashini engine explicitly chosen
+    if (requestedEngine === 'bhashini' && Date.now() >= this.bhashiniCooldownUntil) {
+      try {
+        const success = await this.speakWithBhashini(processedText, id, requestId, opts, onStateChange);
+        if (success) return true;
+      } catch {
+        if (requestId !== this.activeRequestId) return false;
       }
     }
 
-    if (!anySucceeded && requestId === this.activeRequestId && onStateChange) {
-      onStateChange(null);
+    // 2. Primary / Default Engine: Sarvam AI Bulbul (v3 / v2)
+    const preferSarvam = requestedEngine === 'sarvam' || requestedEngine === 'auto';
+    if (preferSarvam && Date.now() >= this.sarvamCooldownUntil) {
+      try {
+        const config = this.getSarvamAcousticConfig(opts);
+        const success = await this.speakWithSarvamAI(
+          processedText,
+          id,
+          config,
+          opts,
+          requestId,
+          onStateChange
+        );
+
+        if (success) return true;
+      } catch {
+        if (requestId !== this.activeRequestId) return false;
+      }
     }
-    return anySucceeded;
-  }
 
-  /**
-   * Runs the existing Bhashini -> Sarvam -> Bhashini -> WebSpeech fallback chain for ONE
-   * already phonetically-prepared chunk (≤480 chars), and resolves only once that chunk's
-   * playback has actually ENDED (not merely started) — so speak() can safely await it before
-   * moving on to the next chunk. Resolves false if every engine fails to even start, or if
-   * stop() (barge-in) interrupts playback before it naturally ends.
-   */
-  private speakProcessedChunk(
-    processedText: string,
-    id: string,
-    opts: SantaliSpeechOptions,
-    requestId: number,
-    onStateChange: ((speakingId: string | null) => void) | undefined,
-    isFirstChunk: boolean,
-    isLastChunk: boolean
-  ): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
-      let settled = false;
-      const settle = (ok: boolean) => {
-        if (settled) return;
-        settled = true;
-        if (this.pendingChunkSettle === settle) this.pendingChunkSettle = null;
-        resolve(ok);
-      };
-      this.pendingChunkSettle = settle;
+    // 3. Fallback to Bhashini if auto mode and Sarvam didn't complete
+    if (requestedEngine === 'auto' && Date.now() >= this.bhashiniCooldownUntil) {
+      try {
+        const success = await this.speakWithBhashini(processedText, id, requestId, opts, onStateChange);
+        if (success) return true;
+      } catch {
+        if (requestId !== this.activeRequestId) return false;
+      }
+    }
 
-      // Only the FIRST chunk fires the caller's onStart, and only the LAST chunk fires onEnd —
-      // from the caller's perspective, the whole multi-chunk utterance is one continuous speech
-      // turn, exactly as before this chunking change.
-      const chunkOptions: SantaliSpeechOptions = {
-        ...opts,
-        onStart: isFirstChunk ? opts.onStart : undefined,
-        onEnd: () => {
-          if (isLastChunk && opts.onEnd) opts.onEnd();
-          settle(true);
-        },
-        onError: (err: any) => {
-          if (opts.onError) opts.onError(err);
-          settle(false);
-        }
-      };
+    if (requestId !== this.activeRequestId) {
+      return false;
+    }
 
-      const requestedEngine = chunkOptions.engine || this.preferredEngine || 'auto';
-
-      (async () => {
-        try {
-          // 1. If Bhashini engine explicitly chosen
-          if (requestedEngine === 'bhashini' && Date.now() >= this.bhashiniCooldownUntil) {
-            try {
-              const started = await this.speakWithBhashini(processedText, id, requestId, chunkOptions, onStateChange);
-              if (started) return; // settle() happens later via chunkOptions.onEnd/onError
-            } catch {
-              if (requestId !== this.activeRequestId) { settle(false); return; }
-            }
-          }
-
-          // 2. Primary / Default Engine: Sarvam AI Bulbul (v3 / v2)
-          const preferSarvam = requestedEngine === 'sarvam' || requestedEngine === 'auto';
-          if (preferSarvam && Date.now() >= this.sarvamCooldownUntil) {
-            try {
-              const config = this.getSarvamAcousticConfig(chunkOptions);
-              const started = await this.speakWithSarvamAI(processedText, id, config, chunkOptions, requestId, onStateChange);
-              if (started) return;
-            } catch {
-              if (requestId !== this.activeRequestId) { settle(false); return; }
-            }
-          }
-
-          // 3. Fallback to Bhashini if auto mode and Sarvam didn't complete
-          if (requestedEngine === 'auto' && Date.now() >= this.bhashiniCooldownUntil) {
-            try {
-              const started = await this.speakWithBhashini(processedText, id, requestId, chunkOptions, onStateChange);
-              if (started) return;
-            } catch {
-              if (requestId !== this.activeRequestId) { settle(false); return; }
-            }
-          }
-
-          if (requestId !== this.activeRequestId) {
-            settle(false);
-            return;
-          }
-
-          // 4. Browser Web Speech Synthesis Fallback
-          const webSpeechStarted = this.speakWithWebSpeech(processedText, id, requestId, chunkOptions, onStateChange);
-          if (!webSpeechStarted) settle(false);
-          // else: settle() fires later via chunkOptions.onEnd/onError from utterance events
-        } catch {
-          settle(false);
-        }
-      })();
-    });
+    // 4. Browser Web Speech Synthesis Fallback
+    return this.speakWithWebSpeech(processedText, id, requestId, options, onStateChange);
   }
 
   /**
@@ -626,6 +627,7 @@ class SantaliTTSService {
         return;
       }
       this.currentSpeakingId = id;
+      this.setPlaybackActive(true, id);
       if (onStateChange) onStateChange(id);
       if (options.onStart) options.onStart();
     };
@@ -634,6 +636,7 @@ class SantaliTTSService {
       if (this.currentSpeakingId === id) {
         this.currentSpeakingId = null;
         this.currentAudio = null;
+        this.setPlaybackActive(false, null);
         if (onStateChange) onStateChange(null);
         if (options.onEnd) options.onEnd();
       }
@@ -643,6 +646,7 @@ class SantaliTTSService {
       if (this.currentSpeakingId === id) {
         this.currentSpeakingId = null;
         this.currentAudio = null;
+        this.setPlaybackActive(false, null);
         if (onStateChange) onStateChange(null);
         if (options.onError) options.onError(err);
       }
@@ -655,6 +659,7 @@ class SantaliTTSService {
       if (this.currentSpeakingId === id) {
         this.currentSpeakingId = null;
         this.currentAudio = null;
+        this.setPlaybackActive(false, null);
         if (onStateChange) onStateChange(null);
       }
       return false;
@@ -686,12 +691,14 @@ class SantaliTTSService {
       const abortController = new AbortController();
       this.currentAbortController = abortController;
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'x-client-session-id': getPilotClientSessionId(),
+      };
       const userSarvamKey = typeof window !== 'undefined' ? localStorage.getItem('sarvam_api_key') : null;
       if (userSarvamKey) {
         headers['x-sarvam-key'] = userSarvamKey.trim();
       }
-      attachUserIdentityHeaders(headers);
 
       let res: Response;
       const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
@@ -713,7 +720,7 @@ class SantaliTTSService {
         });
       } catch (err: any) {
         if (err?.name !== 'AbortError') {
-          this.sarvamCooldownUntil = Date.now() + 60000;
+          this.recordSarvamFailure(false);
         }
         return false;
       } finally {
@@ -728,18 +735,17 @@ class SantaliTTSService {
       }
 
       if (!res.ok) {
-        this.sarvamCooldownUntil = Date.now() + 60000;
+        this.recordSarvamFailure(res.status === 401 || res.status === 403);
         return false;
       }
 
       const data = await res.json().catch(() => ({}));
       if (data.available === false || !data.audios || !Array.isArray(data.audios) || data.audios.length === 0) {
-        if (data.available === false) {
-          this.sarvamCooldownUntil = Date.now() + 60000;
-        }
+        this.recordSarvamFailure(data.available === false);
         return false;
       }
 
+      this.recordSarvamSuccess();
       base64Audio = data.audios[0];
       if (SantaliTTSService.audioCache.size > 200) {
         const firstK = SantaliTTSService.audioCache.keys().next().value;
@@ -775,10 +781,12 @@ class SantaliTTSService {
       const abortController = new AbortController();
       this.currentAbortController = abortController;
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'x-client-session-id': getPilotClientSessionId(),
+      };
       if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
       if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
-      attachUserIdentityHeaders(headers);
 
       let res: Response;
       const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
@@ -880,6 +888,7 @@ class SantaliTTSService {
       }
       this.currentSpeakingId = id;
       this.currentUtterance = utterance;
+      this.setPlaybackActive(true, id);
       if (onStateChange) onStateChange(id);
       if (options.onStart) options.onStart();
     };
@@ -888,6 +897,7 @@ class SantaliTTSService {
       if (this.currentSpeakingId === id) {
         this.currentSpeakingId = null;
         this.currentUtterance = null;
+        this.setPlaybackActive(false, null);
         if (onStateChange) onStateChange(null);
         if (options.onEnd) options.onEnd();
       }
@@ -897,6 +907,7 @@ class SantaliTTSService {
       if (this.currentSpeakingId === id) {
         this.currentSpeakingId = null;
         this.currentUtterance = null;
+        this.setPlaybackActive(false, null);
         if (onStateChange) onStateChange(null);
         if (options.onError) options.onError(err);
       }
@@ -908,30 +919,409 @@ class SantaliTTSService {
   }
 
   /**
-   * Stops any currently active speech playback (both Sarvam AI audio and WebSpeech)
-   * and cancels any in-flight API fetch requests.
+   * Splits a text chunk safely into <=480-char segments for Sarvam AI TTS compatibility
    */
-  public stop(): void {
-    // 1. Invalidate any in-flight request sequences
-    this.activeRequestId++;
+  private splitInto480Chunks(text: string): string[] {
+    const clean = (text || '').trim();
+    if (!clean) return [];
+    if (clean.length <= 460) return [clean];
 
-    // 1b. Force-settle any TTS chunk currently awaited by speak()'s sequential chunk loop.
-    // Without this, barge-in mid-chunk would leave that chunk's promise pending forever
-    // (its audio/utterance onended never fires because we're about to null those handlers
-    // below), hanging the multi-chunk speak() call indefinitely.
-    if (this.pendingChunkSettle) {
-      const settle = this.pendingChunkSettle;
-      this.pendingChunkSettle = null;
-      try { settle(false); } catch (e) {}
+    const parts: string[] = [];
+    let remaining = clean;
+    while (remaining.length > 460) {
+      let cut = remaining.lastIndexOf('।', 460);
+      if (cut < 120) cut = remaining.lastIndexOf('.', 460);
+      if (cut < 120) cut = remaining.lastIndexOf(',', 460);
+      if (cut < 120) cut = remaining.lastIndexOf(' ', 460);
+      if (cut < 80) cut = 460;
+      parts.push(remaining.slice(0, cut + 1).trim());
+      remaining = remaining.slice(cut + 1).trim();
+    }
+    if (remaining) parts.push(remaining);
+    return parts;
+  }
+
+  /**
+   * Pre-fetches base64 audio for a single chunk in parallel (non-blocking)
+   * using Sarvam AI / Bhashini with in-memory client cache reuse.
+   */
+  private async prefetchChunkAudioBase64(
+    processedText: string,
+    opts: SantaliSpeechOptions,
+    requestId: number
+  ): Promise<string | null> {
+    if (requestId !== this.activeRequestId || this.muted) return null;
+
+    const requestedEngine = opts.engine || this.preferredEngine || 'auto';
+    if (requestedEngine === 'browser') return null;
+
+    const preferSarvam = requestedEngine === 'sarvam' || requestedEngine === 'auto';
+    if (preferSarvam && Date.now() >= this.sarvamCooldownUntil) {
+      const config = this.getSarvamAcousticConfig(opts);
+      const ttsKey = `sarvam_${processedText.trim()}_${config.target_language_code}_${config.speaker}_${config.pace}_${config.model}`;
+      const cached = SantaliTTSService.audioCache.get(ttsKey);
+      if (cached) return cached;
+
+      const abortController = new AbortController();
+      this.inFlightAbortControllers.add(abortController);
+      const timeoutTimer = setTimeout(() => abortController.abort(), 9000);
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'x-client-session-id': getPilotClientSessionId(),
+        };
+        const userSarvamKey = typeof window !== 'undefined' ? localStorage.getItem('sarvam_api_key') : null;
+        if (userSarvamKey) headers['x-sarvam-key'] = userSarvamKey.trim();
+
+        const res = await fetch('/api/sarvam-tts', {
+          method: 'POST',
+          headers,
+          signal: abortController.signal,
+          body: JSON.stringify({
+            text: processedText,
+            target_language_code: config.target_language_code,
+            speaker: config.speaker,
+            pitch: config.pitch,
+            pace: config.pace,
+            loudness: config.loudness,
+            model: config.model,
+            enable_preprocessing: true
+          })
+        });
+
+        if (requestId !== this.activeRequestId || this.muted) return null;
+
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.available !== false && Array.isArray(data.audios) && data.audios.length > 0) {
+            this.recordSarvamSuccess();
+            const b64 = data.audios[0];
+            if (SantaliTTSService.audioCache.size > 200) {
+              const firstK = SantaliTTSService.audioCache.keys().next().value;
+              if (firstK) SantaliTTSService.audioCache.delete(firstK);
+            }
+            SantaliTTSService.audioCache.set(ttsKey, b64);
+            return b64;
+          }
+          this.recordSarvamFailure(data.available === false);
+        } else {
+          this.recordSarvamFailure(res.status === 401 || res.status === 403);
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          this.recordSarvamFailure(false);
+        }
+      } finally {
+        clearTimeout(timeoutTimer);
+        this.inFlightAbortControllers.delete(abortController);
+      }
     }
 
-    // 2. Abort active fetch request if pending
+    if (requestId !== this.activeRequestId || this.muted) return null;
+
+    // Optional Bhashini fallback if configured
+    if ((requestedEngine === 'bhashini' || requestedEngine === 'auto') && Date.now() >= this.bhashiniCooldownUntil) {
+      const ttsKey = `bhashini_${processedText.trim()}_${opts.lang || 'sat'}_${opts.bhashiniGender || 'female'}`;
+      const cached = SantaliTTSService.audioCache.get(ttsKey);
+      if (cached) return cached;
+
+      const abortController = new AbortController();
+      this.inFlightAbortControllers.add(abortController);
+      const timeoutTimer = setTimeout(() => abortController.abort(), 9000);
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'x-client-session-id': getPilotClientSessionId(),
+        };
+        const udyatKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_udyat_key') : null;
+        const inferenceKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_inference_key') : null;
+        if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
+        if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+
+        const res = await fetch('/api/bhashini-tts', {
+          method: 'POST',
+          headers,
+          signal: abortController.signal,
+          body: JSON.stringify({
+            text: processedText,
+            lang: opts.lang === 'hi' || opts.lang === 'hi-IN' ? 'hi' : 'sat',
+            gender: opts.bhashiniGender || 'female'
+          })
+        });
+
+        if (requestId !== this.activeRequestId || this.muted) return null;
+
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.available !== false && Array.isArray(data.audios) && data.audios.length > 0) {
+            const b64 = data.audios[0];
+            SantaliTTSService.audioCache.set(ttsKey, b64);
+            return b64;
+          }
+          if (data.available === false) this.bhashiniCooldownUntil = Date.now() + 60000;
+        } else {
+          this.bhashiniCooldownUntil = Date.now() + 60000;
+        }
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          this.bhashiniCooldownUntil = Date.now() + 60000;
+        }
+      } finally {
+        clearTimeout(timeoutTimer);
+        this.inFlightAbortControllers.delete(abortController);
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Plays a single base64 audio buffer and resolves when playback ends (or is aborted).
+   */
+  private playBase64AndAwaitEnd(
+    base64Audio: string,
+    streamId: string,
+    requestId: number,
+    options: SantaliSpeechOptions
+  ): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      if (requestId !== this.activeRequestId || this.muted) {
+        resolve(false);
+        return;
+      }
+
+      const audio = new Audio(`data:audio/wav;base64,${base64Audio}`);
+      audio.loop = false;
+      audio.volume = options.volume ?? 1.0;
+
+      if (this.currentAudio) {
+        try {
+          this.currentAudio.pause();
+          this.currentAudio.currentTime = 0;
+        } catch {}
+        this.currentAudio = null;
+      }
+
+      this.currentAudio = audio;
+      this.currentSpeakingId = streamId;
+      this.setPlaybackActive(true, streamId);
+      if (this.activeStreamStateCallback) this.activeStreamStateCallback(streamId);
+
+      const finish = (ok: boolean) => {
+        if (this.currentAudio === audio) {
+          this.currentAudio = null;
+        }
+        resolve(ok);
+      };
+
+      audio.onended = () => finish(true);
+      audio.onerror = () => finish(false);
+
+      audio.play().catch(() => finish(false));
+    });
+  }
+
+  /**
+   * Plays a single chunk via browser Web Speech API and resolves on completion.
+   */
+  private playWebSpeechAndAwaitEnd(
+    processedText: string,
+    streamId: string,
+    requestId: number,
+    options: SantaliSpeechOptions
+  ): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      if (
+        requestId !== this.activeRequestId ||
+        this.muted ||
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window)
+      ) {
+        resolve(false);
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(processedText);
+      utterance.lang = options.lang || 'hi-IN';
+      utterance.rate = options.rate ?? 0.85;
+      utterance.pitch = options.pitch ? (1.0 + options.pitch * 0.2) : 1.08;
+      utterance.volume = options.volume ?? 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(v =>
+        (v.lang.includes('hi') || v.lang.includes('IN')) &&
+        (v.name.toLowerCase().includes('google') ||
+         v.name.toLowerCase().includes('natural') ||
+         v.name.toLowerCase().includes('swara') ||
+         v.name.toLowerCase().includes('lekha') ||
+         v.name.toLowerCase().includes('female'))
+      ) || voices.find(v => v.lang.includes('hi') || v.lang.includes('IN'));
+
+      if (voice) utterance.voice = voice;
+
+      this.currentUtterance = utterance;
+      this.currentSpeakingId = streamId;
+      this.setPlaybackActive(true, streamId);
+      if (this.activeStreamStateCallback) this.activeStreamStateCallback(streamId);
+
+      utterance.onend = () => {
+        if (this.currentUtterance === utterance) this.currentUtterance = null;
+        resolve(true);
+      };
+      utterance.onerror = () => {
+        if (this.currentUtterance === utterance) this.currentUtterance = null;
+        resolve(false);
+      };
+
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+
+  /**
+   * Begins a new parallel streaming TTS session. Stops any prior playback cleanly.
+   */
+  public beginStream(
+    streamId: string,
+    options: SantaliSpeechOptions = {},
+    onStateChange?: (speakingId: string | null) => void
+  ): void {
+    this.stop();
+    if (this.muted) {
+      if (onStateChange) onStateChange(null);
+      return;
+    }
+    this.activeStreamId = streamId;
+    this.activeStreamRequestId = this.activeRequestId;
+    this.activeStreamOptions = {
+      speaker: this.currentSpeaker || 'ritu',
+      model: 'bulbul:v3',
+      engine: this.preferredEngine,
+      ...options
+    };
+    this.activeStreamStateCallback = onStateChange || null;
+    this.currentStateChangeCallback = onStateChange || null;
+    this.streamQueue = [];
+    this.isDrainingStream = false;
+    this.streamEnded = false;
+  }
+
+  /**
+   * Immediately kicks off parallel TTS synthesis for a newly generated translation chunk
+   * and appends it to the gapless playback queue without interrupting the currently playing chunk.
+   */
+  public enqueueStreamChunk(rawChunk: string, streamId: string): void {
+    if (this.muted) return;
+    if (!this.activeStreamId || this.activeStreamId !== streamId) return;
+    const reqId = this.activeStreamRequestId;
+    if (reqId !== this.activeRequestId) return;
+
+    const dialect = this.activeStreamOptions.dialect || this.currentDialect;
+    const tonality = this.activeStreamOptions.tonality || this.currentTonality;
+    const subChunks = this.splitInto480Chunks(rawChunk);
+
+    for (const part of subChunks) {
+      const processed = prepareSantaliPhoneticsForSpeech(part, { dialect, tonality }).slice(0, 480);
+      if (!processed) continue;
+
+      // Immediately prefetch audio IN PARALLEL while previous chunk is playing!
+      const audioPromise = this.prefetchChunkAudioBase64(processed, this.activeStreamOptions, reqId);
+      this.streamQueue.push({ processedText: processed, audioPromise });
+    }
+
+    if (!this.isDrainingStream) {
+      void this.drainStreamQueue(streamId, reqId);
+    }
+  }
+
+  /**
+   * Signals that no more text chunks will arrive for this streaming session.
+   */
+  public finishStream(streamId: string): void {
+    if (this.activeStreamId !== streamId) return;
+    this.streamEnded = true;
+    if (!this.isDrainingStream && this.streamQueue.length === 0) {
+      if (this.currentSpeakingId === streamId) {
+        this.currentSpeakingId = null;
+        if (this.activeStreamStateCallback) this.activeStreamStateCallback(null);
+      }
+      this.activeStreamId = null;
+    }
+  }
+
+  private async drainStreamQueue(streamId: string, requestId: number): Promise<void> {
+    this.isDrainingStream = true;
+    try {
+      while (this.streamQueue.length > 0) {
+        if (requestId !== this.activeRequestId || this.muted || this.activeStreamId !== streamId) {
+          return;
+        }
+        const item = this.streamQueue.shift();
+        if (!item) continue;
+
+        const base64Audio = await item.audioPromise;
+        if (requestId !== this.activeRequestId || this.muted || this.activeStreamId !== streamId) {
+          return;
+        }
+
+        if (base64Audio) {
+          const ok = await this.playBase64AndAwaitEnd(base64Audio, streamId, requestId, this.activeStreamOptions);
+          if (!ok && requestId === this.activeRequestId && !this.muted) {
+            await this.playWebSpeechAndAwaitEnd(item.processedText, streamId, requestId, this.activeStreamOptions);
+          }
+        } else {
+          await this.playWebSpeechAndAwaitEnd(item.processedText, streamId, requestId, this.activeStreamOptions);
+        }
+      }
+    } finally {
+      this.isDrainingStream = false;
+      if (
+        requestId === this.activeRequestId &&
+        this.activeStreamId === streamId &&
+        this.streamQueue.length === 0 &&
+        this.streamEnded
+      ) {
+        this.currentSpeakingId = null;
+        this.activeStreamId = null;
+        this.setPlaybackActive(false, null);
+        if (this.activeStreamStateCallback) {
+          const cb = this.activeStreamStateCallback;
+          this.activeStreamStateCallback = null;
+          try { cb(null); } catch {}
+        }
+      } else if (
+        requestId === this.activeRequestId &&
+        this.activeStreamId === streamId &&
+        this.streamQueue.length > 0
+      ) {
+        void this.drainStreamQueue(streamId, requestId);
+      }
+    }
+  }
+
+  /**
+   * Stops any currently active speech playback (both Sarvam AI audio, streaming queue, and WebSpeech)
+   * and cancels all in-flight API fetch requests immediately.
+   */
+  public stop(): void {
+    // 1. Invalidate any in-flight request sequences & streaming queue
+    this.activeRequestId++;
+    this.activeStreamId = null;
+    this.streamQueue = [];
+    this.isDrainingStream = false;
+    this.streamEnded = true;
+    this.activeStreamStateCallback = null;
+
+    // 2. Abort active fetch requests if pending
     if (this.currentAbortController) {
       try {
         this.currentAbortController.abort();
       } catch (e) {}
       this.currentAbortController = null;
     }
+    for (const ctrl of this.inFlightAbortControllers) {
+      try { ctrl.abort(); } catch {}
+    }
+    this.inFlightAbortControllers.clear();
 
     // 3. Pause & reset active HTMLAudioElement
     if (this.currentAudio) {
@@ -966,6 +1356,7 @@ class SantaliTTSService {
 
     this.currentSpeakingId = null;
     this.currentUtterance = null;
+    this.setPlaybackActive(false, null);
   }
 }
 

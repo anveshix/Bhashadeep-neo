@@ -189,10 +189,10 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             </span>
             <button
               type="button"
-              onClick={() => onNavigate('/login')}
+              onClick={() => onNavigate('/')}
               className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer transition-colors"
             >
-              Open BHASHA DEEP-Neo Portal
+              Open BHASHA DEEP-Neo
             </button>
           </div>
         </article>
@@ -233,9 +233,9 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
           </section>
 
           <section className="space-y-2 text-sm text-slate-300">
-            <h2 className="text-lg font-bold text-emerald-400">2. Account Verification &amp; Security</h2>
+            <h2 className="text-lg font-bold text-emerald-400">2. Open Public Access</h2>
             <p>
-              Users register and authenticate with their Email ID and 4-digit PIN (or Super Admin Google Sign-In). Administrative approval may be required to access full workspace features. Users are responsible for safeguarding their login email and 4-digit PIN.
+              BHASHA DEEP-Neo is openly accessible via shared link with no user registration or login required for translation, dictionary lookup, voice synthesis, or learning tools.
             </p>
           </section>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, MicOff, Volume2, Square, ArrowRightLeft, Send, BookOpen, GraduationCap, MessageSquare, Copy, CheckCircle2, Languages, User, FilePlus, Loader2, Leaf, X, ThumbsUp, ThumbsDown, Bookmark, Download, FileText, Settings, ShieldCheck, Zap, Search, AlertTriangle, Info, PanelLeftClose, Library, School, Globe, Sparkles, PlusCircle, Database, Upload, Trash2, Paperclip, FileCode, BrainCircuit, Scan, Activity, Keyboard, ChevronDown, ChevronUp, UserCheck } from 'lucide-react';
+import { Mic, MicOff, Volume2, VolumeX, Square, Radio, ArrowRightLeft, Send, BookOpen, GraduationCap, MessageSquare, Copy, CheckCircle2, Languages, User, FilePlus, Loader2, Leaf, X, ThumbsUp, ThumbsDown, Bookmark, Download, FileText, Settings, ShieldCheck, Zap, Search, AlertTriangle, Info, PanelLeftClose, Library, School, Globe, Sparkles, PlusCircle, Database, Upload, Trash2, Paperclip, FileCode, BrainCircuit, Scan, Activity, Keyboard, ChevronDown, ChevronUp, UserCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Markdown from 'react-markdown';
 import { DictionaryEntry } from './types';
@@ -8,7 +8,6 @@ import { validatePhoneticSantali, normalizeDialect, ValidationResult } from './l
 import { santaliTTS, SARVAM_SPEAKERS, TTSEngineType } from './lib/santaliTTSEngine';
 import { getDualScriptSantali, isOlChiki, devanagariToOlChiki, olChikiToDevanagari } from './lib/santaliScriptBridge';
 import { checkSpeechSupport, requestMicPermission, cleanupSpeechRecognition, MicState } from './lib/voiceManager';
-import { attachUserIdentityHeaders } from './lib/currentUserIdentity';
 import { getSpeechRecognitionLang, isDefaultHindiScriptSetup, enforceHindiDevanagariText, enforceLiveTypingHindiRule, transliterateToHindiAsync } from './lib/devanagariRuleEngine';
 import { SohraiRobot } from './components/SohraiRobot';
 import { getSantaliLinguisticContext, parseTextOrMarkdownContent, NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_GRAMMAR_PARADIGMS, searchFullSantaliDatabase } from './data/santaliGrammarContext';
@@ -21,15 +20,12 @@ import { createGeminiClient } from './lib/geminiClient';
 import { SantaliZeroErrorEngine } from './utils/santaliZeroErrorEngine';
 import { enforceHolisticSantaliGrammar, isPureSantaliOutput } from './lib/santaliHolisticGrammarEngine';
 import { routeTranslation, fastTM, getInstantLiveTranslationPreview } from './lib/hybridTranslationRouter';
-import { quotaManager, SUPER_ADMINS, UserAccount } from './lib/quotaManager';
+import { getPilotClientSessionId } from './lib/clientSessionId';
 import { tokenTelemetry } from './lib/tokenTelemetry';
 import { CreditsFooter } from './components/CreditsFooter';
 import { ThemeSelector } from './components/ThemeSelector';
 import { DumkaCulturalCanvas } from './components/DumkaCulturalCanvas';
-import { AuthGatekeeper } from './components/AuthGatekeeper';
-import { PublicHomePage } from './components/PublicHomePage';
 import { PrivacyPolicyPage, TermsOfServicePage } from './components/LegalPages';
-import { UserApprovalModal } from './components/UserApprovalModal';
 import { rankedSearchDictionary, rankedSearchDictionaryDetailed, fastDictionaryIndex } from './lib/rankedSearchEngine';
 import { getAuthenticDictionaryExamples, purgeJunkFromLocalStorage } from './lib/authenticExampleResolver';
 import { securitySandbox } from './lib/securitySandbox';
@@ -55,13 +51,13 @@ const BenchmarkModal = React.lazy(() => import('./components/BenchmarkModal').th
 const BhashiniEnricherModal = React.lazy(() => import('./components/BhashiniEnricherModal').then(m => ({ default: m.BhashiniEnricherModal })));
 const NotebookPipelineModal = React.lazy(() => import('./components/NotebookPipelineModal').then(m => ({ default: m.NotebookPipelineModal })));
 const CostDashboardModal = React.lazy(() => import('./components/CostDashboardModal').then(m => ({ default: m.CostDashboardModal })));
-const UdiseSignupModal = React.lazy(() => import('./components/UdiseSignupModal').then(m => ({ default: m.UdiseSignupModal })));
 const BrowserExtensionModal = React.lazy(() => import('./components/BrowserExtensionModal').then(m => ({ default: m.BrowserExtensionModal })));
 import { downloadBhashaDeepExtensionZip } from './lib/extensionZipDownload';
 const VirtualKeyboard = React.lazy(() => import('./components/VirtualKeyboard').then(m => ({ default: m.VirtualKeyboard })));
 const SantaliGrammarPlayground = React.lazy(() => import('./components/SantaliGrammarPlayground').then(m => ({ default: m.SantaliGrammarPlayground })));
 const MiruBot = React.lazy(() => import('./components/MiruBot').then(m => ({ default: m.MiruBot })));
 const WebReader = React.lazy(() => import('./components/WebReader').then(m => ({ default: m.WebReader })));
+const LiveInterpreter = React.lazy(() => import('./components/LiveInterpreter').then(m => ({ default: m.LiveInterpreter })));
 
 const TabLoadingSkeleton = () => (
   <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-4 text-cyan-400 min-h-[400px]">
@@ -72,8 +68,6 @@ const TabLoadingSkeleton = () => (
 import { 
   auth, 
   db, 
-  loginWithGoogle,
-  logoutUser,
   collection, 
   query, 
   where, 
@@ -82,7 +76,6 @@ import {
   limit, 
   doc
 } from './firebase';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 
 const transliterateDevaToRoman = (text: string): string => {
   if (!text) return '';
@@ -507,22 +500,24 @@ export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState(() => 
     typeof window !== 'undefined' && (window.location.pathname === '/admin-secure-gateway' || window.location.hash.includes('admin'))
   );
-  const [publicPath, setPublicPath] = useState<string>(() =>
-    typeof window !== 'undefined' ? window.location.pathname : '/'
-  );
-  const [showLoginPortal, setShowLoginPortal] = useState<boolean>(() =>
-    typeof window !== 'undefined' && window.location.pathname === '/login'
-  );
-  const [loginInitialTab, setLoginInitialTab] = useState<'google' | 'evv_login' | 'register'>('evv_login');
+  const [publicPath, setPublicPath] = useState<string>(() => {
+    if (typeof window === 'undefined') return '/';
+    const p = window.location.pathname;
+    if (p === '/login') {
+      try { window.history.replaceState({}, '', '/'); } catch {}
+      return '/';
+    }
+    return p;
+  });
 
   const navigatePublicPath = (targetPath: '/' | '/privacy-policy' | '/terms-of-service' | '/login') => {
+    const resolvedPath = targetPath === '/login' ? '/' : targetPath;
     if (typeof window !== 'undefined') {
       try {
-        window.history.pushState({}, '', targetPath);
+        window.history.pushState({}, '', resolvedPath);
       } catch {}
     }
-    setPublicPath(targetPath);
-    setShowLoginPortal(targetPath === '/login');
+    setPublicPath(resolvedPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -530,8 +525,12 @@ export default function App() {
     const handleLocationChange = () => {
       const path = window.location.pathname;
       setIsAdminRoute(path === '/admin-secure-gateway' || window.location.hash.includes('admin'));
-      setPublicPath(path);
-      setShowLoginPortal(path === '/login');
+      if (path === '/login') {
+        try { window.history.replaceState({}, '', '/'); } catch {}
+        setPublicPath('/');
+      } else {
+        setPublicPath(path);
+      }
     };
     window.addEventListener('popstate', handleLocationChange);
     return () => window.removeEventListener('popstate', handleLocationChange);
@@ -547,7 +546,7 @@ export default function App() {
     }
   });
 
-  const [activeTab, setActiveTab] = useState<'translate' | 'tutor' | 'dictionary' | 'web-reader' | 'grammar' | 'bridge' | 'nep' | 'guardian'>(() => {
+  const [activeTab, setActiveTab] = useState<'translate' | 'live-interpreter' | 'tutor' | 'dictionary' | 'web-reader' | 'grammar' | 'bridge' | 'nep' | 'guardian'>(() => {
     if (typeof window !== 'undefined') {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -643,6 +642,10 @@ export default function App() {
 
   useEffect(() => {
     if (!sourceText.trim() && attachments.length === 0) {
+      if (translateAbortRef.current) {
+        translateAbortRef.current.abort();
+        translateAbortRef.current = null;
+      }
       pendingQueuedTextRef.current = '';
       lastCompletedAiSourceRef.current = '';
       setTranslatedText('');
@@ -714,8 +717,34 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem('bhashadeep_tts_settings', JSON.stringify(ttsSettings));
+      if (ttsSettings.speaker) santaliTTS.setSpeaker(ttsSettings.speaker);
+      if (ttsSettings.engine) santaliTTS.setEngine(ttsSettings.engine);
     } catch {}
   }, [ttsSettings]);
+
+  const [autoSpeakResponse, setAutoSpeakResponse] = useState<boolean>(() => {
+    try {
+      const val = localStorage.getItem('bhashadeep_auto_speak');
+      return val === null ? true : val === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bhashadeep_auto_speak', String(autoSpeakResponse));
+    } catch {}
+  }, [autoSpeakResponse]);
+
+  const [isAudioMuted, setIsAudioMuted] = useState<boolean>(() => santaliTTS.isMuted());
+
+  useEffect(() => {
+    return santaliTTS.onMuteChange((muted) => {
+      setIsAudioMuted(muted);
+      if (muted) setSpeakingId(null);
+    });
+  }, []);
 
   // Santali Dual-Script Display Mode ('both' | 'deva' | 'olchiki')
   const [santaliScriptMode, setSantaliScriptMode] = useState<'both' | 'deva' | 'olchiki'>(() => {
@@ -754,8 +783,6 @@ export default function App() {
   const setBenchmarkModalOpen = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'benchmark' : (prev === 'benchmark' ? 'none' : prev)), []);
   const costDashboardOpen = activeModalId === 'cost';
   const setCostDashboardOpen = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'cost' : (prev === 'cost' ? 'none' : prev)), []);
-  const udiseModalOpen = activeModalId === 'udise';
-  const setUdiseModalOpen = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'udise' : (prev === 'udise' ? 'none' : prev)), []);
   const extensionModalOpen = activeModalId === 'extension';
   const setExtensionModalOpen = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'extension' : (prev === 'extension' ? 'none' : prev)), []);
   const isBhashiniModalOpen = activeModalId === 'bhashini';
@@ -766,8 +793,6 @@ export default function App() {
   const setSettingsModal = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'settings' : (prev === 'settings' ? 'none' : prev)), []);
   const teachModalOpen = activeModalId === 'teach';
   const setTeachModalOpen = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'teach' : (prev === 'teach' ? 'none' : prev)), []);
-  const showUserApprovalModal = activeModalId === 'user_approval';
-  const setShowUserApprovalModal = React.useCallback((open: boolean) => setActiveModalId(prev => open ? 'user_approval' : (prev === 'user_approval' ? 'none' : prev)), []);
 
   // UX Elevation: Global Escape key handler to cleanly close active modal or expanded Miru overlay
   useEffect(() => {
@@ -987,100 +1012,9 @@ export default function App() {
       subtitleEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [voiceSubtitles]);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(() => auth.currentUser);
-  const [evvSessionAccount, setEvvSessionAccount] = useState<UserAccount | null>(() => {
-    try {
-      if (typeof window === 'undefined') return null;
-      const storedUid = localStorage.getItem('bhashadeep_active_evv_uid');
-      if (!storedUid) return null;
-      return quotaManager.getUsers().find(u => u.uid === storedUid) || null;
-    } catch {
-      return null;
-    }
-  });
-  const [usersRegistryVersion, setUsersRegistryVersion] = useState(0);
-
-  const user = React.useMemo<FirebaseUser | null>(() => {
-    if (firebaseUser) return firebaseUser;
-    if (evvSessionAccount) {
-      return {
-        uid: evvSessionAccount.uid,
-        email: evvSessionAccount.email,
-        displayName: evvSessionAccount.fullName,
-        photoURL: null
-      } as unknown as FirebaseUser;
-    }
-    return null;
-  }, [firebaseUser, evvSessionAccount]);
-
-  useEffect(() => {
-    const unsub = quotaManager.subscribe(() => {
-      setUsersRegistryVersion(v => v + 1);
-    });
-    return () => unsub();
-  }, []);
-
-  // Reconcile persisted EVV session with server registry in background
-  useEffect(() => {
-    try {
-      const storedUid = localStorage.getItem('bhashadeep_active_evv_uid');
-      if (storedUid) {
-        quotaManager.refreshEvvSessionAsync(storedUid).then(res => {
-          if (res.exists && res.user) {
-            setEvvSessionAccount(res.user);
-            setUsersRegistryVersion(v => v + 1);
-          } else if (!res.exists) {
-            localStorage.removeItem('bhashadeep_active_evv_uid');
-            setEvvSessionAccount(null);
-            setUsersRegistryVersion(v => v + 1);
-          }
-        }).catch(() => {});
-      }
-    } catch {}
-  }, []);
-
-  const currentUserAccount = React.useMemo(() => {
-    if (!user) return null;
-    const cleanEmail = (user.email || '').toLowerCase().trim();
-    const liveMatch = quotaManager.getUsers().find(u => 
-      (user.uid && u.uid === user.uid) ||
-      (user.uid && u.linkedGoogleUid === user.uid) ||
-      (cleanEmail && u.email?.toLowerCase() === cleanEmail)
-    );
-    return liveMatch || (!firebaseUser ? evvSessionAccount : null);
-  }, [user, firebaseUser, evvSessionAccount, usersRegistryVersion]);
-
-  const isAdmin = React.useMemo(() => {
-    if (!user) return false;
-    const cleanEmail = (user.email || '').toLowerCase().trim();
-    if (SUPER_ADMINS.includes(cleanEmail)) return true;
-    return currentUserAccount?.role === 'admin';
-  }, [user, currentUserAccount]);
-
-  const isUserApproved = React.useMemo(() => {
-    if (!user) return false;
-    const cleanEmail = (user.email || '').toLowerCase().trim();
-    if (SUPER_ADMINS.includes(cleanEmail)) return true;
-    return currentUserAccount?.status === 'approved';
-  }, [user, currentUserAccount]);
-
-  const handleLogoutAll = async () => {
-    try {
-      localStorage.removeItem('bhashadeep_active_evv_uid');
-    } catch {}
-    quotaManager.setAdminSessionToken(null);
-    setEvvSessionAccount(null);
-    try {
-      if (auth.currentUser) {
-        await logoutUser();
-      }
-    } catch {}
-    setUsersRegistryVersion(v => v + 1);
-  };
-
-  const pendingUsersCount = React.useMemo(() => {
-    return quotaManager.getUsers().filter(u => u.status === 'pending').length;
-  }, [usersRegistryVersion]);
+  // Open public access: no user registration or login required
+  const user: any = null;
+  const isAdmin = false;
 
   const [securityState, setSecurityState] = useState(() => securitySandbox.getLockdownDetails());
 
@@ -1092,7 +1026,6 @@ export default function App() {
       unsub();
     };
   }, []);
-  const [isAuthReady, setIsAuthReady] = useState<boolean>(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = (message: string, type: 'error' | 'warning' | 'info' | 'success' = 'error') => {
@@ -1136,38 +1069,7 @@ export default function App() {
     setTeachModalOpen(false);
   };
 
-  useEffect(() => {
-    let adminPollTimer: ReturnType<typeof setInterval> | null = null;
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setFirebaseUser(currentUser);
-      setIsAuthReady(true);
-      if (adminPollTimer) {
-        clearInterval(adminPollTimer);
-        adminPollTimer = null;
-      }
-      if (currentUser) {
-        try {
-          await quotaManager.ensureGoogleUserAccount(currentUser);
-          const cleanEmail = (currentUser.email || '').toLowerCase().trim();
-          if (SUPER_ADMINS.includes(cleanEmail)) {
-            await quotaManager.syncAdminUsersFromServerAsync();
-            adminPollTimer = setInterval(() => {
-              quotaManager.syncAdminUsersFromServerAsync().then(() => {
-                setUsersRegistryVersion(v => v + 1);
-              }).catch(() => {});
-            }, 20000);
-          }
-          setUsersRegistryVersion(v => v + 1);
-        } catch (e) {
-          console.warn('Auto ensure Google account warning:', e);
-        }
-      }
-    });
-    return () => {
-      if (adminPollTimer) clearInterval(adminPollTimer);
-      unsubscribe();
-    };
-  }, []);
+
 
   // Sync History from Firestore (Debounced to keep typing smooth)
   useEffect(() => {
@@ -1195,7 +1097,7 @@ export default function App() {
   }, [dictSearch]);
 
   useEffect(() => {
-    if (!user || !auth.currentUser || !isAuthReady) {
+    if (!user || !auth.currentUser) {
       setLiveFeed([]);
       return;
     }
@@ -1223,7 +1125,7 @@ export default function App() {
     });
 
     return () => unsubscribe();
-  }, [user, isAuthReady]);
+  }, [user]);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [wordOfTheDay, setWordOfTheDay] = useState<DictionaryEntry | null>(null);
   const [quiz, setQuiz] = useState<{ active: boolean, question: DictionaryEntry, options: string[], score: number, feedback: string | null } | null>(null);
@@ -1342,8 +1244,11 @@ export default function App() {
   const vadIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const sttStartDelayTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isSttRequestInFlightRef = useRef<boolean>(false);
+  const sttUploadQueueRef = useRef<Blob[]>([]);
+  const translateAbortRef = useRef<AbortController | null>(null);
 
   const stopMediaRecorderFallback = () => {
+    sttUploadQueueRef.current = [];
     if (sttStartDelayTimerRef.current) {
       clearTimeout(sttStartDelayTimerRef.current);
       sttStartDelayTimerRef.current = null;
@@ -1392,20 +1297,24 @@ export default function App() {
     const currentTab = activeTabRef.current;
 
     if (currentTab === 'translate') {
-      const base = typeof sessionBase === 'string' ? sessionBase : sessionBaseTextRef.current;
-      const nextText = base ? mergeSpeechChunks(base, cleanSpoken) : cleanSpoken;
-
-      if (typeof sessionBase !== 'string') {
+      if (isInterim) {
+        // Keep unfinished speech fragments in the live interim caption only — never prematurely
+        // mutate sourceText or trigger translation/re-speaking until the phrase finalizes
+        setInterimSpeechText(cleanSpoken);
+        interimSpeechTextRef.current = cleanSpoken;
+      } else {
+        const base = typeof sessionBase === 'string' ? sessionBase : sessionBaseTextRef.current;
+        const nextText = base ? mergeSpeechChunks(base, cleanSpoken) : cleanSpoken;
         sessionBaseTextRef.current = nextText;
-      }
 
-      if (nextText !== sourceTextRef.current) {
-        sourceTextRef.current = nextText;
-        setSourceText(nextText);
-      }
+        if (nextText !== sourceTextRef.current) {
+          sourceTextRef.current = nextText;
+          setSourceText(nextText);
+        }
 
-      setInterimSpeechText(isInterim ? cleanSpoken : '');
-      interimSpeechTextRef.current = isInterim ? cleanSpoken : '';
+        setInterimSpeechText('');
+        interimSpeechTextRef.current = '';
+      }
     } else if (!isInterim && currentTab === 'tutor') {
       setChatInput(prev => {
         const newVal = mergeSpeechChunks(prev, cleanSpoken);
@@ -1491,6 +1400,80 @@ export default function App() {
       let noiseFloor = 10;
       let audioChunks: BlobPart[] = [];
 
+      const drainSttUploadQueue = async () => {
+        if (isSttRequestInFlightRef.current) return;
+        const nextBlob = sttUploadQueueRef.current.shift();
+        if (!nextBlob) return;
+
+        isSttRequestInFlightRef.current = true;
+        setIsVoiceCatchingActive(true);
+        try {
+          const base64Audio = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const res = reader.result as string;
+              resolve(res ? res.split(',')[1] || '' : '');
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(nextBlob);
+          });
+
+          if (!base64Audio || Date.now() - lastWebSpeechResultAtRef.current < 2400) {
+            return;
+          }
+
+          const curLang = sourceLangRef.current;
+          const shouldEnforceHindi = hindiRuleRef.current && isDefaultHindiScriptSetup(curLang);
+          const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            'x-client-session-id': getPilotClientSessionId(),
+          };
+          const customKey = localStorage.getItem('custom_gemini_key');
+          if (customKey) headers['x-custom-gemini-key'] = customKey.trim();
+          const userSarvamKey = localStorage.getItem('sarvam_api_key');
+          if (userSarvamKey) headers['x-sarvam-key'] = userSarvamKey.trim();
+          const udyatKey = localStorage.getItem('bhashini_udyat_key');
+          if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
+          const inferenceKey = localStorage.getItem('bhashini_inference_key');
+          if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+
+          const resp = await fetch('/api/stt', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              audioBase64: base64Audio,
+              mimeType: nextBlob.type || 'audio/webm',
+              lang: curLang.toLowerCase().includes('santali')
+                ? 'sat-IN'
+                : curLang.toLowerCase().includes('auto')
+                ? 'auto'
+                : getSpeechRecognitionLang(curLang),
+              enforceHindi: shouldEnforceHindi
+            })
+          });
+
+          if (Date.now() - lastWebSpeechResultAtRef.current < 2400) {
+            return;
+          }
+
+          if (resp.ok) {
+            const data = await resp.json();
+            const sttText = collapseRepeatedSpeechPhrases((data?.text || '').trim());
+            if (sttText) {
+              commitSpokenTextToWorkspace(sttText, false);
+            }
+          }
+        } catch (e) {
+          console.warn('Fallback STT chunk error:', e);
+        } finally {
+          isSttRequestInFlightRef.current = false;
+          setIsVoiceCatchingActive(false);
+          if (sttUploadQueueRef.current.length > 0 && (autoListenRef.current || isListeningRef.current)) {
+            void drainSttUploadQueue();
+          }
+        }
+      };
+
       const createAndStartSegmentRecorder = () => {
         if (!mediaStreamRef.current || (!autoListenRef.current && !isListeningRef.current)) return;
         audioChunks = [];
@@ -1520,78 +1503,28 @@ export default function App() {
               createAndStartSegmentRecorder();
             }
 
+            // Half-Duplex Speaker Echo Guard: never transcribe our own TTS output
+            if (santaliTTS.isSpeaking() || Date.now() - santaliTTS.getLastSpeechEndedAt() < 350) {
+              return;
+            }
+
             // Mutual Exclusion Guard: If native SpeechRecognition produced results in the last 2.4s,
             // skip /api/stt so words are not duplicated
             if (Date.now() - lastWebSpeechResultAtRef.current < 2400) {
               return;
             }
 
-            // Discard completely empty buffers, but process if audio was detected or size indicates speech
-            if (blob.size < 300 || isSttRequestInFlightRef.current) {
-              return;
-            }
-            if (capturedFrames === 0 && blob.size < 1200) {
+            // Discard completely empty buffers
+            if (blob.size < 300 || (capturedFrames === 0 && blob.size < 1200)) {
               return;
             }
 
-            isSttRequestInFlightRef.current = true;
-            setIsVoiceCatchingActive(true);
-            try {
-              const base64Audio = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                  const res = reader.result as string;
-                  resolve(res ? res.split(',')[1] || '' : '');
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-              });
-
-              if (!base64Audio || Date.now() - lastWebSpeechResultAtRef.current < 2400) {
-                return;
-              }
-
-              const curLang = sourceLangRef.current;
-              const shouldEnforceHindi = hindiRuleRef.current && isDefaultHindiScriptSetup(curLang);
-              const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-              const customKey = localStorage.getItem('custom_gemini_key');
-              if (customKey) headers['x-custom-gemini-key'] = customKey.trim();
-              const userSarvamKey = localStorage.getItem('sarvam_api_key');
-              if (userSarvamKey) headers['x-sarvam-key'] = userSarvamKey.trim();
-              const udyatKey = localStorage.getItem('bhashini_udyat_key');
-              if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
-              const inferenceKey = localStorage.getItem('bhashini_inference_key');
-              if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
-              attachUserIdentityHeaders(headers);
-
-              const resp = await fetch('/api/stt', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                  audioBase64: base64Audio,
-                  mimeType: blob.type || 'audio/webm',
-                  lang: getSpeechRecognitionLang(curLang),
-                  enforceHindi: shouldEnforceHindi
-                })
-              });
-
-              if (Date.now() - lastWebSpeechResultAtRef.current < 2400) {
-                return;
-              }
-
-              if (resp.ok) {
-                const data = await resp.json();
-                const sttText = collapseRepeatedSpeechPhrases((data?.text || '').trim());
-                if (sttText) {
-                  commitSpokenTextToWorkspace(sttText, false);
-                }
-              }
-            } catch (e) {
-              console.warn('Fallback STT chunk error:', e);
-            } finally {
-              isSttRequestInFlightRef.current = false;
-              setIsVoiceCatchingActive(false);
+            // Zero-Drop FIFO Audio Queue (keeps up to 3 consecutive spoken turns)
+            if (sttUploadQueueRef.current.length >= 3) {
+              sttUploadQueueRef.current.shift();
             }
+            sttUploadQueueRef.current.push(blob);
+            void drainSttUploadQueue();
           };
 
           mediaRecorderRef.current = recorder;
@@ -1605,6 +1538,16 @@ export default function App() {
 
       vadIntervalRef.current = setInterval(() => {
         if ((!autoListenRef.current && !isListeningRef.current) || !mediaRecorderRef.current) return;
+
+        // Half-Duplex Echo Guard: pause VAD accumulation while app TTS is playing or settling
+        if (santaliTTS.isSpeaking() || Date.now() - santaliTTS.getLastSpeechEndedAt() < 350) {
+          activeVoiceFrames = 0;
+          firstVoiceTimeInSegment = 0;
+          lastVoiceTime = Date.now();
+          setMicVolume(0);
+          return;
+        }
+
         analyser.getByteFrequencyData(freqData);
 
         // Measure energy in human vocal frequency bins (bins 2..36 ≈ 180Hz..3400Hz)
@@ -1677,6 +1620,7 @@ export default function App() {
 
   const startRecognitionSession = (continuousMode: boolean) => {
     try {
+      santaliTTS.unlockAudioContext();
       santaliTTS.stop(); // Barge-in interruption support
     } catch {}
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -1691,9 +1635,14 @@ export default function App() {
     ignoreResultsBeforeIndexRef.current = 0;
     latestResultLengthRef.current = 0;
 
-    // If Web Speech API is absent or known to fail in this iframe / browser context,
-    // immediately engage the resilient MediaRecorder + /api/stt engine!
-    if (!SpeechRecognition || webSpeechFailedRef.current) {
+    // Santali-First Routing: Browser Web Speech API has no native Santali (sat-IN) model and
+    // mangles Santali words into Hindi guesses. When Santali or Auto Detect is active, route
+    // directly to our Santali-tuned multimodal MediaRecorder -> /api/stt pipeline!
+    const curSourceLower = (sourceLangRef.current || '').toLowerCase();
+    const preferMultimodalSantaliStt =
+      curSourceLower.includes('santali') || curSourceLower.includes('auto');
+
+    if (!SpeechRecognition || webSpeechFailedRef.current || preferMultimodalSantaliStt) {
       isListeningRef.current = true;
       setIsListening(true);
       setMicState('listening');
@@ -1726,6 +1675,12 @@ export default function App() {
       };
 
       recognition.onresult = (event: any) => {
+        // Half-Duplex Speaker Echo Guard: ignore self-echo while TTS is speaking or settling
+        if (santaliTTS.isSpeaking() || Date.now() - santaliTTS.getLastSpeechEndedAt() < 350) {
+          ignoreResultsBeforeIndexRef.current = event.results.length;
+          return;
+        }
+
         lastWebSpeechResultAtRef.current = Date.now();
         latestResultLengthRef.current = event.results.length;
         setIsVoiceCatchingActive(true);
@@ -1834,15 +1789,32 @@ export default function App() {
   };
 
   useEffect(() => {
+    const handleUnload = () => {
+      if (translateAbortRef.current) {
+        try { translateAbortRef.current.abort(); } catch {}
+      }
+      stopAllListeningSessions();
+      santaliTTS.stop();
+    };
+    window.addEventListener('pagehide', handleUnload);
+    window.addEventListener('beforeunload', handleUnload);
+
     return () => {
+      window.removeEventListener('pagehide', handleUnload);
+      window.removeEventListener('beforeunload', handleUnload);
       autoListenRef.current = false;
       isListeningRef.current = false;
+      if (translateAbortRef.current) {
+        try { translateAbortRef.current.abort(); } catch {}
+        translateAbortRef.current = null;
+      }
       if (sentenceTranslationTimer.current) clearTimeout(sentenceTranslationTimer.current);
       if (recognitionRef.current) {
         cleanupSpeechRecognition(recognitionRef.current);
         recognitionRef.current = null;
       }
       stopMediaRecorderFallback();
+      santaliTTS.stop();
     };
   }, []);
 
@@ -1872,6 +1844,7 @@ export default function App() {
   };
 
   const toggleAutoListen = () => {
+    santaliTTS.unlockAudioContext();
     if (autoListen || isListening) {
       stopAllListeningSessions();
     } else {
@@ -1887,6 +1860,7 @@ export default function App() {
   };
 
   const toggleListening = (target: 'translate' | 'tutor' | 'dictionary') => {
+    santaliTTS.unlockAudioContext();
     if (isListening || autoListen) {
       stopAllListeningSessions();
       return;
@@ -1902,6 +1876,7 @@ export default function App() {
   };
 
   const speakText = (text: string, id: string, lang: string = 'hi-IN') => {
+    santaliTTS.unlockAudioContext();
     const safeText = (text || '').trim().slice(0, 480);
     santaliTTS.speak(
       safeText,
@@ -1954,6 +1929,52 @@ export default function App() {
     
   const currentTranslateRun = useRef<number>(0);
 
+  const extractReadySpeechChunks = (
+    fullText: string,
+    startIndex: number,
+    isFirstChunk: boolean
+  ): { chunks: string[]; nextIndex: number } => {
+    const chunks: string[] = [];
+    let cursor = startIndex;
+
+    while (cursor < fullText.length) {
+      const remaining = fullText.slice(cursor);
+      if (!remaining.trim()) break;
+
+      // 1. Hard sentence boundary (।, ., ?, !, newline)
+      const hardMatch = remaining.match(/^([\s\S]*?[।.?!\n]+)(?:\s+|$)/);
+      if (hardMatch && hardMatch[1].trim().length >= 4) {
+        chunks.push(hardMatch[1].trim());
+        cursor += hardMatch[0].length;
+        continue;
+      }
+
+      // 2. Natural clause boundary (comma, semicolon, dash) when >= 18 chars
+      const clauseMatch = remaining.match(/^([\s\S]{18,}?[,;:—]+)(?:\s+|$)/);
+      if (clauseMatch && clauseMatch[1].trim().length >= 12) {
+        chunks.push(clauseMatch[1].trim());
+        cursor += clauseMatch[0].length;
+        continue;
+      }
+
+      // 3. Low-latency first-chunk trigger (~36-52 chars on a word boundary) so audio starts immediately
+      const wordBreakThreshold = isFirstChunk && chunks.length === 0 ? 36 : 85;
+      if (remaining.length >= wordBreakThreshold) {
+        const searchWindow = remaining.slice(0, wordBreakThreshold + 24);
+        const lastSpace = searchWindow.lastIndexOf(' ');
+        if (lastSpace >= 16) {
+          chunks.push(searchWindow.slice(0, lastSpace).trim());
+          cursor += lastSpace + 1;
+          continue;
+        }
+      }
+
+      break;
+    }
+
+    return { chunks, nextIndex: cursor };
+  };
+
   const handleTranslate = async (overrideText?: string) => {
     const rawTextToProcess = typeof overrideText === 'string' ? overrideText : sourceText;
     if (!rawTextToProcess.trim() && attachments.length === 0) return;
@@ -1967,17 +1988,83 @@ export default function App() {
     currentTranslateRun.current = runId;
     const startTime = performance.now();
 
+    // Cancel any previous in-flight translation HTTP stream immediately
+    if (translateAbortRef.current) {
+      translateAbortRef.current.abort();
+    }
+    const abortCtrl = new AbortController();
+    translateAbortRef.current = abortCtrl;
+
+    // Stop any previous translation playback cleanly before starting new stream
+    if (speakingId && speakingId.startsWith('translated-text')) {
+      santaliTTS.stop();
+      setSpeakingId(null);
+    }
+
     setIsTranslating(true);
     setTranslationRating(null); // Clear previous rating
-    setTranslationProgress('Searching Instant Micro Cache & NCERT Dataset...');
+    setTranslationProgress('Searching Local Vector Cache & Unified Pipeline...');
 
     const cleanInput = textToProcess.trim();
+
+    // Parallel Pipelined Streaming TTS Controller for this translation run
+    const streamSpeechId = 'translated-text-stream-speech';
+    let ttsConsumedIndex = 0;
+    let ttsStreamInitialized = false;
+
+    const pumpParallelTTS = (liveText: string, forceFlush = false) => {
+      if (currentTranslateRun.current !== runId) return;
+      if (!autoSpeakResponse || santaliTTS.isMuted()) return;
+      const cleanLive = (liveText || '').trim();
+      if (!cleanLive) return;
+
+      const ensureStreamStarted = () => {
+        if (!ttsStreamInitialized) {
+          ttsStreamInitialized = true;
+          santaliTTS.beginStream(
+            streamSpeechId,
+            {
+              lang: 'hi-IN',
+              speaker: ttsSettings.speaker || 'ritu',
+              model: 'bulbul:v3',
+              engine: ttsSettings.engine || 'auto',
+              rate: ttsSettings.rate,
+              pitch: ttsSettings.pitch,
+              dialect: santaliTTS.getDialect(),
+              tonality: santaliTTS.getEmotionalTonality(),
+            },
+            (activeSpeakingId) => setSpeakingId(activeSpeakingId)
+          );
+        }
+      };
+
+      const { chunks, nextIndex } = extractReadySpeechChunks(cleanLive, ttsConsumedIndex, !ttsStreamInitialized);
+      if (chunks.length > 0) {
+        ensureStreamStarted();
+        for (const chunk of chunks) {
+          santaliTTS.enqueueStreamChunk(chunk, streamSpeechId);
+        }
+        ttsConsumedIndex = nextIndex;
+      }
+
+      if (forceFlush) {
+        const tail = cleanLive.slice(ttsConsumedIndex).trim();
+        if (tail) {
+          ensureStreamStarted();
+          santaliTTS.enqueueStreamChunk(tail, streamSpeechId);
+          ttsConsumedIndex = cleanLive.length;
+        }
+        if (ttsStreamInitialized) {
+          santaliTTS.finishStream(streamSpeechId);
+        }
+      }
+    };
     
     try {
-      // 3-STAGE HYBRID TRANSLATION PIPELINE (Stage 1 Local DB RAG -> Stage 2 Bhashini ULCA NMT -> Stage 3 Gemini Linguistic Surgeon)
+      // UNIFIED SINGLE-PIPELINE STREAMING ENGINE (Local Vector Cache -> Single Streaming Call -> Parallel TTS)
       if (attachments.length === 0 && cleanInput) {
         isAiStreamBusyRef.current = true;
-        setTranslationProgress('Executing 3-Stage Hybrid Linguistic Pipeline...');
+        setTranslationProgress('Streaming via Unified Low-Latency Pipeline...');
         let lastStreamUiUpdate = 0;
 
         const mappedMode: 'fast' | 'literary' | 'tutor' =
@@ -1997,12 +2084,17 @@ export default function App() {
             bhashiniInferenceKey,
             userEmailOrId: user?.email || undefined,
             getAI,
+            signal: abortCtrl.signal,
             onStreamChunk: (partial) => {
               if (currentTranslateRun.current !== runId) return;
               const now = performance.now();
-              if (now - lastStreamUiUpdate > 45 && partial.trim()) {
-                setTranslatedText(partial);
-                lastStreamUiUpdate = now;
+              if (partial.trim()) {
+                if (now - lastStreamUiUpdate > 35 || partial.length < 25) {
+                  setTranslatedText(partial);
+                  lastStreamUiUpdate = now;
+                }
+                // Immediately stream ready target-language clauses into parallel TTS queue!
+                pumpParallelTTS(partial, false);
               }
             }
           });
@@ -2022,15 +2114,26 @@ export default function App() {
             setIsTranslating(false);
             setTranslationProgress('');
 
+            // Flush any remaining trailing text into the parallel TTS queue
+            const ttsFinalSource =
+              outputIsSantali && result.santaliDevanagari
+                ? result.santaliDevanagari
+                : result.translatedText;
+            pumpParallelTTS(ttsFinalSource, true);
+
             const autoDirTag =
               result.detectedSourceLang && result.effectiveTargetLang && result.effectiveTargetLang !== targetLang
                 ? `Auto: ${result.detectedSourceLang} ➔ ${result.effectiveTargetLang} • `
                 : '';
-            const speedLabel = result.source === 'local_tm'
+            const speedLabel = result.vectorCacheHit
+              ? `⚡ ${result.latencyMs}ms (${autoDirTag}Local Vector Cache • 0 API Calls)`
+              : result.fromCache
+              ? `⚡ ${result.latencyMs}ms (${autoDirTag}Instant Cache • 0 API Calls)`
+              : result.source === 'local_tm'
               ? `⚡ Offline Fallback (${(result.latencyMs / 1000).toFixed(2)}s)`
               : result.source === 'bhashini'
               ? `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${autoDirTag}Bhashini ULCA NMT)`
-              : `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${autoDirTag}${result.fromCache ? 'Cached • ' : ''}${result.bhashiniDraftUsed ? 'Santhal Pargana 3-Stage AI' : `Santhal Pargana AI (${result.glossaryCount} refs)`} • ${result.inputTokens}in / ${result.outputTokens}out)`;
+              : `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${autoDirTag}Unified Stream Pipeline • 1 API Call)`;
             setTranslationSpeed(speedLabel);
 
             setLiveFeed(prev => [{
@@ -2042,24 +2145,17 @@ export default function App() {
           }
         } finally {
           isAiStreamBusyRef.current = false;
-          // Only this run's own completion should decide whether to re-queue a follow-up
-          // translate. If a newer run already superseded this one (currentTranslateRun.current
-          // !== runId), that newer run owns isAiStreamBusyRef/queuing already — re-queuing here
-          // too would fire a second overlapping pipeline call (duplicate Bhashini/Gemini spend)
-          // for every fast keystroke instead of just the latest one.
-          if (currentTranslateRun.current === runId) {
-            const nextQueued = (pendingQueuedTextRef.current || sourceTextRef.current || '').trim();
-            const normQueued = (hindiScriptRuleActive && isDefaultHindiScriptSetup(sourceLang) && /[a-zA-Z]/.test(nextQueued))
-              ? enforceHindiDevanagariText(nextQueued, sourceLang).trim()
-              : nextQueued;
-            if (normQueued && normQueued !== cleanInput && normQueued !== lastCompletedAiSourceRef.current) {
-              pendingQueuedTextRef.current = '';
-              setTimeout(() => {
-                handleTranslate(sourceTextRef.current);
-              }, 30);
-            } else {
-              pendingQueuedTextRef.current = '';
-            }
+          const nextQueued = (pendingQueuedTextRef.current || sourceTextRef.current || '').trim();
+          const normQueued = (hindiScriptRuleActive && isDefaultHindiScriptSetup(sourceLang) && /[a-zA-Z]/.test(nextQueued))
+            ? enforceHindiDevanagariText(nextQueued, sourceLang).trim()
+            : nextQueued;
+          if (normQueued && normQueued !== cleanInput && normQueued !== lastCompletedAiSourceRef.current) {
+            pendingQueuedTextRef.current = '';
+            setTimeout(() => {
+              handleTranslate(sourceTextRef.current);
+            }, 30);
+          } else {
+            pendingQueuedTextRef.current = '';
           }
         }
 
@@ -2169,42 +2265,30 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         if (chunkText) {
           chunkTextAcc += chunkText;
           const now = performance.now();
-          // Throttle state update to max 1 update per 50ms to prevent React render-thrashing on rapid SSE chunks
-          if (now - lastStreamUiUpdate > 50) {
-            const displayableText = chunkTextAcc.replace(/<reasoning>[\s\S]*?(?:<\/reasoning>|$)/g, '').replace('[END_OF_TRANSLATION]', '');
+          const displayableText = chunkTextAcc.replace(/<reasoning>[\s\S]*?(?:<\/reasoning>|$)/g, '').replace('[END_OF_TRANSLATION]', '');
+          // Throttle state update to max 1 update per 40ms to prevent React render-thrashing on rapid SSE chunks
+          if (now - lastStreamUiUpdate > 40) {
             setTranslatedText(displayableText);
             lastStreamUiUpdate = now;
           }
+          // Parallel Pipelined TTS Stream Trigger (non-interrupting chunk queue)
+          pumpParallelTTS(displayableText, false);
         }
       }
       
       if (currentTranslateRun.current !== runId) return;
       const rawFinalText = chunkTextAcc.replace(/<reasoning>[\s\S]*?(?:<\/reasoning>|$)/g, '').replace('[END_OF_TRANSLATION]', '').trim();
-      // Document/attachment mode streams raw Gemini text directly (no structured JSON step),
-      // so unlike the main hybrid pipeline it previously relied ENTIRELY on prompt compliance
-      // with zero verification — this was the one Santali-output path with no Doman Sahu
-      // 'Sameer' surgical gate at all. Route it through the same canonical finalize pipeline
-      // used everywhere else once streaming completes (not per-chunk, to avoid re-running the
-      // full gate on an ever-growing string on every SSE chunk). The gate operates on
-      // Devanagari ONLY (matching every other call site, e.g. hybridTranslationRouter.ts) — if
-      // Gemini streamed Ol Chiki back, normalize to Devanagari, gate it, then re-derive both
-      // scripts so an explicit Ol Chiki target still displays Ol Chiki as primary, unchanged
-      // from the pre-existing behavior.
-      let finalDisplayableText = rawFinalText;
+      const finalDisplayableText = targetLang.includes('Santali')
+        ? SantaliZeroErrorEngine.repairTranslation(rawFinalText, targetLang, cleanInput)
+        : rawFinalText;
       if (targetLang.includes('Santali')) {
-        const wantsOlChikiPrimary = /ol\s*chiki|ᱚᱞ\s*ᱪᱤᱠᱤ/i.test(targetLang);
-        const devaForGate = isOlChiki(rawFinalText) ? olChikiToDevanagari(rawFinalText) : rawFinalText;
-        const gatedDeva = SantaliZeroErrorEngine.finalizeSantaliTranslation(devaForGate, cleanInput, {
-          targetLang: 'Santali (Devanagari)',
-          registerPair: true
-        }).text;
-        const dualDoc = getDualScriptSantali(gatedDeva);
+        const dualDoc = getDualScriptSantali(finalDisplayableText);
         setDualScriptOutput({ deva: dualDoc.deva, olChiki: dualDoc.olChiki });
-        finalDisplayableText = wantsOlChikiPrimary ? dualDoc.olChiki : dualDoc.deva;
       } else {
         setDualScriptOutput(null);
       }
       setTranslatedText(finalDisplayableText);
+      pumpParallelTTS(finalDisplayableText, true);
       currentFullText = finalDisplayableText;
 
       if (!currentFullText) {
@@ -2245,7 +2329,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         setTranslationProgress('');
       }
     } catch (error: any) {
-      if (currentTranslateRun.current !== runId) return;
+      if (currentTranslateRun.current !== runId || error?.name === 'AbortError') return;
       console.error("Translation error:", error);
       setTranslatedText(prev => prev + `\n\nError: ${error.message || 'Translation failed'}`);
       setTranslationProgress('');
@@ -2902,70 +2986,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
     );
   }
 
-  if (!isAuthReady) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-slate-200 font-sans">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
-          <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
-        </div>
-        <p className="text-sm font-semibold text-white">BHASHA DEEP-Neo • सुरक्षा सत्यापन जारी है...</p>
-        <p className="text-xs text-slate-400 mt-1">Verifying Secure Authentication & Approvals...</p>
-      </div>
-    );
-  }
-
-  if (!user && !currentUserAccount && !showLoginPortal) {
-    return (
-      <PublicHomePage
-        onOpenLogin={(tab = 'evv_login') => {
-          setLoginInitialTab(tab);
-          setShowLoginPortal(true);
-          if (typeof window !== 'undefined') {
-            try {
-              window.history.pushState({}, '', '/login');
-            } catch {}
-          }
-          setPublicPath('/login');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onNavigate={navigatePublicPath}
-      />
-    );
-  }
-
-  if (!user || !isUserApproved) {
-    return (
-      <AuthGatekeeper
-        user={firebaseUser}
-        userAccount={currentUserAccount}
-        initialAuthMode={loginInitialTab}
-        onBackToHome={!user && !currentUserAccount ? () => navigatePublicPath('/') : undefined}
-        onNavigate={navigatePublicPath}
-        onRefreshStatus={async () => {
-          const uid = evvSessionAccount?.uid || localStorage.getItem('bhashadeep_active_evv_uid') || '';
-          const email = evvSessionAccount?.email || firebaseUser?.email || '';
-          if (uid || email) {
-            const res = await quotaManager.refreshEvvSessionAsync(uid, email || undefined);
-            if (res.exists && res.user) {
-              setEvvSessionAccount(res.user);
-            } else if (!res.exists && uid) {
-              try { localStorage.removeItem('bhashadeep_active_evv_uid'); } catch {}
-              setEvvSessionAccount(null);
-            }
-          }
-          setUsersRegistryVersion(v => v + 1);
-        }}
-        onEvvLoginSuccess={(acc) => {
-          try { localStorage.setItem('bhashadeep_active_evv_uid', acc.uid); } catch {}
-          setEvvSessionAccount(acc);
-          setUsersRegistryVersion(v => v + 1);
-        }}
-        onEvvLogout={handleLogoutAll}
-        showToast={showToast}
-      />
-    );
-  }
-
   return (
     <div className="min-h-screen relative flex flex-col font-sans z-0 text-[var(--text)] overflow-hidden">
       <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2">
@@ -3062,36 +3082,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
             </div>
           </div>
 
-          {/* Right Section: Login, Theme Selector & Tools */}
+          {/* Right Section: Theme Selector & Tools */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
-            {user ? (
-              <div className="flex items-center gap-2 bg-[var(--primary-subtle)] pl-1 pr-2.5 py-0.5 rounded-full border border-[var(--border)]">
-                {user.photoURL ? (
-                  <img src={user.photoURL} alt={user.displayName || 'User'} className="w-7 h-7 rounded-full" referrerPolicy="no-referrer" />
-                ) : (
-                  <div className="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-contrast)] flex items-center justify-center text-xs font-bold uppercase">
-                    {user.displayName?.charAt(0) || user.email?.charAt(0)}
-                  </div>
-                )}
-                <span className="text-xs font-semibold text-[var(--primary)] hidden sm:inline">{user.displayName?.split(' ')[0]}</span>
-                <button 
-                  onClick={handleLogoutAll}
-                  className="text-xs text-[var(--accent)] hover:underline font-medium transition-colors cursor-pointer"
-                >
-                  Logout
-                </button>
-              </div>
-            ) : (
-              <button 
-                id="header-login-btn"
-                onClick={() => setUdiseModalOpen(true)}
-                className="flex items-center gap-1.5 organic-btn-primary px-3.5 sm:px-4 py-1.5 text-xs font-bold shadow-sm group rounded-xl cursor-pointer"
-              >
-                <User className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-                Login
-              </button>
-            )}
-
             {/* Compact Accessible Theme Selector (Day / System / Night) */}
              <ThemeSelector />
 
@@ -3162,6 +3154,47 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                </div>
              )}
 
+             {/* Always-Visible Global Audio Stop & Mute Controls */}
+             <div className="flex items-center gap-1.5">
+               {speakingId && (
+                 <button
+                   type="button"
+                   onClick={() => {
+                     santaliTTS.stop();
+                     setSpeakingId(null);
+                   }}
+                   title="ऑडियो तुरंत रोकें (Stop Audio Now)"
+                   className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/60 rounded-xl transition-all text-xs font-bold shadow-sm animate-pulse cursor-pointer"
+                 >
+                   <Square className="w-3.5 h-3.5 fill-current" />
+                   <span>रोकें</span>
+                 </button>
+               )}
+               <button
+                 type="button"
+                 onClick={() => santaliTTS.toggleMute()}
+                 title={isAudioMuted ? 'आवाज़ चालू करें (Unmute Audio)' : 'आवाज़ म्यूट करें (Mute Audio)'}
+                 aria-pressed={isAudioMuted}
+                 className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all text-xs font-bold shadow-2xs cursor-pointer ${
+                   isAudioMuted
+                     ? 'bg-rose-950/80 hover:bg-rose-900 text-rose-200 border-rose-500/70'
+                     : 'bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border-emerald-500/40'
+                 }`}
+               >
+                 {isAudioMuted ? (
+                   <>
+                     <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                     <span className="hidden sm:inline">म्यूट (Muted)</span>
+                   </>
+                 ) : (
+                   <>
+                     <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                     <span className="hidden sm:inline">आवाज़ चालू</span>
+                   </>
+                 )}
+               </button>
+             </div>
+
              {isAdmin && (
                <button
                  onClick={() => setCostDashboardOpen(true)}
@@ -3170,22 +3203,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                >
                  <ShieldCheck className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
                  <span className="hidden sm:inline">Admin Panel</span>
-               </button>
-             )}
-
-             {isAdmin && (
-               <button
-                 onClick={() => setShowUserApprovalModal(true)}
-                 title="उपयोगकर्ता अनुमोदन नियंत्रण (User Approvals)"
-                 className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-400/40 rounded-xl transition-all text-xs font-bold shadow-2xs group cursor-pointer"
-               >
-                 <UserCheck className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
-                 <span className="hidden sm:inline">अनुमोदन</span>
-                 {pendingUsersCount > 0 && (
-                   <span className="px-1.5 py-0.2 bg-amber-500 text-slate-950 text-[10px] font-black rounded-full animate-pulse">
-                     {pendingUsersCount}
-                   </span>
-                 )}
                </button>
              )}
 
@@ -3236,9 +3253,37 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                {/* Divider between items */}
                <div className="w-8 border-t border-[var(--border)] my-0.5 mx-auto opacity-60" />
 
+               {/* 1b. लाइव दुभाषिया (Real-Time Live Interpreter Studio) */}
+               <button 
+                 onClick={() => {
+                   stopAllListeningSessions();
+                   santaliTTS.unlockAudioContext();
+                   setActiveTab('live-interpreter');
+                 }}
+                 title="लाइव दुभाषिया (Live Duplex Voice Interpreter)"
+                 className={`flex flex-col items-center justify-center w-full h-[62px] p-1 gap-1 rounded-xl border transition-all duration-200 shrink-0 cursor-pointer ${
+                   activeTab === 'live-interpreter' 
+                     ? 'bg-emerald-600 text-white border-emerald-400 shadow-xs font-bold' 
+                     : 'text-[var(--text-muted)] border-transparent hover:bg-emerald-500/15 hover:text-emerald-400'
+                 }`}
+               >
+                 <div className="flex items-center justify-center shrink-0">
+                   <Radio className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+                 </div>
+                 <span className="text-[10px] sm:text-[10.5px] font-semibold leading-tight text-center whitespace-nowrap">
+                   लाइव
+                 </span>
+               </button>
+
+               {/* Divider between items */}
+               <div className="w-8 border-t border-[var(--border)] my-0.5 mx-auto opacity-60" />
+
                {/* 2. शब्दकोश (Dictionary) */}
                <button 
-                 onClick={() => setActiveTab('dictionary')}
+                 onClick={() => {
+                   stopAllListeningSessions();
+                   setActiveTab('dictionary');
+                 }}
                  title="शब्दकोश (Dictionary)"
                  className={`flex flex-col items-center justify-center w-full h-[62px] p-1 gap-1 rounded-xl border transition-all duration-200 shrink-0 cursor-pointer ${
                    activeTab === 'dictionary' 
@@ -3259,7 +3304,10 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                {/* 3. 🌐 वेब अनुवाद (Web Reader) */}
                <button 
-                 onClick={() => setActiveTab('web-reader')}
+                 onClick={() => {
+                   stopAllListeningSessions();
+                   setActiveTab('web-reader');
+                 }}
                  title="🌐 वेब अनुवाद (Web Reader)"
                  className={`flex flex-col items-center justify-center w-full h-[62px] p-1 gap-1 rounded-xl border transition-all duration-200 shrink-0 cursor-pointer ${
                    activeTab === 'web-reader' 
@@ -3382,6 +3430,19 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAllListeningSessions();
+                          santaliTTS.unlockAudioContext();
+                          setActiveTab('live-interpreter');
+                        }}
+                        title="आमने-सामने रीयल-टाइम वॉइस दुभाषिया खोलें"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-[11px] font-bold transition-all cursor-pointer shadow-xs"
+                      >
+                        <Radio className="w-3.5 h-3.5" />
+                        <span>लाइव दुभाषिया</span>
+                      </button>
                       <select 
                         value={translationMode}
                         onChange={(e) => setTranslationMode(e.target.value)}
@@ -3532,6 +3593,24 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                              ))}
                           </div>
                         )}
+                      </div>
+
+                      {/* Live Conversational Duplex Status Indicator */}
+                      <div className="flex items-center justify-center mb-2">
+                        {(() => {
+                          const status = speakingId 
+                            ? { label: '🔊 Speaking (बोल रहा है)', color: 'bg-amber-500/20 text-amber-300 border-amber-400/40 animate-pulse' }
+                            : isSttRequestInFlightRef.current 
+                            ? { label: '⚡ Translating (अनुवाद हो रहा है)', color: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40 animate-pulse' }
+                            : isListening || autoListen 
+                            ? { label: '🎙️ Listening (सुन रहा है)', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 animate-pulse' }
+                            : { label: '🛡️ Ready / Duplex Mode (तैयार)', color: 'bg-slate-900/80 text-cyan-200/80 border-cyan-500/30' };
+                          return (
+                            <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border shadow-sm transition-all duration-300 ${status.color}`}>
+                              {status.label}
+                            </span>
+                          );
+                        })()}
                       </div>
 
                       {/* Central Mic & Audio Waveform Section */}
@@ -3738,28 +3817,76 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
 
 
-                               <div className="mt-6 border-t border-amber-500/20 pt-4 flex flex-wrap justify-end items-center gap-2 w-full">
-                                   <button 
-                                     onClick={() => speakText(translatedText, 'translated-text-speech-btn')}
-                                     title="सुनें (Audio)"
-                                     className={`p-2.5 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
-                                       speakingId === 'translated-text-speech-btn' || speakingId === 'translated-text-speech'
-                                         ? 'bg-rose-950/80 border-rose-500 text-rose-300'
-                                         : 'bg-[#0E1F29] border-emerald-500/30 text-emerald-300 hover:bg-emerald-950/50'
-                                     }`}
-                                   >
-                                     {speakingId === 'translated-text-speech-btn' || speakingId === 'translated-text-speech' ? (
-                                       <>
-                                         <Square className="w-4 h-4 text-rose-400 fill-current animate-pulse" />
-                                         <span>रुकें (Stop Audio)</span>
-                                       </>
-                                     ) : (
-                                       <>
-                                         <Volume2 className="w-4 h-4 text-emerald-400" />
-                                         <span>सुनें</span>
-                                       </>
-                                     )}
-                                   </button>
+                               <div className="mt-6 border-t border-amber-500/20 pt-4 flex flex-wrap justify-between items-center gap-2 w-full">
+                                   <div className="flex flex-wrap items-center gap-2">
+                                     <button
+                                       type="button"
+                                       onClick={() => setAutoSpeakResponse((prev) => !prev)}
+                                       title="अनुवाद के साथ लाइव पैरेलल स्पीच स्ट्रीमिंग चालू/बंद करें"
+                                       aria-pressed={autoSpeakResponse}
+                                       className={`px-3 py-2 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+                                         autoSpeakResponse && !isAudioMuted
+                                           ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
+                                           : 'bg-[#0E1F29] border-slate-600/50 text-slate-300 hover:bg-slate-800/70'
+                                       }`}
+                                     >
+                                       <Zap className={`w-3.5 h-3.5 ${autoSpeakResponse && !isAudioMuted ? 'text-amber-400' : 'text-slate-400'}`} />
+                                       <span>ऑटो-स्ट्रीम: {autoSpeakResponse ? 'चालू' : 'बंद'}</span>
+                                     </button>
+                                     <button
+                                       type="button"
+                                       onClick={() => santaliTTS.toggleMute()}
+                                       title={isAudioMuted ? 'ऑडियो अनम्यूट करें' : 'ऑडियो तुरंत म्यूट/बंद करें'}
+                                       aria-pressed={isAudioMuted}
+                                       className={`px-3 py-2 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+                                         isAudioMuted
+                                           ? 'bg-rose-950/80 border-rose-500 text-rose-200 hover:bg-rose-900'
+                                           : 'bg-[#0E1F29] border-rose-500/40 text-rose-300 hover:bg-rose-950/50'
+                                       }`}
+                                     >
+                                       {isAudioMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+                                       <span>{isAudioMuted ? 'म्यूट है (Unmute)' : 'म्यूट करें'}</span>
+                                     </button>
+                                   </div>
+
+                                   <div className="flex flex-wrap items-center gap-2">
+                                     <button 
+                                       type="button"
+                                       onClick={() => {
+                                         if (
+                                           speakingId === 'translated-text-speech-btn' ||
+                                           speakingId === 'translated-text-speech' ||
+                                           speakingId === 'translated-text-stream-speech'
+                                         ) {
+                                           santaliTTS.stop();
+                                           setSpeakingId(null);
+                                         } else {
+                                           speakText(translatedText, 'translated-text-speech-btn');
+                                         }
+                                       }}
+                                       title="सुनें / रोकें (Play / Stop Audio)"
+                                       className={`p-2.5 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
+                                         speakingId === 'translated-text-speech-btn' ||
+                                         speakingId === 'translated-text-speech' ||
+                                         speakingId === 'translated-text-stream-speech'
+                                           ? 'bg-rose-950/80 border-rose-500 text-rose-300'
+                                           : 'bg-[#0E1F29] border-emerald-500/30 text-emerald-300 hover:bg-emerald-950/50'
+                                       }`}
+                                     >
+                                       {speakingId === 'translated-text-speech-btn' ||
+                                       speakingId === 'translated-text-speech' ||
+                                       speakingId === 'translated-text-stream-speech' ? (
+                                         <>
+                                           <Square className="w-4 h-4 text-rose-400 fill-current animate-pulse" />
+                                           <span>रोकें (Stop Audio)</span>
+                                         </>
+                                       ) : (
+                                         <>
+                                           <Volume2 className="w-4 h-4 text-emerald-400" />
+                                           <span>सुनें</span>
+                                         </>
+                                       )}
+                                     </button>
                                    <button 
                                      onClick={copyToClipboard}
                                      className="p-2.5 bg-[#0E1F29] border border-amber-500/30 text-amber-300 hover:bg-amber-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
@@ -3781,6 +3908,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    >
                                      <Download className="w-4 h-4" />
                                    </button>
+                                   </div>
                                 </div>
                             </div>
                          ) : isTranslating ? (
@@ -4361,6 +4489,23 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
               </motion.div>
             )}
 
+            {activeTab === 'live-interpreter' && (
+              <motion.div
+                key="live-interpreter"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="flex-1 flex flex-col py-1 lg:py-1.5 h-full w-full px-1 sm:px-2 min-h-[500px]"
+              >
+                <React.Suspense fallback={<TabLoadingSkeleton />}>
+                  <LiveInterpreter
+                    onBackToTranslate={() => setActiveTab('translate')}
+                    showToast={showToast}
+                  />
+                </React.Suspense>
+              </motion.div>
+            )}
+
             {activeTab === 'web-reader' && (
               <motion.div
                 key="web-reader"
@@ -4456,7 +4601,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           isOpen={robotExpanded}
           onClose={() => setRobotExpanded(false)}
           onToggle={() => setRobotExpanded(!robotExpanded)}
-          activeTab={activeTab}
+          activeTab={activeTab === 'live-interpreter' ? 'translate' : activeTab}
           onNavigateTab={(tab) => {
             // Guard against dormant tabs while temporarily hidden
             if (tab !== 'bridge' && tab !== 'nep' && tab !== 'guardian') {
@@ -5147,28 +5292,6 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           isOpen={costDashboardOpen}
           onClose={() => setCostDashboardOpen(false)}
           getAI={getAI}
-        />
-
-        {/* User Login & Registration Modal */}
-        <UdiseSignupModal
-          isOpen={udiseModalOpen}
-          onClose={() => setUdiseModalOpen(false)}
-          onSuccess={(u) => {
-            const cleanEmail = (u.email || '').toLowerCase().trim();
-            if (!SUPER_ADMINS.includes(cleanEmail) && (u.uid.startsWith('user-email-') || u.uid.startsWith('user-evv-'))) {
-              try { localStorage.setItem('bhashadeep_active_evv_uid', u.uid); } catch {}
-              setEvvSessionAccount(u);
-            }
-            setUsersRegistryVersion(v => v + 1);
-          }}
-          showToast={showToast}
-        />
-
-        {/* User Approval & RBAC Control Modal for Super Admin */}
-        <UserApprovalModal
-          isOpen={showUserApprovalModal}
-          onClose={() => setShowUserApprovalModal(false)}
-          showToast={showToast}
         />
 
         {/* Browser Extension Modal */}
