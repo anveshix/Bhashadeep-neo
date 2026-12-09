@@ -75,10 +75,16 @@ const getDirname = () => {
 
 const currentDirname = getDirname();
 
+const safeEqual = (a: string, b: string): boolean => {
+  const ha = crypto.createHash('sha256').update(a).digest();
+  const hb = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(ha, hb);
+};
+
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   const server = createServer(app);
 
   // High-performance gzip/deflate compression for all HTTP responses (except SSE streams)
@@ -3901,7 +3907,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
     const authHeader = req.headers['authorization'] as string | undefined;
     const adminSessionHeader = req.headers['x-admin-session'] as string | undefined;
 
-    if (envAdminKey && adminKey && adminKey === envAdminKey) {
+    if (envAdminKey && adminKey && safeEqual(adminKey, envAdminKey)) {
       return next();
     }
 
@@ -5309,7 +5315,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   const authenticatedUserGuard = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const envAdminKey = process.env.ADMIN_SECRET_KEY;
     const adminKey = req.headers['x-admin-key'] as string | undefined;
-    if (envAdminKey && adminKey && adminKey === envAdminKey) return next();
+    if (envAdminKey && adminKey && safeEqual(adminKey, envAdminKey)) return next();
 
     const authHeader = req.headers['authorization'] as string | undefined;
     if (authHeader && authHeader.startsWith('Bearer ')) {
