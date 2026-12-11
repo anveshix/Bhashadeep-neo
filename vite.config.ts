@@ -8,6 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({command, mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    base: process.env.VITE_BASE || '/',
     plugins: [
       react(), 
       tailwindcss(),
