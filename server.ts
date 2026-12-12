@@ -55,6 +55,7 @@ import {
   estimateFallbackConfidence
 } from './server/inBandConfidenceExtractor';
 import { pilotRateLimiter } from './server/pilotRateLimiter';
+import { assertPublicUrl, safePublicFetch } from './server/ssrfGuard';
 import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
@@ -118,8 +119,12 @@ async function startServer() {
     }
   };
 
-  app.use(express.json({ limit: '25mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+  // Large bodies only where audio or CSV uploads need them; everything else stays small.
+  const LARGE_BODY_ROUTES = ['/api/stt', '/api/live-voice-translate', '/api/admin/csv-sync/upload'];
+  app.use(LARGE_BODY_ROUTES, express.json({ limit: '25mb' }));
+  app.use(LARGE_BODY_ROUTES, express.urlencoded({ extended: true, limit: '25mb' }));
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
   // OWASP Enterprise Security Headers Middleware
   app.use((req, res, next) => {
@@ -2762,7 +2767,8 @@ ${mindBatchContext.promptSection ? `${mindBatchContext.promptSection}\n` : ''}Re
         hostname.endsWith('.metadata.google.internal') ||
         hostname.startsWith('10.') ||
         hostname.startsWith('192.168.') ||
-        /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname) ||
+        !(await assertPublicUrl(parsedUrl.toString()).then(() => true, () => false))
       ) {
         return res.status(403).json({
           success: false,
@@ -2801,7 +2807,7 @@ ${mindBatchContext.promptSection ? `${mindBatchContext.promptSection}\n` : ''}Re
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 8500);
-        const response = await fetch(normalizedUrl, {
+        const response = await safePublicFetch(normalizedUrl, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -5326,13 +5332,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       }
     }
 
-    const evvUid = String(req.headers['x-user-uid'] || '').trim();
-    if (evvUid) {
-      const rec = authUsersMap.get(evvUid);
-      if (rec && rec.status === 'approved') {
-        return next();
-      }
-    }
+    // A bare x-user-uid header is not proof of identity, so it no longer grants access.
 
     return res.status(401).json({ error: 'Authentication required to fetch notebook links.' });
   };
@@ -5697,6 +5697,10 @@ Use pure Santhal Pargana Munda vocabulary for Santali (दाक्/दाः, �
       maxAge: '1d',
       etag: true,
     }));
+    // Unknown API routes answer JSON 404 instead of the HTML app shell.
+    app.all('/api/*', (_req, res) => {
+      res.status(404).json({ ok: false, error: 'not_found' });
+    });
     // Never cache index.html so updates are immediately discovered
     app.get('*', (req, res) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
