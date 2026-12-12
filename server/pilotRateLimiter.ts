@@ -190,7 +190,7 @@ export class PilotTokenBucketLimiter {
       // 1. Check Per-Client Session Token Bucket
       const clientCheck = this.consumeToken(
         this.clientBuckets,
-        `${safeSession}::${bucket}`,
+        `${rawIp}|${safeSession}::${bucket}`,
         profile.clientCapacity,
         profile.clientRefillPerSec,
         now

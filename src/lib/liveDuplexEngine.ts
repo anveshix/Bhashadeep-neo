@@ -18,6 +18,7 @@ import { santaliTTS } from './santaliTTSEngine';
 import { getDualScriptSantali } from './santaliScriptBridge';
 import { localVectorCache } from './localVectorCache';
 import { getPilotClientSessionId } from './clientSessionId';
+import { API_BASE } from './basePath';
 
 export type DuplexAcousticState =
   | 'IDLE'
@@ -373,8 +374,10 @@ export class LiveDuplexController {
   private startGeminiLiveWsMode(): void {
     if (!this.mediaStream || !this.active) return;
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/stream`;
+    // Use the configured backend origin when the frontend is hosted elsewhere (e.g. GitHub Pages).
+    const wsOrigin = API_BASE ? new URL(API_BASE) : window.location;
+    const protocol = wsOrigin.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${wsOrigin.host}/stream`;
     let wsReady = false;
     let fallbackTriggered = false;
 

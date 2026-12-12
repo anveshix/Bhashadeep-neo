@@ -397,6 +397,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                     </p>
                   </div>
 
+                  {(result.translatedRoman || result.englishReference) && (
                   <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3.5 bg-white dark:bg-slate-900">
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -404,9 +405,10 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                       </span>
                     </div>
                     <p className="text-sm text-slate-700 dark:text-slate-300 break-words">
-                      {result.translatedRoman || result.englishReference || 'Direct phonetic output'}
+                      {result.translatedRoman || result.englishReference}
                     </p>
                   </div>
+                  )}
                 </div>
               </div>
             ) : (

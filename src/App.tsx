@@ -1,3 +1,4 @@
+import { currentAppPath, toBrowserPath, assetUrl, STATIC_NO_BACKEND } from './lib/basePath';
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Volume2, VolumeX, Square, Radio, ArrowRightLeft, Send, BookOpen, GraduationCap, MessageSquare, Copy, CheckCircle2, Languages, User, FilePlus, Loader2, Leaf, X, ThumbsUp, ThumbsDown, Bookmark, Download, FileText, Settings, ShieldCheck, Zap, Search, AlertTriangle, Info, PanelLeftClose, Library, School, Globe, Sparkles, PlusCircle, Database, Upload, Trash2, Paperclip, FileCode, BrainCircuit, Scan, Activity, Keyboard, ChevronDown, ChevronUp, UserCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -502,16 +503,16 @@ const mergeSpeechChunks = (base: string, addition: string): string => {
 export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState(() =>
     typeof window !== 'undefined' && (
-      window.location.pathname === '/admin-secure-gateway' ||
-      window.location.pathname === '/admin' ||
+      currentAppPath() === '/admin-secure-gateway' ||
+      currentAppPath() === '/admin' ||
       window.location.hash.includes('admin')
     )
   );
   const [publicPath, setPublicPath] = useState<string>(() => {
     if (typeof window === 'undefined') return '/';
-    const p = window.location.pathname;
+    const p = currentAppPath();
     if (p === '/login') {
-      try { window.history.replaceState({}, '', '/'); } catch {}
+      try { window.history.replaceState({}, '', toBrowserPath('/')); } catch {}
       return '/';
     }
     return p;
@@ -534,8 +535,8 @@ export default function App() {
 
   const openMeruStandalone = () => {
     setMeruManualOpen(true);
-    if (typeof window !== 'undefined' && window.location.pathname !== '/meru') {
-      try { window.history.pushState({}, '', '/meru'); } catch {}
+    if (typeof window !== 'undefined' && currentAppPath() !== '/meru') {
+      try { window.history.pushState({}, '', toBrowserPath('/meru')); } catch {}
     }
     setPublicPath('/meru');
   };
@@ -543,8 +544,8 @@ export default function App() {
   const returnFromMeruToPrimary = () => {
     setMeruManualOpen(false);
     meruHeartbeatMonitor.dismissAutoFailover();
-    if (typeof window !== 'undefined' && window.location.pathname === '/meru') {
-      try { window.history.pushState({}, '', '/'); } catch {}
+    if (typeof window !== 'undefined' && currentAppPath() === '/meru') {
+      try { window.history.pushState({}, '', toBrowserPath('/')); } catch {}
     }
     setPublicPath('/');
   };
@@ -553,7 +554,7 @@ export default function App() {
     const resolvedPath = targetPath === '/login' ? '/' : targetPath;
     if (typeof window !== 'undefined') {
       try {
-        window.history.pushState({}, '', resolvedPath);
+        window.history.pushState({}, '', toBrowserPath(resolvedPath));
       } catch {}
     }
     setPublicPath(resolvedPath);
@@ -562,10 +563,10 @@ export default function App() {
 
   useEffect(() => {
     const handleLocationChange = () => {
-      const path = window.location.pathname;
+      const path = currentAppPath();
       setIsAdminRoute(path === '/admin-secure-gateway' || path === '/admin' || window.location.hash.includes('admin'));
       if (path === '/login') {
-        try { window.history.replaceState({}, '', '/'); } catch {}
+        try { window.history.replaceState({}, '', toBrowserPath('/')); } catch {}
         setPublicPath('/');
       } else {
         setPublicPath(path);
@@ -589,7 +590,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       try {
         const params = new URLSearchParams(window.location.search);
-        if (window.location.pathname.startsWith('/web-reader') || params.get('url')) {
+        if (currentAppPath().startsWith('/web-reader') || params.get('url')) {
           return 'web-reader';
         }
       } catch {}
@@ -1071,7 +1072,7 @@ export default function App() {
   const openAdminGateway = () => {
     if (typeof window !== 'undefined') {
       try {
-        window.history.pushState({}, '', '/admin-secure-gateway');
+        window.history.pushState({}, '', toBrowserPath('/admin-secure-gateway'));
       } catch {}
     }
     setIsAdminRoute(true);
@@ -3037,12 +3038,15 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
     return <TermsOfServicePage onNavigate={navigatePublicPath} />;
   }
 
-  if (publicPath === '/meru' || meruManualOpen || meruHeartbeat.autoFailoverActive) {
+  // On a static-only host the primary server never exists, so a failed heartbeat must not
+  // take over the whole screen (it used to switch users to Meru mid-typing).
+  const meruAutoTakeover = meruHeartbeat.autoFailoverActive && !STATIC_NO_BACKEND;
+  if (publicPath === '/meru' || meruManualOpen || meruAutoTakeover) {
     return (
       <React.Suspense fallback={<TabLoadingSkeleton />}>
         <MeruStandaloneApp
           onReturnToPrimary={returnFromMeruToPrimary}
-          failoverTriggered={meruHeartbeat.autoFailoverActive}
+          failoverTriggered={meruAutoTakeover}
         />
       </React.Suspense>
     );
@@ -3086,7 +3090,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           </div>
           {isAdmin && (
             <a 
-              href="/admin-secure-gateway" 
+              href={toBrowserPath('/admin-secure-gateway')} 
               className="px-3 py-1 bg-white hover:bg-rose-100 text-rose-950 rounded-lg text-xs font-bold transition-all shadow-sm shrink-0"
             >
               Admin Security Controls
@@ -3129,7 +3133,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                   }}
                 >
                   <img 
-                    src="/jharkhand-govt-logo.png" 
+                    src={assetUrl('/jharkhand-govt-logo.png')} 
                     alt="Government of Jharkhand" 
                     className="w-full h-full object-cover rounded-full overflow-hidden block filter contrast-105"
                     style={{
@@ -3847,7 +3851,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                          <div className="flex items-center justify-between mb-1">
                                            <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400/80">संथाली देवनागरी (Devanagari):</span>
                                          </div>
-                                         <div className="markdown-body text-slate-100 font-semibold text-2xl md:text-3xl leading-relaxed whitespace-pre-wrap">
+                                         <div className="markdown-body translation-primary-text text-slate-100 font-semibold text-2xl md:text-3xl leading-relaxed whitespace-pre-wrap">
                                            {dual.deva}
                                          </div>
                                        </div>
@@ -3898,7 +3902,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    <div 
                                       onClick={() => speakText(activeDisplay, 'translated-text-speech')}
                                       title="Tap to pronounce in Santali (Sarvam Bulbul v3 / Ritu voice)"
-                                      className="markdown-body text-slate-100 font-semibold text-2xl md:text-3xl lg:text-[2rem] leading-relaxed flex-1 cursor-pointer hover:text-emerald-300 transition-colors group relative w-full whitespace-pre-wrap"
+                                      className="markdown-body translation-primary-text text-slate-100 font-semibold text-2xl md:text-3xl lg:text-[2rem] leading-relaxed flex-1 cursor-pointer hover:text-emerald-300 transition-colors group relative w-full whitespace-pre-wrap"
                                    >
                                       <Markdown
                                         components={{
