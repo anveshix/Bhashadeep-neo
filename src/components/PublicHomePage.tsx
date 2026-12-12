@@ -1,3 +1,4 @@
+import { toBrowserPath, assetUrl } from '../lib/basePath';
 import React, { useState } from 'react';
 import {
   Languages,
@@ -63,7 +64,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-full ring-2 ring-amber-400/60 overflow-hidden bg-slate-900 shrink-0 flex items-center justify-center">
               <img
-                src="/jharkhand-govt-logo.png"
+                src={assetUrl('/jharkhand-govt-logo.png')}
                 alt="Government of Jharkhand Emblem"
                 className="w-full h-full object-cover"
               />
@@ -83,7 +84,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
             <a href="#preview" className="hover:text-emerald-300 transition-colors">Language Engine</a>
             <a href="#google-data" className="hover:text-emerald-300 transition-colors">Data &amp; Privacy</a>
             <a
-              href="/privacy-policy"
+              href={toBrowserPath('/privacy-policy')}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/privacy-policy');
@@ -93,7 +94,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
               Privacy Policy
             </a>
             <a
-              href="/terms-of-service"
+              href={toBrowserPath('/terms-of-service')}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/terms-of-service');
@@ -154,7 +155,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 New User Registration
               </button>
               <a
-                href="/privacy-policy"
+                href={toBrowserPath('/privacy-policy')}
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigate('/privacy-policy');
@@ -332,7 +333,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
             </a>
             , including the Limited Use requirements. We never sell user data or use Google Workspace data to train generalized AI models. Read full details in our{' '}
             <a
-              href="/privacy-policy"
+              href={toBrowserPath('/privacy-policy')}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/privacy-policy');
@@ -355,7 +356,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
 
           <div className="flex flex-wrap items-center justify-center gap-4 font-semibold">
             <a
-              href="/privacy-policy"
+              href={toBrowserPath('/privacy-policy')}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/privacy-policy');
@@ -365,7 +366,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
               Privacy Policy
             </a>
             <a
-              href="/terms-of-service"
+              href={toBrowserPath('/terms-of-service')}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/terms-of-service');

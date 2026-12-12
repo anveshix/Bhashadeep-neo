@@ -1,3 +1,4 @@
+import { toBrowserPath } from '../lib/basePath';
 import React, { useState, useEffect } from 'react';
 import {
   X, ShieldCheck, UserCheck, Clock, Check, XCircle, Search,
@@ -629,7 +630,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
         <div className="p-4 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between text-xs text-slate-400 shrink-0">
           <span>कुल उपयोगकर्ता: <strong className="text-white">{users.length}</strong> (Approved TRUE: <strong className="text-emerald-300">{approvedCount}</strong>)</span>
           <a
-            href="/admin-secure-gateway"
+            href={toBrowserPath('/admin-secure-gateway')}
             className="text-cyan-400 hover:underline font-semibold"
           >
             पूर्ण एडमिन डैशबोर्ड खोलें &rarr;
