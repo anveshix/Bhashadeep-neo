@@ -18,7 +18,7 @@ import {
   ingestMasterAndExpansionCorpus
 } from '../data/santaliGrammarContext';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
-import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { modernVocabData, ensureModernVocab } from '../data/modernVocab';
 import { loadCorpusSet } from './corpusRemote';
 
 export interface MasterCorpusEntry {
@@ -351,7 +351,8 @@ export async function ensureMasterCorpusLoaded(): Promise<MasterCorpusEntry[]> {
         });
       });
 
-      const modernDict = ((modernVocabData as any).default?.dictionary || (modernVocabData as any).dictionary || []) as any[];
+      await ensureModernVocab();
+      const modernDict = (modernVocabData.dictionary || []) as any[];
       modernDict.forEach((item: any, idx: number) => {
         pushUniqueMasterEntry({
           id: item.id || `MOD_${idx + 1}`,

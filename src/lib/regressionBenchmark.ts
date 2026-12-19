@@ -20,7 +20,7 @@ import {
 import { initialDictionary } from '../data/dictionary';
 import { optimizedVocabData } from '../data/santali_vocab_optimized';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
-import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { modernVocabData, ensureModernVocab } from '../data/modernVocab';
 import { PRELOADED_CHAPTERS } from '../data/cbseTextbooks';
 import { validatePhoneticSantali, normalizeDialect } from './phoneticValidator';
 import { 
@@ -88,6 +88,7 @@ export interface BenchmarkReport {
 }
 
 export async function runAutomatedRegressionBenchmark(): Promise<BenchmarkReport> {
+  await ensureModernVocab();
   const startTime = performance.now();
   const testResults: TestCaseResult[] = [];
   const criticalIssues: string[] = [];

@@ -19,7 +19,7 @@ import {
 } from '../data/santaliGrammarContext';
 import { initialDictionary } from '../data/dictionary';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
-import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { modernVocabData, ensureModernVocab } from '../data/modernVocab';
 import {
   extractAllLookupVariants,
   cleanTargetSantaliText,
@@ -790,6 +790,7 @@ export class FastTranslationMemory {
 
     // 6. Hydrate Vocab V3, Modern Context Vocab, Master Corpus (5,616), and Expansion Corpus (8,745)
     const hydrateExtendedVocab = async () => {
+      await ensureModernVocab();
       if (vocabV3Data && Array.isArray((vocabV3Data as any).dictionary)) {
         (vocabV3Data as any).dictionary.forEach((item: any) => {
           this.registerCorpusPair(item.hi || '', item.sa_dev || '', item.en || '', 0.95);

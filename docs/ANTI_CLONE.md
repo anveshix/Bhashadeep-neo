@@ -38,7 +38,10 @@ strong protection is not shipping the valuable part: keep answer keys, corpora a
 
 ## Corpus behind the server (added 2026-12-19)
 - `bhashadeep_master_corpus.*` and `bhashadeep_expansion_2000.*` now live in `server/private-data/` — outside `public/`, outside `dist/`, and no longer imported into the JS bundle.
-- They are served only by `GET /api/corpus/:set?offset&limit` (`server/corpusGate.ts`): allow-listed origins (`https://anveshix.github.io`, same host, plus `CORPUS_ALLOWED_ORIGINS`), max 1000 rows per page, 40 requests per IP per 10 minutes, no CSV download.
+- They are served only by `GET /api/corpus-data/:set?offset&limit` (`server/corpusGate.ts`): allow-listed origins (`https://anveshix.github.io`, same host, plus `CORPUS_ALLOWED_ORIGINS`), max 1000 rows per page, 40 requests per IP per 10 minutes, no CSV download.
 - The client (`src/lib/corpusRemote.ts`) fetches pages once and keeps them in the Cache API, so the dictionary still works offline afterwards. A static host with no backend, or a first run offline, falls back to the built-in vocabulary.
 - This is friction and logging, not authentication: a script can forge headers. Rows already in git history stay readable there; only a private repository or a history rewrite removes them.
 - Regenerate with `scripts/build_corpus.cjs` and `scripts/build_expansion_corpus.py` (they now write to `server/private-data/`).
+- 2026-12-19 (later): `santali_modern_vocab_2000.*` moved the same way (set `modern`), and the extension route `/api/extension/sync-db` now uses the same gate. The browser extension's origin (`chrome-extension://<id>`) must be added to `CORPUS_ALLOWED_ORIGINS`, or sync is refused.
+- The endpoint is `/api/corpus-data/:set` (not `/api/corpus/:set`, which would shadow `sync-status` / `sync-delta`).
+- Note: the modern-vocabulary file's metadata declares CC BY 4.0. Copies already published under that licence stay under it; decide whether to change the declaration for future versions.

@@ -58,7 +58,7 @@ import { pilotRateLimiter } from './server/pilotRateLimiter';
 import { assertPublicUrl, safePublicFetch } from './server/ssrfGuard';
 import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
-import { registerCorpusRoutes } from './server/corpusGate';
+import { registerCorpusRoutes, corpusGuard } from './server/corpusGate';
 
 dotenv.config();
 
@@ -479,7 +479,7 @@ async function startServer() {
       }
 
       // 1. Preload modern vocabulary dataset (2,000 entries)
-      const vocabPath = path.join(process.cwd(), 'public', 'data', 'santali_modern_vocab_2000.json');
+      const vocabPath = path.join(process.cwd(), 'server', 'private-data', 'santali_modern_vocab_2000.json');
       if (fs.existsSync(vocabPath)) {
         const rawVocab = JSON.parse(await fs.promises.readFile(vocabPath, 'utf-8'));
         const dict = Array.isArray(rawVocab?.dictionary) ? rawVocab.dictionary : (rawVocab?.dictionary ? Object.values(rawVocab.dictionary) : []);
@@ -3588,8 +3588,9 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
 
   // Database Sync Endpoint for Browser Extension (Sends 2,000+ vocabulary dataset)
   app.get('/api/extension/sync-db', (req, res) => {
+    if (!corpusGuard(req, res)) return;
     try {
-      const vocabPath = path.join(process.cwd(), 'public', 'data', 'santali_modern_vocab_2000.json');
+      const vocabPath = path.join(process.cwd(), 'server', 'private-data', 'santali_modern_vocab_2000.json');
       if (fs.existsSync(vocabPath)) {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24h

@@ -12,6 +12,7 @@ const DIR = path.join(process.cwd(), 'server', 'private-data');
 const SETS: Record<string, string> = {
   master: 'bhashadeep_master_corpus.json',
   expansion: 'bhashadeep_expansion_2000.json',
+  modern: 'santali_modern_vocab_2000.json',
 };
 const MAX_PAGE = 1000;
 const WINDOW_MS = 10 * 60 * 1000;
@@ -30,7 +31,8 @@ function load(set: string): Promise<unknown[]> {
       .readFile(path.join(DIR, SETS[set]), 'utf-8')
       .then((raw) => {
         const j = JSON.parse(raw);
-        return Array.isArray(j?.entries) ? j.entries : [];
+        const list = j?.entries ?? j?.dictionary;
+        return Array.isArray(list) ? list : list && typeof list === 'object' ? Object.values(list) : [];
       });
     p.catch(() => cache.delete(set));
     cache.set(set, p);
@@ -52,25 +54,34 @@ function originAllowed(req: Request): string | null {
   return site === 'same-origin' ? '' : null;
 }
 
+/** Shared gate: origin allow-list + per-IP quota. Sends the 403/429 itself and returns false when refused. */
+export function corpusGuard(req: Request, res: Response): boolean {
+  res.setHeader('X-Robots-Tag', 'noindex, noai, noimageai');
+  res.setHeader('Vary', 'Origin');
+  const allowed = originAllowed(req);
+  if (allowed === null) {
+    res.status(403).json({ ok: false, error: 'origin_not_allowed' });
+    return false;
+  }
+  if (allowed) res.setHeader('Access-Control-Allow-Origin', allowed);
+
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const slot = hits.get(ip);
+  if (!slot || slot.reset < now) hits.set(ip, { n: 1, reset: now + WINDOW_MS });
+  else if (++slot.n > MAX_REQUESTS) {
+    res.setHeader('Retry-After', String(Math.ceil((slot.reset - now) / 1000)));
+    console.warn(`[corpusGate] quota exceeded ip=${ip}`);
+    res.status(429).json({ ok: false, error: 'rate_limited' });
+    return false;
+  }
+  if (hits.size > 5000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+  return true;
+}
+
 export function registerCorpusRoutes(app: Express): void {
-  app.get('/api/corpus/:set', async (req: Request, res: Response) => {
-    res.setHeader('X-Robots-Tag', 'noindex, noai, noimageai');
-    res.setHeader('Vary', 'Origin');
-    const allowed = originAllowed(req);
-    if (allowed === null) return res.status(403).json({ ok: false, error: 'origin_not_allowed' });
-    if (allowed) res.setHeader('Access-Control-Allow-Origin', allowed);
-
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const now = Date.now();
-    const slot = hits.get(ip);
-    if (!slot || slot.reset < now) hits.set(ip, { n: 1, reset: now + WINDOW_MS });
-    else if (++slot.n > MAX_REQUESTS) {
-      res.setHeader('Retry-After', String(Math.ceil((slot.reset - now) / 1000)));
-      console.warn(`[corpusGate] quota exceeded ip=${ip}`);
-      return res.status(429).json({ ok: false, error: 'rate_limited' });
-    }
-    if (hits.size > 5000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
-
+  app.get('/api/corpus-data/:set', async (req: Request, res: Response) => {
+    if (!corpusGuard(req, res)) return;
     const set = req.params.set;
     if (!Object.prototype.hasOwnProperty.call(SETS, set)) return res.status(404).json({ ok: false, error: 'unknown_set' });
     const offset = Math.max(0, parseInt(String(req.query.offset ?? '0'), 10) || 0);

@@ -1,6 +1,6 @@
 import { initialDictionary } from './dictionary';
 import vocabV3Data from './santali_vocab_optimized_v3.json';
-import modernVocabData from './santali_modern_vocab_2000.json';
+import { onModernVocabLoaded } from './modernVocab';
 
 export interface ConversationContextItem {
   hindi: string;
@@ -479,9 +479,12 @@ const indexCache = (() => {
     });
   }
 
-  // 6. Modern Context Vocabulary Dataset (2,000 entries across 10 modern domains)
-  if (modernVocabData && Array.isArray(modernVocabData.dictionary)) {
-    modernVocabData.dictionary.forEach(item => {
+  return { hindiMap, santaliDevaMap, santaliRomanMap, allEntries };
+})();
+
+function ingestModernVocab(list: any[]): void {
+  const { hindiMap, santaliDevaMap, santaliRomanMap, allEntries } = indexCache;
+  list.forEach((item: any) => {
       const entry: IndexEntry = {
         source: `Modern Context: ${item.category || 'Digital / Modern'}`,
         hindi: item.hi,
@@ -503,11 +506,9 @@ const indexCache = (() => {
 
       const keyR = normalizeStr(item.sa_rom);
       if (keyR && !santaliRomanMap.has(keyR)) santaliRomanMap.set(keyR, entry);
-    });
-  }
-
-  return { hindiMap, santaliDevaMap, santaliRomanMap, allEntries };
-})();
+  });
+}
+onModernVocabLoaded(ingestModernVocab);
 
 export function ingestMasterAndExpansionCorpus(entries: Array<{
   id?: string;

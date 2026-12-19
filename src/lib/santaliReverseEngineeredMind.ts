@@ -31,7 +31,7 @@ import { initialDictionary } from '../data/dictionary';
 import { OFFLINE_CORPUS_ENTRIES } from '../data/offlineCorpus';
 import { optimizedVocabData } from '../data/santali_vocab_optimized';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
-import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { onModernVocabLoaded } from '../data/modernVocab';
 import {
   NCERT_BHASHA_SANGAM_CONVERSATIONS,
   SANTALI_GRAMMAR_PARADIGMS,
@@ -503,6 +503,11 @@ export class SemanticCorpusMind {
 
   constructor() {
     this.bootstrapCoreCorpora();
+    onModernVocabLoaded((list) => {
+      list.forEach((item: any, idx: number) => {
+        this.addPair(item.id || `MOD_${idx}`, item.hi || '', item.sa_dev || '', item.en || '', item.category || 'Modern Context');
+      });
+    });
   }
 
   private cleanField(raw: string): string {
@@ -665,12 +670,7 @@ export class SemanticCorpusMind {
       });
     }
 
-    // 8. Modern Vocab 2000
-    if (modernVocabData && Array.isArray((modernVocabData as any).dictionary)) {
-      (modernVocabData as any).dictionary.forEach((item: any, idx: number) => {
-        this.addPair(item.id || `MOD_${idx}`, item.hi || '', item.sa_dev || '', item.en || '', item.category || 'Modern Context');
-      });
-    }
+    // 8. Modern Vocab 2000: added by onModernVocabLoaded() once the gated endpoint answers
 
     // 9. Sentence Matrix 35 (only Devanagari-usable or add transliterated reference notes)
     SANTALI_SENTENCE_MATRIX_35.forEach((_m, _idx) => {

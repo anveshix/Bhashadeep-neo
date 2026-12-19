@@ -642,13 +642,9 @@ json_dataset = {
     "dictionary": entries
 }
 
-os.makedirs("src/data", exist_ok=True)
-os.makedirs("public/data", exist_ok=True)
+os.makedirs("server/private-data", exist_ok=True)  # served only by server/corpusGate.ts
 
-with open("src/data/santali_modern_vocab_2000.json", "w", encoding="utf-8") as f:
-    json.dump(json_dataset, f, ensure_ascii=False, indent=2)
-
-with open("public/data/santali_modern_vocab_2000.json", "w", encoding="utf-8") as f:
+with open("server/private-data/santali_modern_vocab_2000.json", "w", encoding="utf-8") as f:
     json.dump(json_dataset, f, ensure_ascii=False, indent=2)
 
 # Save CSV
@@ -672,7 +668,6 @@ def write_csv(filepath):
                 e["modern_context"]
             ])
 
-write_csv("src/data/santali_modern_vocab_2000.csv")
-write_csv("public/data/santali_modern_vocab_2000.csv")
+write_csv("server/private-data/santali_modern_vocab_2000.csv")
 
-print("Successfully generated JSON and CSV datasets in /src/data/ and /public/data/!")
+print("Successfully generated JSON and CSV datasets in server/private-data/!")

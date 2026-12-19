@@ -10,7 +10,7 @@
  */
 
 import { initialDictionary } from '../data/dictionary';
-import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { modernVocabData } from '../data/modernVocab';
 import { NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_GRAMMAR_PARADIGMS } from '../data/santaliGrammarContext';
 import { AUTHENTIC_HINDI_TO_SANTALI_ROOTS } from './santaliHolisticGrammarEngine';
 import { decompileSantaliWord, santaliMind } from './santaliReverseEngineeredMind';

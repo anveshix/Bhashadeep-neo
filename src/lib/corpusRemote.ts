@@ -8,7 +8,7 @@ const PAGE = 1000;
 const memo = new Map<string, Promise<any[]>>();
 
 async function page(set: string, offset: number): Promise<{ total: number; entries: any[] } | null> {
-  const url = `/api/corpus/${set}?offset=${offset}&limit=${PAGE}`;
+  const url = `/api/corpus-data/${set}?offset=${offset}&limit=${PAGE}`;
   const store = typeof caches !== 'undefined' ? await caches.open(CACHE).catch(() => null) : null;
   try {
     const res = await fetch(url);
@@ -28,7 +28,7 @@ async function page(set: string, offset: number): Promise<{ total: number; entri
   return null;
 }
 
-export function loadCorpusSet(set: 'master' | 'expansion'): Promise<any[]> {
+export function loadCorpusSet(set: 'master' | 'expansion' | 'modern'): Promise<any[]> {
   let p = memo.get(set);
   if (!p) {
     p = (async () => {
