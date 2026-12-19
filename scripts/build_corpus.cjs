@@ -1376,8 +1376,7 @@ const jsonResult = {
   entries: entries
 };
 
-fs.writeFileSync(path.join(__dirname, '../src/data/bhashadeep_master_corpus.json'), JSON.stringify(jsonResult, null, 2));
-fs.writeFileSync(path.join(__dirname, '../public/bhashadeep_master_corpus.json'), JSON.stringify(jsonResult, null, 2));
+fs.writeFileSync(path.join(__dirname, '../server/private-data/bhashadeep_master_corpus.json'), JSON.stringify(jsonResult, null, 2));
 
 // Write CSV output
 const csvLines = ["id,hindi,santhali_devanagari,english,sa_rom,pos,category"];
@@ -1401,11 +1400,8 @@ entries.forEach(e => {
   ].join(','));
 });
 
-fs.writeFileSync(path.join(__dirname, '../src/data/bhashadeep_master_corpus.csv'), csvLines.join('\n'));
-fs.writeFileSync(path.join(__dirname, '../public/bhashadeep_master_corpus.csv'), csvLines.join('\n'));
+fs.writeFileSync(path.join(__dirname, '../server/private-data/bhashadeep_master_corpus.csv'), csvLines.join('\n'));
 
 console.log(`Successfully generated files:`);
-console.log(`- src/data/bhashadeep_master_corpus.json (${entries.length} entries)`);
-console.log(`- src/data/bhashadeep_master_corpus.csv (${entries.length} entries)`);
-console.log(`- public/bhashadeep_master_corpus.json`);
-console.log(`- public/bhashadeep_master_corpus.csv`);
+console.log(`- server/private-data/bhashadeep_master_corpus.json (${entries.length} entries)`);
+console.log(`- server/private-data/bhashadeep_master_corpus.csv (${entries.length} entries)`);

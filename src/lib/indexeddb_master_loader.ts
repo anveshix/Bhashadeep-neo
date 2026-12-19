@@ -19,6 +19,7 @@ import {
 } from '../data/santaliGrammarContext';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
 import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { loadCorpusSet } from './corpusRemote';
 
 export interface MasterCorpusEntry {
   id: string;
@@ -332,9 +333,9 @@ export async function ensureMasterCorpusLoaded(): Promise<MasterCorpusEntry[]> {
       }
 
       // 6. Dynamically import the 2 large expansion corpora in parallel & merge statically bundled V3/Modern sets
-      const [masterMod, expansionMod] = await Promise.all([
-        import('../data/bhashadeep_master_corpus.json'),
-        import('../data/bhashadeep_expansion_2000.json')
+      const [masterList, expansionList] = await Promise.all([
+        loadCorpusSet('master'),
+        loadCorpusSet('expansion')
       ]);
 
       const v3Dict = ((vocabV3Data as any).default?.dictionary || (vocabV3Data as any).dictionary || []) as any[];
@@ -363,10 +364,10 @@ export async function ensureMasterCorpusLoaded(): Promise<MasterCorpusEntry[]> {
         });
       });
 
-      const masterEntries = ((masterMod as any).default?.entries || (masterMod as any).entries || []) as MasterCorpusEntry[];
+      const masterEntries = masterList as MasterCorpusEntry[];
       masterEntries.forEach(item => pushUniqueMasterEntry(item));
 
-      const expansionEntries = ((expansionMod as any).default?.entries || (expansionMod as any).entries || []) as MasterCorpusEntry[];
+      const expansionEntries = expansionList as MasterCorpusEntry[];
       expansionEntries.forEach(item => pushUniqueMasterEntry(item));
 
       if (unifiedMasterAndExpansionList.length > 0) {

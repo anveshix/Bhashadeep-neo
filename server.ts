@@ -58,6 +58,7 @@ import { pilotRateLimiter } from './server/pilotRateLimiter';
 import { assertPublicUrl, safePublicFetch } from './server/ssrfGuard';
 import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
+import { registerCorpusRoutes } from './server/corpusGate';
 
 dotenv.config();
 
@@ -178,6 +179,7 @@ async function startServer() {
     }
   });
 
+  registerCorpusRoutes(app);
   app.use('/api/', apiRateLimiter);
 
   // Autonomous Decoupled "Meru AI" Backup Subsystem (Zero external cloud dependency)
@@ -497,7 +499,7 @@ async function startServer() {
       }
 
       // 2. Preload master offline corpus (5,616 entries)
-      const corpusPath = path.join(process.cwd(), 'public', 'bhashadeep_master_corpus.json');
+      const corpusPath = path.join(process.cwd(), 'server', 'private-data', 'bhashadeep_master_corpus.json');
       if (fs.existsSync(corpusPath)) {
         const rawCorpus = JSON.parse(await fs.promises.readFile(corpusPath, 'utf-8'));
         if (rawCorpus?.entries && Array.isArray(rawCorpus.entries)) {
@@ -518,9 +520,7 @@ async function startServer() {
       }
 
       // 3. Preload expansion corpus (8,745 entries - NEW CSV, WORDS AND SENTENCES!)
-      const expansionPath = fs.existsSync(path.join(process.cwd(), 'public', 'data', 'bhashadeep_expansion_2000.json'))
-        ? path.join(process.cwd(), 'public', 'data', 'bhashadeep_expansion_2000.json')
-        : path.join(process.cwd(), 'src', 'data', 'bhashadeep_expansion_2000.json');
+      const expansionPath = path.join(process.cwd(), 'server', 'private-data', 'bhashadeep_expansion_2000.json');
 
       if (fs.existsSync(expansionPath)) {
         const rawExpansion = JSON.parse(await fs.promises.readFile(expansionPath, 'utf-8'));

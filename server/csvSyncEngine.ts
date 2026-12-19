@@ -933,8 +933,8 @@ export class BackendCsvSyncEngine {
     const curatedSources: Array<{ relPath: string; key: string }> = [
       { relPath: path.join('public', 'assets', 'aistudio', 'santali_numbers_months_dates_7397a2e3.csv'), key: 'baseline/santali_numbers_months_dates.csv' },
       { relPath: path.join('public', 'data', 'santali_modern_vocab_2000.csv'), key: 'baseline/santali_modern_vocab_2000.csv' },
-      { relPath: path.join('public', 'data', 'bhashadeep_expansion_2000.csv'), key: 'baseline/bhashadeep_expansion_2000.csv' },
-      { relPath: path.join('public', 'bhashadeep_master_corpus.csv'), key: 'baseline/bhashadeep_master_corpus.csv' },
+      { relPath: path.join('server', 'private-data', 'bhashadeep_expansion_2000.csv'), key: 'baseline/bhashadeep_expansion_2000.csv' },
+      { relPath: path.join('server', 'private-data', 'bhashadeep_master_corpus.csv'), key: 'baseline/bhashadeep_master_corpus.csv' },
     ];
 
     for (const src of curatedSources) {

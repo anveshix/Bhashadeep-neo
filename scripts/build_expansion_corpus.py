@@ -2,10 +2,8 @@
 """
 Bhasha Deep Expansion Corpus Builder
 Processes and structures the 3 newly provided CSV datasets into:
-1. src/data/bhashadeep_expansion_2000.json
-2. src/data/bhashadeep_expansion_2000.csv
-3. public/data/bhashadeep_expansion_2000.json
-4. public/data/bhashadeep_expansion_2000.csv
+1. server/private-data/bhashadeep_expansion_2000.json
+2. server/private-data/bhashadeep_expansion_2000.csv
 """
 
 import json
@@ -308,23 +306,15 @@ output_data = {
     "entries": records
 }
 
-os.makedirs("src/data", exist_ok=True)
-os.makedirs("public/data", exist_ok=True)
+# Corpus stays out of public/ and the bundle: it is served only by server/corpusGate.ts
+os.makedirs("server/private-data", exist_ok=True)
 
-with open("src/data/bhashadeep_expansion_2000.json", "w", encoding="utf-8") as f:
-    json.dump(output_data, f, ensure_ascii=False, indent=2)
-
-with open("public/data/bhashadeep_expansion_2000.json", "w", encoding="utf-8") as f:
+with open("server/private-data/bhashadeep_expansion_2000.json", "w", encoding="utf-8") as f:
     json.dump(output_data, f, ensure_ascii=False, indent=2)
 
 # CSV output
 csv_cols = ["id", "santhali_devanagari", "hindi", "english", "sa_rom", "pos", "category"]
-with open("src/data/bhashadeep_expansion_2000.csv", "w", encoding="utf-8", newline="") as f:
-    writer = csv.DictWriter(f, fieldnames=csv_cols)
-    writer.writeheader()
-    writer.writerows(records)
-
-with open("public/data/bhashadeep_expansion_2000.csv", "w", encoding="utf-8", newline="") as f:
+with open("server/private-data/bhashadeep_expansion_2000.csv", "w", encoding="utf-8", newline="") as f:
     writer = csv.DictWriter(f, fieldnames=csv_cols)
     writer.writeheader()
     writer.writerows(records)

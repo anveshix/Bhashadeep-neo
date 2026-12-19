@@ -941,9 +941,9 @@ export const offlineCorpusIndex = new OfflineCorpusIndex(ALL_OFFLINE_CORPUS_ENTR
 // Asynchronously hydrate the 8,745 expansion entries in small non-blocking slices after initial render
 if (typeof window !== 'undefined') {
   setTimeout(() => {
-    import('./bhashadeep_expansion_2000.json')
-      .then((mod) => {
-        const list = (mod.default?.entries || (mod as any).entries || []) as any[];
+    import('../lib/corpusRemote')
+      .then((m) => m.loadCorpusSet('expansion'))
+      .then((list: any[]) => {
         let idx = 0;
         const hydrateChunk = () => {
           const end = Math.min(idx + 350, list.length);
