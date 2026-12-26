@@ -279,13 +279,13 @@ export const SantaliGrammarPlayground: React.FC<SantaliGrammarPlaygroundProps> =
       <div className="bg-slate-900/70 border border-sal-500/30 rounded-2xl p-5 sm:p-6 backdrop-blur-xl shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sal-500/20 pb-4 mb-5">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            <div className="p-2.5 rounded-xl bg-neel-500/20 text-neel-300 border border-neel-500/30">
               <Layers className="w-5 h-5" />
             </div>
             <div>
               <h4 className="text-base font-bold text-white flex items-center gap-2">
                 3. सप्त-स्थानिक संकलन सूत्र (7-Slot Verb Agglutination Formula)
-                <span className="text-[10px] font-mono bg-purple-950 px-2 py-0.5 rounded border border-purple-500/40 text-purple-200">
+                <span className="text-[10px] font-mono bg-neel-950 px-2 py-0.5 rounded border border-neel-500/40 text-neel-200">
                   Universal Santali Formula
                 </span>
               </h4>

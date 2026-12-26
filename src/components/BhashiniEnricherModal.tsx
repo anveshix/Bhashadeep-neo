@@ -153,9 +153,9 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
           className="relative w-full max-w-4xl bg-[var(--card-bg)] border border-[var(--border)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         >
           {/* Header */}
-          <div className="p-5 border-b border-[var(--border)] bg-gradient-to-r from-indigo-950/40 via-purple-950/20 to-[var(--card-bg)] flex items-center justify-between">
+          <div className="p-5 border-b border-[var(--border)] bg-gradient-to-r from-neel-950/40 via-neel-950/20 to-[var(--card-bg)] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400">
+              <div className="p-2.5 rounded-2xl bg-neel-500/20 border border-neel-500/30 text-neel-400">
                 <Globe className="w-6 h-6 animate-pulse" />
               </div>
               <div>
@@ -163,7 +163,7 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
                   <h3 className="font-bold text-lg text-[var(--text)]">
                     Bhashini Vocabulary Enricher (भाषा-संवर्धन)
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-neel-500/20 text-neel-300 border border-neel-500/30">
                     ULCA API
                   </span>
                 </div>
@@ -195,10 +195,10 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
             <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs ${
               hasBhashiniKeys
                 ? 'bg-laterite-950/30 border-laterite-500/30 text-laterite-200'
-                : 'bg-indigo-950/30 border-indigo-500/30 text-indigo-200'
+                : 'bg-neel-950/30 border-neel-500/30 text-neel-200'
             }`}>
               <div className="flex items-center gap-3">
-                <ShieldCheck className={`w-5 h-5 ${hasBhashiniKeys ? 'text-laterite-400' : 'text-indigo-400'}`} />
+                <ShieldCheck className={`w-5 h-5 ${hasBhashiniKeys ? 'text-laterite-400' : 'text-neel-400'}`} />
                 <div>
                   <span className="font-bold">
                     {hasBhashiniKeys 
@@ -255,7 +255,7 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
             {/* Domain Batch Selector */}
             <div className="space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-purple-400" />
+                <Layers className="w-4 h-4 text-neel-400" />
                 थीमैटिक शब्दावली बैच चुनें (Thematic Domain Harvester)
               </h4>
 
@@ -326,11 +326,11 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
             </div>
 
             {/* Action & Progress Bar */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/30 to-indigo-950/30 border border-purple-500/20 space-y-3">
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-neel-950/30 to-neel-950/30 border border-neel-500/20 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <h5 className="font-bold text-sm text-[var(--text)] flex items-center gap-2">
-                    <Database className="w-4 h-4 text-purple-400" />
+                    <Database className="w-4 h-4 text-neel-400" />
                     <span>डेटाबेस में संवर्धन शुरू करें (Harvest & Enrich Local DB)</span>
                   </h5>
                   <p className="text-xs text-[var(--text-muted)]">
@@ -341,7 +341,7 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
                 <button
                   onClick={handleStartBatchEnrichment}
                   disabled={isProcessing}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold text-xs flex items-center gap-2 shadow-md disabled:opacity-50 transition-all cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-neel-500 to-neel-600 hover:from-neel-600 hover:to-neel-700 text-white font-bold text-xs flex items-center gap-2 shadow-md disabled:opacity-50 transition-all cursor-pointer"
                 >
                   {isProcessing ? (
                     <>
@@ -359,13 +359,13 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
 
               {isProcessing && (
                 <div className="space-y-1.5 pt-2">
-                  <div className="flex items-center justify-between text-[11px] text-purple-300">
+                  <div className="flex items-center justify-between text-[11px] text-neel-300">
                     <span>वर्तमान शब्द: <strong>{progress.currentWord || '...'}</strong></span>
                     <span>{Math.round((progress.current / (progress.total || 1)) * 100)}%</span>
                   </div>
-                  <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden border border-purple-500/30">
+                  <div className="w-full h-2 bg-black/40 rounded-full overflow-hidden border border-neel-500/30">
                     <div 
-                      className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-neel-500 to-neel-500 transition-all duration-300"
                       style={{ width: `${Math.round((progress.current / (progress.total || 1)) * 100)}%` }}
                     />
                   </div>

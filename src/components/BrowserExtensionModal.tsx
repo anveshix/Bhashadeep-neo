@@ -295,10 +295,10 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                   </p>
                 </div>
 
-                <div className="bg-slate-900/70 border border-purple-500/30 rounded-xl p-4 space-y-2">
+                <div className="bg-slate-900/70 border border-neel-500/30 rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-purple-400">स्तंभ 4 • Floating Top Bar</span>
-                    <ShieldCheck className="w-5 h-5 text-purple-400" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-neel-400">स्तंभ 4 • Floating Top Bar</span>
+                    <ShieldCheck className="w-5 h-5 text-neel-400" />
                   </div>
                   <h4 className="font-bold text-white text-sm">देवनागरी • ᱚᱞ ᱪᱤᱠᱤ • Hover Original</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">

@@ -893,7 +893,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 </div>
                 <button
                   onClick={handleExportVocabularyCsv}
-                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
+                  className="px-4 py-2 rounded-xl bg-neel-600 hover:bg-neel-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
                 >
                   <Download className="w-4 h-4" />
                   <span>Export CSV</span>
@@ -1028,15 +1028,15 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
           {/* TAB 3: Colab Python Snippet (1-Click Run) */}
           {activeTab === 'colab' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-indigo-950/20 border border-indigo-500/20">
+              <div className="p-4 rounded-2xl bg-neel-950/20 border border-neel-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-bold text-indigo-300 flex items-center gap-2">
-                    <Terminal className="w-4 h-4 text-indigo-400" />
+                  <h4 className="text-sm font-bold text-neel-300 flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-neel-400" />
                     Google Colab 2-Way REST Pipeline (Auto-Dedup)
                   </h4>
                   <button
                     onClick={copySnippet}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 hover:text-white text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-neel-500/20 hover:bg-neel-500 hover:text-white text-neel-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     {copiedCode ? <Check className="w-4 h-4 text-laterite-400" /> : <Copy className="w-4 h-4" />}
                     <span>{copiedCode ? 'कॉपी हो गया!' : 'Python कोड कॉपी करें'}</span>
@@ -1047,7 +1047,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 </p>
               </div>
 
-              <div className="relative rounded-2xl bg-[#0B151C] border border-indigo-500/30 p-4 font-mono text-[11px] text-indigo-200 overflow-x-auto">
+              <div className="relative rounded-2xl bg-[#0B151C] border border-neel-500/30 p-4 font-mono text-[11px] text-neel-200 overflow-x-auto">
                 <pre>{getColabPythonSnippet(window.location.origin)}</pre>
               </div>
 

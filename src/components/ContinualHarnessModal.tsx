@@ -106,7 +106,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold bg-gradient-to-r from-sal-400 to-indigo-300 bg-clip-text text-transparent">
+                <h2 className="text-xl font-bold bg-gradient-to-r from-sal-400 to-neel-300 bg-clip-text text-transparent">
                   Continual Linguistic Harness
                 </h2>
                 <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-sal-500/20 text-sal-300 border border-sal-500/30">
@@ -152,7 +152,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
             </button>
             <button
               onClick={() => setIsAdding(!isAdding)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-sal-600 to-indigo-600 hover:from-sal-500 hover:to-indigo-500 text-white font-medium shadow-lg shadow-sal-950/50 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-sal-600 to-neel-600 hover:from-sal-500 hover:to-neel-500 text-white font-medium shadow-lg shadow-sal-950/50 transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Self-Correction Rule</span>

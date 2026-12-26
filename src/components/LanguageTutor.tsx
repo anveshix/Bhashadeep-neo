@@ -95,7 +95,7 @@ const STARTER_CATEGORIES = [
   {
     category: "Cultural Wisdom",
     icon: Sparkles,
-    color: "from-purple-500/20 to-indigo-500/20 border-purple-500/30 text-purple-300",
+    color: "from-neel-500/20 to-neel-500/20 border-neel-500/30 text-neel-300",
     prompts: [
       "Share famous Santali proverbs with their deep cultural meanings.",
       "Explain the significance of Sohrai festival terms in Santali.",

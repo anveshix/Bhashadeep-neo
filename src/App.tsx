@@ -4537,7 +4537,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="digital-slate max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl cursor-default"
+              className="digital-slate-dark max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl cursor-default"
             >
               <div className="p-4 border-b border-sal-500/20 flex justify-between items-center bg-slate-900/80 shrink-0">
                 <h3 className="font-semibold text-sal-50 flex items-center gap-2 text-base sm:text-lg">
@@ -4609,19 +4609,19 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                   </div>
                 </div>
 
-                <div className="bg-indigo-950/30 p-4 rounded-xl border border-indigo-500/30">
+                <div className="bg-neel-950/30 p-4 rounded-xl border border-neel-500/30">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
-                      <Globe className="w-5 h-5 text-indigo-400" />
-                      <h4 className="font-semibold text-indigo-50">Bhashini API Configuration</h4>
+                      <Globe className="w-5 h-5 text-neel-400" />
+                      <h4 className="font-semibold text-neel-50">Bhashini API Configuration</h4>
                     </div>
                     {(bhashiniUdyatKey || bhashiniInferenceKey) && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-neel-500/20 text-neel-300 border border-neel-500/30">
                         Configured
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-indigo-200/70 mb-4">
+                  <p className="text-sm text-neel-200/70 mb-4">
                     Provide your Bhashini UDYAT Key and Inference Key to enable government-grade Bhashini ULCA translation pipelines as the primary Smart Router tier.
                   </p>
                   <div className="space-y-3">
@@ -4631,13 +4631,13 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         value={bhashiniUdyatKey}
                         onChange={(e) => setBhashiniUdyatKey(e.target.value)}
                         placeholder="Enter UDYAT Key"
-                        className="w-full bg-slate-900/50 border border-indigo-500/30 text-white rounded-xl px-4 py-2 pr-10 outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
+                        className="w-full bg-slate-900/50 border border-neel-500/30 text-white rounded-xl px-4 py-2 pr-10 outline-none focus:ring-2 focus:ring-neel-500 text-xs font-mono"
                       />
                       {bhashiniUdyatKey && (
                         <button 
                           type="button" 
                           onClick={() => setBhashiniUdyatKey('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-400/60 hover:text-rose-400 text-xs font-semibold"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neel-400/60 hover:text-rose-400 text-xs font-semibold"
                         >
                           Clear
                         </button>
@@ -4649,13 +4649,13 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         value={bhashiniInferenceKey}
                         onChange={(e) => setBhashiniInferenceKey(e.target.value)}
                         placeholder="Enter Inference Key"
-                        className="w-full bg-slate-900/50 border border-indigo-500/30 text-white rounded-xl px-4 py-2 pr-10 outline-none focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
+                        className="w-full bg-slate-900/50 border border-neel-500/30 text-white rounded-xl px-4 py-2 pr-10 outline-none focus:ring-2 focus:ring-neel-500 text-xs font-mono"
                       />
                       {bhashiniInferenceKey && (
                         <button 
                           type="button" 
                           onClick={() => setBhashiniInferenceKey('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-400/60 hover:text-rose-400 text-xs font-semibold"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-neel-400/60 hover:text-rose-400 text-xs font-semibold"
                         >
                           Clear
                         </button>
@@ -4819,28 +4819,28 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
               {/* Translation Benchmark */}
               {showBenchmarkCard && (
-                <div className="bg-purple-950/30 mx-6 mb-6 p-4 rounded-xl border border-purple-500/30">
+                <div className="bg-neel-950/30 mx-6 mb-6 p-4 rounded-xl border border-neel-500/30">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-purple-400" />
-                      <h4 className="font-semibold text-purple-50">Translation Quality Benchmark</h4>
+                      <CheckCircle2 className="w-5 h-5 text-neel-400" />
+                      <h4 className="font-semibold text-neel-50">Translation Quality Benchmark</h4>
                     </div>
                     <button 
                       onClick={() => setShowBenchmarkCard(false)}
-                      className="text-purple-300 hover:text-white p-1 rounded-lg hover:bg-purple-900/40 transition-colors cursor-pointer"
+                      className="text-neel-300 hover:text-white p-1 rounded-lg hover:bg-neel-900/40 transition-colors cursor-pointer"
                       title="Close section"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <p className="text-sm text-purple-200/70 mb-4">
+                  <p className="text-sm text-neel-200/70 mb-4">
                     Run automated regression testing across multiple dialects, idioms, and formal vocabularies to verify translation quality and dictionary integrity.
                   </p>
                   <button 
                     onClick={() => { setSettingsModal(false); setBenchmarkModalOpen(true); }}
-                    className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/50 rounded-xl transition-all font-medium text-sm shadow-lg shadow-purple-950/40 cursor-pointer"
+                    className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-neel-600/30 hover:bg-neel-600/50 text-neel-200 border border-neel-500/50 rounded-xl transition-all font-medium text-sm shadow-lg shadow-neel-950/40 cursor-pointer"
                   >
-                    <Activity className="w-4 h-4 text-purple-400 animate-pulse" />
+                    <Activity className="w-4 h-4 text-neel-400 animate-pulse" />
                     Launch Quality Benchmark & Regression Test
                   </button>
                 </div>
@@ -4921,7 +4921,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="digital-slate max-w-2xl w-full overflow-hidden shadow-2xl border border-sal-500/40 rounded-2xl my-8"
+              className="digital-slate-dark max-w-2xl w-full overflow-hidden shadow-2xl border border-sal-500/40 rounded-2xl my-8"
             >
               <div className="p-4 border-b border-sal-500/20 flex justify-between items-center bg-slate-900/80">
                 <h3 className="font-bold text-sal-50 flex items-center gap-2 text-base sm:text-lg">

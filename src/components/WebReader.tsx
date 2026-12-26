@@ -458,7 +458,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               onClick={() => setShowOriginal((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                 showOriginal
-                  ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/50'
+                  ? 'bg-neel-500/20 text-neel-200 border-neel-400/50'
                   : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white'
               }`}
             >

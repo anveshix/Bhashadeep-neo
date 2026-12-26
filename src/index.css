@@ -48,6 +48,21 @@
   --color-sal-800: #374730;
   --color-sal-900: #253020;
   --color-sal-950: #161d13;
+
+  /* Neel (indigo dye) — a fourth, deliberately cooler pigment reserved for
+     technical/admin tooling panels, replacing stock indigo/purple so those
+     screens still read as part of the same considered palette. */
+  --color-neel-50: #eef0f6;
+  --color-neel-100: #dde1ee;
+  --color-neel-200: #b7c0da;
+  --color-neel-300: #929fc5;
+  --color-neel-400: #717fac;
+  --color-neel-500: #4f5a82;
+  --color-neel-600: #3f4968;
+  --color-neel-700: #333a52;
+  --color-neel-800: #262c3d;
+  --color-neel-900: #1a1e29;
+  --color-neel-950: #101219;
 }
 
 /* ---------------------------------------------------------------------
@@ -387,6 +402,17 @@
     border: 1px solid var(--border) !important;
     box-shadow: var(--shadow-elevated) !important;
     color: var(--text);
+  }
+
+  /* Fixed dark glass panel for modals whose contents assume a dark surface
+     (near-white text, bg-slate-900/sal-900/neel-950 overlays) and never
+     adapted for Day theme's light .digital-slate override — using that
+     class here would leave light text on a light background. */
+  .digital-slate-dark {
+    background: var(--panel-dark-fixed, #140F0A) !important;
+    border: 1px solid rgba(237, 228, 211, 0.14) !important;
+    box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.55) !important;
+    color: #F3ECDD;
   }
 
   [data-theme="day"] .digital-slate {

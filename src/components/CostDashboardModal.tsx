@@ -313,9 +313,9 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                 <div className="bg-slate-800/60 border border-sal-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-sal-500/40 transition-all">
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                     <span>Cache Hit Rate</span>
-                    <Layers className="w-4 h-4 text-purple-400" />
+                    <Layers className="w-4 h-4 text-neel-400" />
                   </div>
-                  <div className="text-2xl font-black text-purple-300">
+                  <div className="text-2xl font-black text-neel-300">
                     {summary.cacheHitRate.toFixed(1)}%
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">
@@ -429,7 +429,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                             </td>
                             <td className="py-2.5 px-3">
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                r.translationSource === 'exact_cache' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
+                                r.translationSource === 'exact_cache' ? 'bg-neel-500/20 text-neel-300 border border-neel-500/30' :
                                 r.translationSource === 'local_tm' ? 'bg-sal-500/20 text-sal-300 border border-sal-500/30' :
                                 'bg-mahua-500/20 text-mahua-300 border border-mahua-500/30'
                               }`}>
@@ -581,7 +581,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsAddingRule(!isAddingRule)}
-                    className="px-4 py-2 bg-gradient-to-r from-sal-600 to-indigo-600 hover:from-sal-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
+                    className="px-4 py-2 bg-gradient-to-r from-sal-600 to-neel-600 hover:from-sal-500 hover:to-neel-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Correction Rule</span>
@@ -684,7 +684,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-800/50 p-4 rounded-2xl border border-sal-500/20">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-purple-400" />
+                    <Activity className="w-5 h-5 text-neel-400" />
                     Automated Translation Quality Benchmark & Regression Testing
                   </h3>
                   <p className="text-xs text-slate-400">
@@ -696,7 +696,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                   <button
                     onClick={executeBenchmark}
                     disabled={isBenchmarkRunning}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 bg-neel-600 hover:bg-neel-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-4 h-4 ${isBenchmarkRunning ? 'animate-spin' : ''}`} />
                     <span>{isBenchmarkRunning ? 'Running Tests...' : 'Run Regression Suite'}</span>
@@ -718,9 +718,9 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                     <span className="text-xs text-rose-400">Failed</span>
                     <div className="text-xl font-black text-rose-300 mt-1">{benchmarkReport.failedTests}</div>
                   </div>
-                  <div className="bg-slate-950/60 p-3.5 rounded-xl border border-purple-500/30">
-                    <span className="text-xs text-purple-400">Success Rate</span>
-                    <div className="text-xl font-black text-purple-300 mt-1">{benchmarkReport.overallAccuracy.toFixed(1)}%</div>
+                  <div className="bg-slate-950/60 p-3.5 rounded-xl border border-neel-500/30">
+                    <span className="text-xs text-neel-400">Success Rate</span>
+                    <div className="text-xl font-black text-neel-300 mt-1">{benchmarkReport.overallAccuracy.toFixed(1)}%</div>
                   </div>
                 </div>
               )}
