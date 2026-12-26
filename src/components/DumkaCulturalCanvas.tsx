@@ -46,7 +46,7 @@ export const DumkaCulturalCanvas: React.FC = () => {
       vy: (Math.random() - 0.5) * 0.2 - 0.12,
       alpha: Math.random() * 0.5 + 0.2,
       pulse: Math.random() * Math.PI * 2,
-      color: Math.random() > 0.5 ? 'rgba(245, 158, 11,' : 'rgba(52, 211, 153,'
+      color: Math.random() > 0.5 ? 'rgba(217, 164, 65,' : 'rgba(222, 107, 67,'
     }));
 
     const render = () => {
@@ -96,11 +96,11 @@ export const DumkaCulturalCanvas: React.FC = () => {
       {/* 2. Atmospheric Emerald & Gold Light Diffusions */}
       <div 
         className="absolute -top-[10%] left-[5%] w-[60vw] h-[60vh] rounded-full blur-[140px] opacity-35 pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.08) 50%, transparent 80%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(203, 90, 52, 0.25) 0%, rgba(146, 71, 38, 0.08) 50%, transparent 80%)' }}
       />
       <div 
         className="absolute top-[30%] -right-[8%] w-[55vw] h-[55vh] rounded-full blur-[150px] opacity-30 pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(180, 83, 9, 0.06) 50%, transparent 80%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(217, 164, 65, 0.22) 0%, rgba(148, 112, 36, 0.06) 50%, transparent 80%)' }}
       />
       <div 
         className="absolute -bottom-[15%] left-[25%] w-[65vw] h-[65vh] rounded-full blur-[160px] opacity-35 pointer-events-none"

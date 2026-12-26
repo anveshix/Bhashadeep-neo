@@ -544,7 +544,7 @@ STRICT RULES:
           {/* Channel Header */}
           <div className="flex items-center justify-between pb-3 border-b border-sal-500/15 mb-3">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-sal-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-sal-400 shadow-[0_0_8px_rgba(118, 148, 106,0.8)] animate-pulse" />
               <h3 className="font-bold text-sm text-sal-100 flex items-center gap-1.5">
                 Official / Visitor Channel
               </h3>
@@ -681,7 +681,7 @@ STRICT RULES:
           {/* Channel Header */}
           <div className="flex items-center justify-between pb-3 border-b border-mahua-500/15 mb-3">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-mahua-400 shadow-[0_0_8px_rgba(245,158,11,0.8)] animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-mahua-400 shadow-[0_0_8px_rgba(217, 164, 65,0.8)] animate-pulse" />
               <h3 className="font-bold text-sm text-mahua-100 flex items-center gap-1.5">
                 Tribal Speaker Channel
               </h3>

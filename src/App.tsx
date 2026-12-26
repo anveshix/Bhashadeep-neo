@@ -3360,7 +3360,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between py-2.5 px-3 sm:px-5 lg:px-6 border-b border-mahua-500/20 bg-[#1C150F]/95 backdrop-blur-md gap-3 shrink-0 w-full rounded-t-2xl shadow-xs">
                      <div className="flex items-center gap-2">
                       {/* Source Language: Neon-Gradient Capsule (Auto Detect / Source) */}
-                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-laterite-400 via-sal-400 to-mahua-400 shadow-[0_0_14px_rgba(16,185,129,0.35)] hover:shadow-[0_0_22px_rgba(16,185,129,0.6)] transition-all">
+                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-laterite-400 via-sal-400 to-mahua-400 shadow-[0_0_14px_rgba(203, 90, 52,0.35)] hover:shadow-[0_0_22px_rgba(203, 90, 52,0.6)] transition-all">
                         <select 
                           value={sourceLang}
                           onChange={(e) => handleSourceLangChange(e.target.value)}
@@ -3374,7 +3374,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       </div>
                       
                       <button 
-                        className="p-2 bg-gradient-to-r from-mahua-500/20 to-laterite-500/20 hover:from-laterite-500/30 hover:to-mahua-500/30 rounded-xl transition-all text-mahua-300 hover:text-laterite-300 border border-mahua-400/50 hover:border-laterite-400 hover:scale-105 active:rotate-180 duration-300 cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                        className="p-2 bg-gradient-to-r from-mahua-500/20 to-laterite-500/20 hover:from-laterite-500/30 hover:to-mahua-500/30 rounded-xl transition-all text-mahua-300 hover:text-laterite-300 border border-mahua-400/50 hover:border-laterite-400 hover:scale-105 active:rotate-180 duration-300 cursor-pointer shadow-[0_0_12px_rgba(217, 164, 65,0.25)]"
                         onClick={() => {
                           const nextSrc = targetLang;
                           const nextTgt = sourceLang === 'Auto Detect'
@@ -3394,7 +3394,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       </button>
 
                       {/* Target Language: Neon-Gradient Capsule (Santali Devanagari / Ol Chiki / Hindi) */}
-                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-mahua-400 via-laterite-400 to-sal-400 shadow-[0_0_14px_rgba(245,158,11,0.35)] hover:shadow-[0_0_22px_rgba(245,158,11,0.6)] transition-all">
+                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-mahua-400 via-laterite-400 to-sal-400 shadow-[0_0_14px_rgba(217, 164, 65,0.35)] hover:shadow-[0_0_22px_rgba(217, 164, 65,0.6)] transition-all">
                         <select 
                           value={targetLang}
                           onChange={(e) => handleTargetLangChange(e.target.value)}
@@ -3600,8 +3600,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                 : autoListen 
                                 ? 'bg-mahua-950/80 border-mahua-400 text-mahua-300 shadow-mahua-900/30 animate-pulse' 
                                 : isListening 
-                                ? 'bg-laterite-500 border-laterite-300 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.8)]'
-                                : 'bg-[#1A130D] hover:bg-[#241B13] border-2 border-laterite-400/60 shadow-[0_0_16px_rgba(16,185,129,0.45)] text-laterite-300 hover:scale-105'
+                                ? 'bg-laterite-500 border-laterite-300 text-slate-950 shadow-[0_0_20px_rgba(203, 90, 52,0.8)]'
+                                : 'bg-[#1A130D] hover:bg-[#241B13] border-2 border-laterite-400/60 shadow-[0_0_16px_rgba(203, 90, 52,0.45)] text-laterite-300 hover:scale-105'
                             }`}
                           >
                             {micState === 'denied' || micState === 'unsupported' ? (
@@ -3820,7 +3820,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             </div>
                          ) : (
                             <div className="flex flex-col items-center justify-center flex-1 text-center group py-6">
-                              <div className="w-16 h-16 rounded-2xl bg-[#0E1F29] border border-mahua-500/30 flex items-center justify-center mb-4 shadow-[0_0_16px_rgba(245,158,11,0.1)] group-hover:scale-105 group-hover:border-laterite-400/60 transition-all duration-300">
+                              <div className="w-16 h-16 rounded-2xl bg-[#0E1F29] border border-mahua-500/30 flex items-center justify-center mb-4 shadow-[0_0_16px_rgba(217, 164, 65,0.1)] group-hover:scale-105 group-hover:border-laterite-400/60 transition-all duration-300">
                                 <Languages className="w-8 h-8 text-laterite-400 opacity-90" />
                               </div>
                               <span className="text-laterite-300 text-lg font-bold tracking-wide">अनुवाद यहाँ प्रदर्शित होगा</span>
@@ -3836,7 +3836,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     <div className="flex items-center gap-4">
                       <div className="flex gap-2">
                          <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".pdf,image/*,.txt" multiple className="hidden" />
-                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-sal-400 via-sal-400 to-laterite-400 shadow-[0_0_14px_rgba(6,182,212,0.35)] hover:shadow-[0_0_22px_rgba(6,182,212,0.65)] transition-all">
+                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-sal-400 via-sal-400 to-laterite-400 shadow-[0_0_14px_rgba(118, 148, 106,0.35)] hover:shadow-[0_0_22px_rgba(118, 148, 106,0.65)] transition-all">
                            <button 
                              onClick={() => fileInputRef.current?.click()}
                              className="bg-[#1A130D] hover:bg-[#0C2230] text-sal-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
@@ -3847,7 +3847,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                          </div>
 
                          <input type="file" ref={ocrInputRef} onChange={handleTextbookOCR} accept="image/*" className="hidden" />
-                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-mahua-400 via-orange-400 to-mahua-500 shadow-[0_0_14px_rgba(245,158,11,0.35)] hover:shadow-[0_0_22px_rgba(245,158,11,0.65)] transition-all">
+                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-mahua-400 via-orange-400 to-mahua-500 shadow-[0_0_14px_rgba(217, 164, 65,0.35)] hover:shadow-[0_0_22px_rgba(217, 164, 65,0.65)] transition-all">
                            <button 
                              onClick={() => ocrInputRef.current?.click()}
                              className="bg-[#0E1B16] hover:bg-[#152B23] text-mahua-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
@@ -3860,7 +3860,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     </div>
 
                     <div className="flex items-center gap-2.5">
-                       <div className="p-[1px] rounded-xl bg-gradient-to-r from-laterite-400 via-sal-300 to-laterite-500 shadow-[0_0_20px_rgba(16,185,129,0.55)] hover:shadow-[0_0_30px_rgba(16,185,129,0.85)] transition-all">
+                       <div className="p-[1px] rounded-xl bg-gradient-to-r from-laterite-400 via-sal-300 to-laterite-500 shadow-[0_0_20px_rgba(203, 90, 52,0.55)] hover:shadow-[0_0_30px_rgba(203, 90, 52,0.85)] transition-all">
                          <button 
                            onClick={() => handleTranslate()}
                            disabled={isTranslating || (!sourceText.trim() && attachments.length === 0)}
@@ -4709,7 +4709,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             }}
                             className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               ttsSettings.engine === eng.id
-                                ? 'bg-sal-500/25 border-sal-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.3)]'
+                                ? 'bg-sal-500/25 border-sal-400 text-white shadow-[0_0_12px_rgba(118, 148, 106,0.3)]'
                                 : 'bg-slate-900/60 border-sal-500/20 text-sal-200/70 hover:bg-slate-800'
                             }`}
                           >

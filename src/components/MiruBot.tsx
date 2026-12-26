@@ -501,7 +501,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
   return (
     <>
       {/* Floating Corner Avatar Button & Chat Modal */}
-      <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-[75] flex flex-col items-end pointer-events-none max-w-[calc(100vw-1.5rem)]">
+      <div className="fixed bottom-36 right-3 sm:bottom-24 sm:right-5 z-[75] flex flex-col items-end pointer-events-none max-w-[calc(100vw-1.5rem)]">
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -789,7 +789,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
         >
           <div onClick={onToggle} className="relative flex items-center justify-center p-1 sm:p-1.5">
             {!isOpen && (
-              <div className="absolute -top-7 -left-12 bg-gradient-to-r from-laterite-600 via-sal-600 to-mahua-600 border border-laterite-300/40 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shadow-[0_4px_14px_rgba(16,185,129,0.35)] whitespace-nowrap animate-bounce flex items-center gap-1.5 z-30 pointer-events-none">
+              <div className="absolute -top-7 -left-12 bg-gradient-to-r from-laterite-600 via-sal-600 to-mahua-600 border border-laterite-300/40 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shadow-[0_4px_14px_rgba(203, 90, 52,0.35)] whitespace-nowrap animate-bounce flex items-center gap-1.5 z-30 pointer-events-none">
                 <Sparkles className="w-3 h-3 text-mahua-300 animate-spin" style={{ animationDuration: '6s' }} />
                 <span>मि़रु AI</span>
               </div>

@@ -268,7 +268,7 @@ STRICT RULE: Santali text in Devanagari script.`;
           onClick={() => setActiveTab('textbooks')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
             activeTab === 'textbooks'
-              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
+              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(118, 148, 106,0.3)]'
               : 'text-slate-400 hover:bg-slate-900 hover:text-sal-300'
           }`}
         >
@@ -280,7 +280,7 @@ STRICT RULE: Santali text in Devanagari script.`;
           onClick={() => setActiveTab('ncert_portal')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
             activeTab === 'ncert_portal'
-              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
+              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(118, 148, 106,0.3)]'
               : 'text-slate-400 hover:bg-slate-900 hover:text-sal-300'
           }`}
         >
@@ -292,7 +292,7 @@ STRICT RULE: Santali text in Devanagari script.`;
           onClick={() => setActiveTab('ai_generator')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
             activeTab === 'ai_generator'
-              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
+              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(118, 148, 106,0.3)]'
               : 'text-slate-400 hover:bg-slate-900 hover:text-sal-300'
           }`}
         >
@@ -304,7 +304,7 @@ STRICT RULE: Santali text in Devanagari script.`;
           onClick={() => setActiveTab('lesson_plans')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
             activeTab === 'lesson_plans'
-              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
+              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(118, 148, 106,0.3)]'
               : 'text-slate-400 hover:bg-slate-900 hover:text-sal-300'
           }`}
         >
@@ -316,7 +316,7 @@ STRICT RULE: Santali text in Devanagari script.`;
           onClick={() => setActiveTab('glossary')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
             activeTab === 'glossary'
-              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
+              ? 'bg-sal-500/20 text-sal-200 border border-sal-400 shadow-[0_0_15px_rgba(118, 148, 106,0.3)]'
               : 'text-slate-400 hover:bg-slate-900 hover:text-sal-300'
           }`}
         >
