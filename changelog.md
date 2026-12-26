@@ -6,6 +6,7 @@
 - U2: corpus quality tiers (`src/lib/corpusQuality.ts`). Rows with copied Hindi, English letters or numbered templates (6,898 of 16,473) are no longer served as answers, translation memory or examples. Data files unchanged. 16 new tests.
 - U3: machine output is no longer saved as a verified pair (runtime reverse memory, reverse cache, santaliMind, translation memory). It goes to a bounded review queue (`src/lib/unverifiedStore.ts`). The vector cache answers exact repeats only. 10 new tests.
 - U4: one Santali Devanagari spelling standard. Corpus answers pass the Sameer gate; Santali written in another convention (ः/क्, त्/द …) or another Unicode form still finds its row (1% → 98% on 100 rewritten sentences); 211 malformed rows marked suspect; teacher review list of spelling variants in `data/review/`; folded chrF in the scorer.
+- U5: word-formation engine (`src/lib/wordFormation.ts`): 12,929 candidate noun and verb forms from 362 roots, all unverified, in `data/review/word_forms_candidates.csv` for teachers. U5b: set-aside corpus rows repaired where rules can (151 clean candidates) and Roman-letter Santali words listed with Devanagari candidates. No runtime change.
 - Added the stage 2 design (`docs/design/accuracy-95-design.md`) and the self-review checklist (`docs/review.md`).
 
 ## 1.0.0 (2026-07-26)
