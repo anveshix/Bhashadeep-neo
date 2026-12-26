@@ -60,6 +60,7 @@ import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { isServablePair } from './src/lib/corpusQuality';
 import { recordUnverifiedTranslation } from './src/lib/unverifiedStore';
 import { standardizeSantaliSpelling, foldSantaliSpelling } from './src/lib/santaliOrthography';
+import { lookupTeacherVerified, teacherVerifiedItems } from './src/lib/teacherVerified';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
 dotenv.config();
@@ -600,6 +601,23 @@ async function startServer() {
       }
 
       santaliMind.ingestEntries(masterCorpusEntries);
+      // U7b: teacher-approved words override the word maps the rule engines read
+      let teacherWords = 0;
+      for (const it of teacherVerifiedItems()) {
+        if (/\s/.test(it.santali.trim())) continue;
+        const hiFirst = it.hindi.split(' / ')[0].trim();
+        const normS = normalizeServerText(it.santali);
+        localVocabReverseCache[it.santali] = hiFirst;
+        if (normS) localVocabReverseCache[normS] = hiFirst;
+        localVocabReverseCache[`~f:${foldSantaliSpelling(it.santali)}`] = hiFirst;
+        if (!/[\s/]/.test(it.hindi.trim())) {
+          localVocabCache[it.hindi.trim()] = it.santali;
+          const normH = normalizeServerText(it.hindi);
+          if (normH) localVocabCache[normH] = it.santali;
+        }
+        teacherWords++;
+      }
+      if (teacherWords) console.log(`[BhashaDeep] Loaded ${teacherWords} teacher-approved words`);
       console.log(`[BhashaDeep] Ingested total ${masterCorpusEntries.length} items, held back ${suspectCorpusSkipped} suspect rows (${Object.keys(localVocabCache).length} vocab mappings) into server memory & Reverse-Engineered Mind.`);
 
       // Connect automated CSV Synchronization Engine (SQLite WAL + live drop-in watcher)
@@ -3139,6 +3157,16 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
 
       const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetHindi ? 'sa_to_hi' : 'hi_to_sa';
       const cacheKey = `sp_v5_${trimmedText.toLowerCase()}_${direction}_${script}`;
+
+      // 0a (U7b). Answers a teacher approved on the review page come first (exact, 0 API calls)
+      const teacherHit = lookupTeacherVerified(trimmedText, direction);
+      if (teacherHit && script !== 'olck') {
+        return res.json({
+          success: true, translated_text: teacherHit.text, translatedText: teacherHit.text,
+          source: 'teacher_verified', model: 'teacher_verified', verified_by: teacherHit.item.teachers,
+          cached: true, externalApiTokensUsed: 0, processing_time_ms: Date.now() - startTime
+        });
+      }
 
       // 0. Check Automated CSV-Synced SQLite WAL Corpus FIRST for curated drop-in templates (0% external API tokens!)
       const csvSyncedHit = backendCsvSyncEngine.lookupExact(trimmedText, direction);

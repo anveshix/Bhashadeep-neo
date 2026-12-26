@@ -16,6 +16,7 @@
 import { fastTM } from './translationPipeline';
 import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
+import { lookupTeacherVerified, lookupTeacherVerifiedWord } from './teacherVerified';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
 import { quotaManager } from './quotaManager';
 import { localVectorCache } from './localVectorCache';
@@ -379,6 +380,27 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
         fromCache: true,
         vectorCacheHit: true,
         vectorSimilarity: vectorHit.similarity
+      };
+    }
+  }
+
+  // 1B2 (U7b). Answers a teacher approved on the review page (exact, 0 API calls)
+  if (!effectiveSourceLang.toLowerCase().includes('english')) {
+    const teacherHit = lookupTeacherVerified(trimmed, direction);
+    if (teacherHit) {
+      const dual = isTargetSantali ? getDualScriptSantali(teacherHit.text) : getDualScriptSantali(trimmed);
+      const finalTeacher = isTargetSantali && wantsOlChikiPrimary ? dual.olChiki : teacherHit.text;
+      if (effectiveStreamCallback) effectiveStreamCallback(finalTeacher);
+      const latencyMs = Math.max(1, Math.round(performance.now() - startTime));
+      tokenTelemetry.record({
+        sourceText: trimmed, translatedText: finalTeacher, sourceLang: effectiveSourceLang, targetLang: effectiveTargetLang,
+        translationSource: 'local_tm', cacheHit: true, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, latencyMs, model: 'teacher-verified'
+      });
+      return {
+        translatedText: finalTeacher, santaliDevanagari: dual.deva, santaliOlChiki: dual.olChiki,
+        detectedSourceLang: effectiveSourceLang, effectiveTargetLang, source: 'local_tm', model: 'teacher-verified',
+        inputTokens: 0, outputTokens: 0, thinkingTokens: 0, bhashiniDraftUsed: false, glossaryCount: 1, latencyMs,
+        costSavedInr: 0.05, fromCache: true, vectorCacheHit: false
       };
     }
   }
@@ -753,6 +775,7 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
     if (!offlineOut) {
       if (isTargetSantali) {
         const extLookup = (w: string) =>
+          lookupTeacherVerifiedWord(w, 'hi_to_sa') ||
           lookupSanthalParganaExact(w, 'hi_to_sa') ||
           fastTM.lookup(w, 'hi_to_sa') ||
           santaliMind.lookupExact(w, 'hi_to_sa');
@@ -772,6 +795,7 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
       } else {
         const srcDeva = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
         const revLookup = (w: string) =>
+          lookupTeacherVerifiedWord(w, 'sa_to_hi') ||
           lookupSanthalParganaExact(w, 'sa_to_hi') ||
           fastTM.lookup(w, 'sa_to_hi') ||
           santaliMind.lookupExact(w, 'sa_to_hi');

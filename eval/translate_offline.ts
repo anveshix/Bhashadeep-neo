@@ -22,6 +22,7 @@ import { lookupSanthalParganaExact } from '../src/lib/santhalParganaEngine';
 import { parseCsv } from './lib/csv';
 import { isServablePair } from '../src/lib/corpusQuality';
 import { standardizeSantaliSpelling, foldSantaliSpelling } from '../src/lib/santaliOrthography';
+import { lookupTeacherVerified, lookupTeacherVerifiedWord } from '../src/lib/teacherVerified';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
@@ -68,11 +69,13 @@ for (const r of rows) {
   if (e) for (const ev of variants(e)) { fwd[ev.toLowerCase()] ??= cs; fwd[norm(ev)] ??= cs; }
 }
 
-const extLookup = (w: string) => lookupSanthalParganaExact(w, 'hi_to_sa') || fwd[w.toLowerCase()] || fwd[w];
-const revLookup = (w: string) => lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w];
+const extLookup = (w: string) => lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || fwd[w.toLowerCase()] || fwd[w];
+const revLookup = (w: string) => lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w];
 
 function translate(text: string, dir: Dir): { hyp: string; layer: string } {
   const t = NO_U4 ? text.trim() : text.normalize('NFC').trim();
+  const tv = lookupTeacherVerified(t, dir); // U7b: same order as server.ts
+  if (tv && tv.text !== t) return { hyp: tv.text, layer: 'teacher_verified' };
   const sp = lookupSanthalParganaExact(t, dir);
   if (sp && sp !== t) return { hyp: sp, layer: 'santhal_pargana_exact' };
   const exact = dir === 'hi_to_sa' ? fwd[t] || fwd[norm(t)] : rev[t] || rev[norm(t)] || (NO_U4 ? undefined : rev[`~f:${foldSantaliSpelling(t)}`]);
