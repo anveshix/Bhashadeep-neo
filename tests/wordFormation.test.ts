@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { joinMorph, nounForms, verbForms, type WordForm } from '../src/lib/wordFormation';
+import { hindiVerbGloss, joinMorph, nounForms, verbForms, type WordForm } from '../src/lib/wordFormation';
 import { assessPair } from '../src/lib/corpusQuality';
 
 const forms = (list: WordForm[]) => list.map(f => f.form);
@@ -114,5 +114,36 @@ describe('purity guard (U5)', () => {
     const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort();
     expect(imports).toEqual(['../data/santali_grammar_rules.json', './morphology_engine', './santaliOrthography'].sort());
     expect(src).not.toMatch(/fetch\(|localStorage|indexedDB|addPair|registerBidirectional/);
+  });
+});
+
+describe('hindiVerbGloss (U5c)', () => {
+  test('future, continuous and imperative for a consonant stem', () => {
+    expect(hindiVerbGloss('मारना', 'future', '1sg')).toBe('मैं मारूँगा');
+    expect(hindiVerbGloss('मारना', 'future', '3pl')).toBe('वे मारेंगे');
+    expect(hindiVerbGloss('मारना', 'present_continuous', '2sg')).toBe('तुम मार रहे हो');
+    expect(hindiVerbGloss('सुनना', 'imperative', '2pl')).toBe('तुम लोग सुनो');
+  });
+  test('stems ending in ा, and देना / लेना', () => {
+    expect(hindiVerbGloss('खाना', 'future', '1sg')).toBe('मैं खाऊँगा');
+    expect(hindiVerbGloss('खाना', 'imperative', '2sg')).toBe('तुम खाओ');
+    expect(hindiVerbGloss('देना', 'future', '1sg')).toBe('मैं दूँगा');
+    expect(hindiVerbGloss('लेना', 'imperative', '2du')).toBe('तुम दोनों लो');
+    expect(hindiVerbGloss('काम करना', 'future', '3sg_anim')).toBe('वह काम करेगा');
+  });
+  test('irregular or unsafe cases give no gloss', () => {
+    expect(hindiVerbGloss('पीना', 'future', '1sg')).toBe('');
+    expect(hindiVerbGloss('पीना', 'imperative', '2sg')).toBe('');
+    expect(hindiVerbGloss('मारना', 'recent_past', '1sg')).toBe('');
+    expect(hindiVerbGloss('मारना', 'future', 'xx')).toBe('');
+    expect(hindiVerbGloss('मारना', 'imperative', 'xx')).toBe('');
+    expect(hindiVerbGloss('मारना', 'present_continuous', 'xx')).toBe('');
+    expect(hindiVerbGloss('घर', 'future', '1sg')).toBe('');
+    expect(hindiVerbGloss('लेना', 'future', '3pl')).toBe('वे लेंगे');
+  });
+  test('verb forms carry the gloss when there is one, the label otherwise', () => {
+    const l = verbForms({ root: 'दाल', hindi: 'मारना' });
+    expect(l.find(f => f.features.tense === 'future' && f.features.subject === '1sg')?.hindiHint).toBe('मैं मारूँगा');
+    expect(l.find(f => f.features.tense === 'recent_past')?.hindiHint).toContain('—');
   });
 });
