@@ -1,10 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Space+Grotesk:wght@300;500;700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Space+Grotesk:wght@300;500;700&family=Inter:wght@400;500;600;700&family=Zilla+Slab:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700;800&family=Noto+Sans+Ol+Chiki&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-outfit: "Outfit", sans-serif;
   --font-grotesk: "Space Grotesk", sans-serif;
+  --font-slab: "Zilla Slab", serif;
+  --font-work: "Work Sans", sans-serif;
+  --font-olchiki: "Noto Sans Ol Chiki", sans-serif;
+  --font-deva: "Noto Sans Devanagari", sans-serif;
+}
+
+/* ---------------------------------------------------------------------
+   BHASHA DEEP — public landing page tokens ("Sohrai wall" identity)
+   Palette drawn from Santhal Pargana Sohrai/Khovar mural art: whitewashed
+   kaolin walls, soot-black outline, iron-oxide laterite red, mahua-flower
+   ochre and sal-leaf green pigments. Scoped to .bd-landing only.
+   --------------------------------------------------------------------- */
+.bd-landing {
+  --bd-ink: #17130f;
+  --bd-panel: #1f1812;
+  --bd-panel-raised: #281f16;
+  --bd-paper: #ede4d3;
+  --bd-text: #f3ecdd;
+  --bd-muted: #b4a68c;
+  --bd-line: rgba(237, 228, 211, 0.14);
+  --bd-line-strong: rgba(237, 228, 211, 0.26);
+  --bd-laterite: #c1502e;
+  --bd-laterite-soft: rgba(193, 80, 46, 0.16);
+  --bd-mahua: #d9a441;
+  --bd-mahua-soft: rgba(217, 164, 65, 0.16);
+  --bd-sal: #76946a;
+  --bd-sal-soft: rgba(118, 148, 106, 0.16);
+  font-family: var(--font-work);
+  background-color: var(--bd-ink);
+}
+.bd-landing .bd-slab { font-family: var(--font-slab); }
+.bd-landing .bd-olchiki { font-family: var(--font-olchiki); }
+.bd-landing .bd-deva { font-family: var(--font-deva); }
+
+@keyframes bd-glyph-in {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bd-landing .bd-hero-glyph { animation: bd-glyph-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 
 @layer base {
