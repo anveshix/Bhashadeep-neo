@@ -19,6 +19,7 @@ import { enforceHolisticSantaliToHindiGrammar } from '../src/lib/santaliReverseE
 import { auditTranslationFidelity, translateViaReverseEngineeredMind } from '../src/lib/santaliReverseEngineeredMind';
 import { applySameerSurgeonGate } from '../src/lib/domanSahuSameerUtrahiRules';
 import { lookupSanthalParganaExact } from '../src/lib/santhalParganaEngine';
+import { parseCsv } from './lib/csv';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
@@ -82,22 +83,6 @@ function translate(text: string, dir: Dir): { hyp: string; layer: string } {
   const b = translateViaReverseEngineeredMind(t, 'sa_to_hi', revLookup);
   const pickB = auditTranslationFidelity(t, b, 'sa_to_hi').score > auditTranslationFidelity(t, a, 'sa_to_hi').score;
   return { hyp: pickB ? b : a, layer: pickB ? 'rule_mind_reverse' : 'rule_holistic_reverse' };
-}
-
-// --- tiny CSV reader (quoted fields) ---
-function parseCsv(src: string): Record<string, string>[] {
-  const out: string[][] = []; let row: string[] = [], f = '', q = false;
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (q) { if (c === '"' && src[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
-    else if (c === '"') q = true;
-    else if (c === ',') { row.push(f); f = ''; }
-    else if (c === '\n') { row.push(f.replace(/\r$/, '')); out.push(row); row = []; f = ''; }
-    else f += c;
-  }
-  if (f || row.length) { row.push(f); out.push(row); }
-  const [head, ...body] = out;
-  return body.filter(r => r.length === head.length).map(r => Object.fromEntries(head.map((h, i) => [h.replace(/^\uFEFF/, ''), r[i]])));
 }
 
 const cases = parseCsv(readFileSync(testPath, 'utf-8'));

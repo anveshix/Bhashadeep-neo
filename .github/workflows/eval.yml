@@ -1,0 +1,51 @@
+# Bhasha Deep accuracy eval (unit U1, docs/specs/accuracy-95.md).
+# Manual only. Scores Gemini, Bhashini and Sarvam on the frozen test set with keys from repo secrets,
+# then uploads the outputs and scores as a build artifact. Deploys nothing, commits nothing.
+name: Accuracy eval
+on:
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: 'Engines, comma separated (gemini,bhashini,sarvam)'
+        default: 'gemini,bhashini,sarvam'
+      model:
+        description: 'Gemini model name (empty = the app default)'
+        default: ''
+      limit:
+        description: 'Only the first N cases (empty = all)'
+        default: ''
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Translate with neural engines
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BHASHINI_INFERENCE_KEY: ${{ secrets.BHASHINI_INFERENCE_KEY }}
+          BHASHINI_UDYAT_KEY: ${{ secrets.BHASHINI_UDYAT_KEY }}
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          ENGINES: ${{ inputs.engines }}
+          MODEL: ${{ inputs.model }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(eval/data/heldout_in22_100.csv eval/results/neural --engines "$ENGINES")
+          [ -n "$MODEL" ] && args+=(--model "$MODEL")
+          [ -n "$LIMIT" ] && args+=(--limit "$LIMIT")
+          npx tsx eval/translate_neural.ts "${args[@]}"
+      - name: Score
+        run: |
+          shopt -s nullglob
+          python3 -I eval/score.py eval/results/in22_offline.jsonl eval/results/neural/*.jsonl | tee eval/results/neural/summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accuracy-eval
+          path: eval/results/

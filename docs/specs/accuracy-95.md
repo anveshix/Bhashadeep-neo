@@ -1,6 +1,6 @@
 # Spec: Bhasha Deep to 95% accuracy (९५% शुद्धता)
 
-Stage: **1 — requirements spec, waiting for Paras's approval. No app code changes until approved.**
+Stage: **1 — requirements spec. Approved by Paras on 26 Dec 2026.**
 Evidence: `docs/reports/accuracy-baseline-2026-12-26.md`.
 
 ## 1. Goal
