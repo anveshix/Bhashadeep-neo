@@ -20,6 +20,7 @@ import { auditTranslationFidelity, translateViaReverseEngineeredMind } from '../
 import { applySameerSurgeonGate } from '../src/lib/domanSahuSameerUtrahiRules';
 import { lookupSanthalParganaExact } from '../src/lib/santhalParganaEngine';
 import { parseCsv } from './lib/csv';
+import { isServablePair } from '../src/lib/corpusQuality';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
@@ -50,10 +51,12 @@ const variants = (raw: string): string[] => {
 const fwd: Record<string, string> = {};
 const rev: Record<string, string> = {};
 const db = new Database('data/bhashadeep_corpus.sqlite', { readonly: true });
-const rows = db.query('select id, hindi, santali_devanagari as s, english from corpus_entries').all() as any[];
+const rows = db.query('select id, hindi, santali_devanagari as s, english, is_dropin from corpus_entries').all() as any[];
+const ALL_ROWS = process.argv.includes('--all-rows'); // pre-U2 behaviour, for before/after comparison
 let loaded = 0;
 for (const r of rows) {
   if (heldOut.has(r.id)) continue;
+  if (!ALL_ROWS && !r.is_dropin && !isServablePair(r.hindi || '', r.s || '')) continue; // same gate as server.ts (U2)
   loaded++;
   const h = (r.hindi || '').trim(), s = (r.s || '').trim(), e = (r.english || '').trim();
   if (!h || !s) continue;

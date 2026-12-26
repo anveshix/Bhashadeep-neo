@@ -1,0 +1,52 @@
+{
+  "admin_templates_seed.csv": {
+    "rows": 12,
+    "clean": 12,
+    "suspect": 0,
+    "rejected": 0
+  },
+  "santali_numbers_months_dates.csv": {
+    "rows": 100,
+    "clean": 100,
+    "suspect": 0,
+    "rejected": 0
+  },
+  "santali_modern_vocab_2000.csv": {
+    "rows": 2000,
+    "clean": 1824,
+    "suspect": 175,
+    "rejected": 1,
+    "identical_sides": 2,
+    "hindi_copied": 78,
+    "latin_in_santali": 96
+  },
+  "bhashadeep_expansion_2000.csv": {
+    "rows": 8745,
+    "clean": 4746,
+    "suspect": 3999,
+    "rejected": 0,
+    "hindi_copied": 1997,
+    "latin_in_santali": 2003,
+    "numbered_template": 3001,
+    "identical_sides": 2
+  },
+  "bhashadeep_master_corpus.csv": {
+    "rows": 5616,
+    "clean": 2893,
+    "suspect": 2384,
+    "rejected": 339,
+    "identical_sides": 357,
+    "hindi_copied": 651,
+    "numbered_template": 1906
+  },
+  "TOTAL": {
+    "rows": 16473,
+    "clean": 9575,
+    "suspect": 6558,
+    "rejected": 340,
+    "identical_sides": 361,
+    "hindi_copied": 2726,
+    "latin_in_santali": 2099,
+    "numbered_template": 4907
+  }
+}

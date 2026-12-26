@@ -20,6 +20,7 @@ import {
 import { initialDictionary } from '../data/dictionary';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
 import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { isServablePair } from './corpusQuality';
 import {
   extractAllLookupVariants,
   cleanTargetSantaliText,
@@ -651,6 +652,8 @@ export class FastTranslationMemory {
   ): void {
     const cleanSa = cleanTargetSantaliText(rawSantali);
     const cleanHi = stripCorpusPrefix(rawHindi);
+    // U2: suspect pairs (copied Hindi, English letters, numbered templates) never enter translation memory
+    if (cleanHi && cleanSa && !isServablePair(cleanHi, cleanSa)) return;
     if (!cleanSa && !rawSantali) return;
 
     const hiVariants = extractAllLookupVariants(rawHindi);

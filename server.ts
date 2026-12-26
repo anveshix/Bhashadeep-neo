@@ -57,6 +57,7 @@ import {
 import { pilotRateLimiter } from './server/pilotRateLimiter';
 import { assertPublicUrl, safePublicFetch } from './server/ssrfGuard';
 import { backendCsvSyncEngine } from './server/csvSyncEngine';
+import { isServablePair } from './src/lib/corpusQuality';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
 dotenv.config();
@@ -413,7 +414,14 @@ async function startServer() {
     return first || cleaned || raw.trim();
   };
 
+  let suspectCorpusSkipped = 0;
   const registerMasterItem = (item: MasterCorpusItem) => {
+    // U2: suspect or rejected rows (copied Hindi, English letters, numbered templates) stay in the data
+    // files but are never served as answers or prompt examples. See src/lib/corpusQuality.ts.
+    if (!isServablePair(item.hindi || '', item.santhali_devanagari || '')) {
+      suspectCorpusSkipped++;
+      return;
+    }
     masterCorpusEntries.push(item);
     const h = (item.hindi || '').trim();
     const s = (item.santhali_devanagari || '').trim();
@@ -586,7 +594,7 @@ async function startServer() {
       }
 
       santaliMind.ingestEntries(masterCorpusEntries);
-      console.log(`[BhashaDeep] Ingested total ${masterCorpusEntries.length} items (${Object.keys(localVocabCache).length} vocab mappings) into server memory & Reverse-Engineered Mind.`);
+      console.log(`[BhashaDeep] Ingested total ${masterCorpusEntries.length} items, held back ${suspectCorpusSkipped} suspect rows (${Object.keys(localVocabCache).length} vocab mappings) into server memory & Reverse-Engineered Mind.`);
 
       // Connect automated CSV Synchronization Engine (SQLite WAL + live drop-in watcher)
       backendCsvSyncEngine.setOnSyncedCallback((syncedRecords, sourceFile) => {
@@ -3164,7 +3172,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       }
 
       // 1b. Check Full SQLite WAL CSV-Synced Corpus (0% external API tokens for known corpus lookups)
-      if (csvSyncedHit && !csvSyncedHit.isDropin) {
+      if (csvSyncedHit && !csvSyncedHit.isDropin && isServablePair(csvSyncedHit.hindi, csvSyncedHit.santaliDevanagari)) {
         const outText = direction === 'sa_to_hi'
           ? csvSyncedHit.hindi
           : (script === 'olck' ? csvSyncedHit.santaliOlChiki : csvSyncedHit.santaliDevanagari);

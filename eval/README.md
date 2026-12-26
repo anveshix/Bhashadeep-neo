@@ -18,9 +18,14 @@ python3 -I eval/score.py eval/results/*.jsonl
 bun run eval/translate_neural.ts eval/data/heldout_in22_100.csv eval/results/neural --engines gemini,bhashini,sarvam
 python3 -I eval/score.py eval/results/in22_offline.jsonl eval/results/neural/*.jsonl
 
+# Corpus quality tiers (U2) and a check of the examples sent to Gemini
+bun run eval/report_corpus_tiers.ts
+bun run eval/audit_prompt_examples.ts eval/data/heldout_in22_100.csv
+# pre-U2 behaviour for comparison: add --all-rows to translate_offline.ts
+
 # 4. Tests
 python3 -I -m unittest discover -s eval -p 'test_*.py'   # scorer
-bun test --coverage eval                                  # runners
+bun test --coverage eval tests                            # runners and app units
 ```
 
 **In GitHub (no key ever in chat or code):** add the keys as repository secrets named `GEMINI_API_KEY`, `BHASHINI_INFERENCE_KEY`, `BHASHINI_UDYAT_KEY` and `SARVAM_API_KEY` (Settings → Secrets and variables → Actions). Once this workflow is on `main`, open Actions → **Accuracy eval** → Run workflow. The scores and every output sentence come back as the `accuracy-eval` artifact.
