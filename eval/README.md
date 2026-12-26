@@ -29,6 +29,7 @@ bun run eval/report_spelling_variants.ts data/review/santali_spelling_variants.c
 # U5: candidate word forms and repair of set-aside rows (teacher review files in data/review/)
 bun run eval/generate_word_forms.ts
 bun run eval/repair_suspect_rows.ts
+bun run eval/mine_word_pairs.ts   # U5d word pairs from sentences
 
 # U9: official sources (texts and output stay in the private project folder)
 bun run eval/ingest_sources.ts /mnt/project-files/bhashadeep-sources/raw /mnt/project-files/bhashadeep-sources/review
