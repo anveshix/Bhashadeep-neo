@@ -18,6 +18,7 @@ import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
 import { lookupTeacherVerified, lookupTeacherVerifiedWord } from './teacherVerified';
 import { withWordForms } from './wordForms';
+import { translateSimpleSentence } from './simpleSentence';
 import { lookupCorrection, lookupCommunityWord } from './communityCorrections';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
 import { quotaManager } from './quotaManager';
@@ -806,19 +807,24 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
           lookupSanthalParganaExact(w, 'hi_to_sa') ||
           fastTM.lookup(w, 'hi_to_sa') ||
           santaliMind.lookupExact(w, 'hi_to_sa'), 'hi_to_sa');
-        const holisticOut = SantaliZeroErrorEngine.repairTranslation(
+        // U13: a short everyday sentence with every word known is built word by word first
+        const simpleOut = translateSimpleSentence(trimmed, 'hi_to_sa', extLookup);
+        const holisticOut = simpleOut ? '' : SantaliZeroErrorEngine.repairTranslation(
           enforceHolisticSantaliGrammar(trimmed, extLookup),
           'Santali (Devanagari)',
           trimmed
         );
-        const mindOut = SantaliZeroErrorEngine.repairTranslation(
-          enforceHolisticSantaliGrammar(translateViaReverseEngineeredMind(trimmed, 'hi_to_sa', extLookup), extLookup),
-          'Santali (Devanagari)',
-          trimmed
-        );
-        const holisticScore = auditTranslationFidelity(trimmed, holisticOut, 'hi_to_sa').score;
-        const mindScore = auditTranslationFidelity(trimmed, mindOut, 'hi_to_sa').score;
-        offlineOut = mindScore > holisticScore ? mindOut : holisticOut;
+        if (simpleOut) offlineOut = simpleOut;
+        else {
+          const mindOut = SantaliZeroErrorEngine.repairTranslation(
+            enforceHolisticSantaliGrammar(translateViaReverseEngineeredMind(trimmed, 'hi_to_sa', extLookup), extLookup),
+            'Santali (Devanagari)',
+            trimmed
+          );
+          const holisticScore = auditTranslationFidelity(trimmed, holisticOut, 'hi_to_sa').score;
+          const mindScore = auditTranslationFidelity(trimmed, mindOut, 'hi_to_sa').score;
+          offlineOut = mindScore > holisticScore ? mindOut : holisticOut;
+        }
       } else {
         const srcDeva = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
         const revLookup = withWordForms((w: string) =>
@@ -827,14 +833,18 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
           lookupSanthalParganaExact(w, 'sa_to_hi') ||
           fastTM.lookup(w, 'sa_to_hi') ||
           santaliMind.lookupExact(w, 'sa_to_hi'), 'sa_to_hi');
-        const holisticRev = enforceHolisticSantaliToHindiGrammar(srcDeva, revLookup);
-        const mindRev = enforceHolisticSantaliToHindiGrammar(
-          translateViaReverseEngineeredMind(srcDeva, 'sa_to_hi', revLookup),
-          revLookup
-        );
-        const holisticRevScore = auditTranslationFidelity(srcDeva, holisticRev, 'sa_to_hi').score;
-        const mindRevScore = auditTranslationFidelity(srcDeva, mindRev, 'sa_to_hi').score;
-        offlineOut = mindRevScore > holisticRevScore ? mindRev : holisticRev;
+        const simpleRev = translateSimpleSentence(srcDeva, 'sa_to_hi', revLookup); // U13
+        if (simpleRev) offlineOut = simpleRev;
+        else {
+          const holisticRev = enforceHolisticSantaliToHindiGrammar(srcDeva, revLookup);
+          const mindRev = enforceHolisticSantaliToHindiGrammar(
+            translateViaReverseEngineeredMind(srcDeva, 'sa_to_hi', revLookup),
+            revLookup
+          );
+          const holisticRevScore = auditTranslationFidelity(srcDeva, holisticRev, 'sa_to_hi').score;
+          const mindRevScore = auditTranslationFidelity(srcDeva, mindRev, 'sa_to_hi').score;
+          offlineOut = mindRevScore > holisticRevScore ? mindRev : holisticRev;
+        }
       }
     }
 

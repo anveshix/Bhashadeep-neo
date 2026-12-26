@@ -8,6 +8,7 @@ import { initialDictionary } from './data/dictionary';
 import { validatePhoneticSantali, normalizeDialect, ValidationResult } from './lib/phoneticValidator';
 import { santaliTTS, SARVAM_SPEAKERS, TTSEngineType } from './lib/santaliTTSEngine';
 import { getDualScriptSantali, isOlChiki, devanagariToOlChiki, olChikiToDevanagari } from './lib/santaliScriptBridge';
+import { outputIsSantaliText } from './lib/outputLanguage';
 import { checkSpeechSupport, requestMicPermission, cleanupSpeechRecognition, MicState } from './lib/voiceManager';
 import { getSpeechRecognitionLang, isDefaultHindiScriptSetup, enforceHindiDevanagariText, enforceLiveTypingHindiRule, transliterateToHindiAsync } from './lib/devanagariRuleEngine';
 import { SohraiRobot } from './components/SohraiRobot';
@@ -632,6 +633,10 @@ export default function App() {
   const [hindiScriptRuleActive, setHindiScriptRuleActive] = useState(true);
   const [translationMode, setTranslationMode] = useState('General');
   const [targetLang, setTargetLang] = useState('Santali (Devanagari)');
+  // U13: the language the last answer is actually in. With Auto Detect a Santali input gives a Hindi
+  // answer while targetLang still says Santali; the 5-user test found that answer labelled as Santali.
+  const [outputLang, setOutputLang] = useState('');
+  useEffect(() => { setOutputLang(''); }, [targetLang]);
   const [isTranslating, setIsTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState('');
   const [translationSpeed, setTranslationSpeed] = useState('');
@@ -2169,6 +2174,8 @@ export default function App() {
             lastCompletedAiSourceRef.current = cleanInput;
             setTranslatedText(result.translatedText);
             const outputIsSantali = (result.effectiveTargetLang || targetLang).toLowerCase().includes('santali');
+            setOutputLang(result.effectiveTargetLang || targetLang);
+            setFeedbackSource({ text: cleanInput, direction: outputIsSantali ? 'hi_to_sa' : 'sa_to_hi' });
             if (outputIsSantali && (result.santaliDevanagari || result.santaliOlChiki)) {
               setDualScriptOutput({
                 deva: result.santaliDevanagari,
@@ -2191,7 +2198,11 @@ export default function App() {
               result.detectedSourceLang && result.effectiveTargetLang && result.effectiveTargetLang !== targetLang
                 ? `Auto: ${result.detectedSourceLang} ➔ ${result.effectiveTargetLang} • `
                 : '';
-            const speedLabel = result.vectorCacheHit
+            const speedLabel = result.model === 'my-correction'
+              ? '✓ आपका सुधार (Your correction)'
+              : result.model === 'community-corrected'
+              ? '✓ सबका माना हुआ सुधार (Agreed correction)'
+              : result.vectorCacheHit
               ? `⚡ ${result.latencyMs}ms (${autoDirTag}Local Vector Cache • 0 API Calls)`
               : result.fromCache
               ? `⚡ ${result.latencyMs}ms (${autoDirTag}Instant Cache • 0 API Calls)`
@@ -3795,7 +3806,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                  )}
 
                                  {/* Dual Script Toggle when Santali is in output */}
-                                 {(targetLang.includes('Santali') || isOlChiki(translatedText)) && (
+                                 {(outputIsSantaliText(outputLang || targetLang, translatedText)) && (
                                    <div className="inline-flex items-center gap-1 bg-[#091720] border border-amber-500/30 rounded-xl p-1 shadow-xs">
                                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80 px-1.5">लिपि / Script:</span>
                                      <button
@@ -3836,7 +3847,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                </div>
 
                                {(() => {
-                                 const isSantali = targetLang.includes('Santali') || isOlChiki(translatedText);
+                                 const isSantali = outputIsSantaliText(outputLang || targetLang, translatedText);
                                  const dual = isSantali
                                    ? getDualScriptSantali(
                                        dualScriptOutput?.deva || translatedText,

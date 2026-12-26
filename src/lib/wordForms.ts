@@ -18,6 +18,17 @@ export type Tense = 'future' | 'present_indefinite' | 'present_continuous' | 're
 export type FormAnalysis = { root: string; tense?: Tense; subject?: string; postposition?: string; rule: string };
 
 const nfc = (s: string) => (s || '').normalize('NFC').trim();
+/**
+ * A word list answer as the app should show it: the first of "a / b" alternatives, without notes in
+ * brackets ("खाना (क्रिया)" → खाना). The 5-user test found "ऑफिस / ओड़ाक्" printed whole in a sentence.
+ */
+export function cleanAnswer(s: string | null | undefined): string {
+  const raw = nfc(String(s || ''));
+  if (!raw) return '';
+  const first = raw.split(/\s*[\/|;]\s*/u)[0] || raw;
+  return first.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim() || raw;
+}
+
 const single = (s: string | null | undefined) => {
   const v = nfc(String(s || '')).split('/')[0].replace(/\([^)]*\)/g, '').trim();
   return v && !/\s/.test(v) ? v : '';
@@ -53,7 +64,7 @@ const HI_ENDINGS: Array<[RegExp, Tense, string]> = [
   [/(?:ा|ी|ई|े|ए)$/u, 'recent_past', '3sg_anim']
 ];
 // Verbs that take the -एन past (the subject does not act on anything). From Santali grammar.
-const INTRANSITIVE_HI = new Set(['आना', 'जाना', 'बैठना', 'सोना', 'उठना', 'चलना', 'दौड़ना', 'रुकना', 'रूकना', 'होना', 'बनना', 'गिरना', 'मरना', 'हँसना', 'रोना', 'नाचना', 'जागना', 'पहुँचना', 'लौटना', 'निकलना', 'डरना', 'थकना', 'भागना', 'बढ़ना', 'घूमना', 'टूटना', 'जलना', 'उड़ना', 'तैरना']);
+export const INTRANSITIVE_HI: ReadonlySet<string> = new Set(['आना', 'जाना', 'बैठना', 'सोना', 'उठना', 'चलना', 'दौड़ना', 'रुकना', 'रूकना', 'होना', 'बनना', 'गिरना', 'मरना', 'हँसना', 'रोना', 'नाचना', 'जागना', 'पहुँचना', 'लौटना', 'निकलना', 'डरना', 'थकना', 'भागना', 'बढ़ना', 'घूमना', 'टूटना', 'जलना', 'उड़ना', 'तैरना']);
 
 /** Possible dictionary words behind a Hindi verb form, best first. */
 export function hindiVerbCandidates(word: string): Array<{ infinitive: string; tense: Tense; subject: string }> {
@@ -92,7 +103,7 @@ export function santaliVerbForm(root: string, tense: Tense, subject: string, int
 
 // Hindi infinitives that are also nouns (खाना = food, गाना = song, सोना = gold): the word lists give
 // the noun, so a verb form needs the verb root instead.
-const VERB_ROOT: Record<string, string> = { 'खाना': 'जोम', 'गाना': 'सेरेञ', 'सोना': 'जापिद' };
+export const VERB_ROOT: Readonly<Record<string, string>> = { 'खाना': 'जोम', 'गाना': 'सेरेञ', 'सोना': 'जापिद' };
 
 /** Hindi → Santali for one word that no word list has. '' when no root is found. */
 export function hindiWordToSantali(word: string, lookup: Lookup): string {
@@ -209,7 +220,7 @@ export function santaliWordToHindi(word: string, lookup: Lookup): string {
 export function withWordForms(base: Lookup, dir: 'hi_to_sa' | 'sa_to_hi'): (w: string) => string | undefined {
   const cache = new Map<string, string>();
   return (w: string) => {
-    const hit = base(w);
+    const hit = cleanAnswer(base(w));
     if (hit) return hit;
     if (cache.has(w)) return cache.get(w) || undefined;
     let built = '';
