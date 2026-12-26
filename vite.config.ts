@@ -5,13 +5,14 @@ import {defineConfig, loadEnv} from 'vite';
 
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({command, mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    base: process.env.VITE_BASE || '/',
     plugins: [
       react(), 
       tailwindcss(),
-      VitePWA({
+      ...(command === 'build' ? [VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
         workbox: {
@@ -77,7 +78,7 @@ export default defineConfig(({mode}) => {
             }
           ]
         }
-      })
+      })] : [])
     ],
     resolve: {
       alias: {
@@ -92,6 +93,8 @@ export default defineConfig(({mode}) => {
         polyfill: true,
       },
       rollupOptions: {
+        // U7a: the teacher review page is its own small entry, so it never loads the main app
+        input: { main: path.resolve(process.cwd(), 'index.html'), review: path.resolve(process.cwd(), 'review.html') },
         output: {
           manualChunks(id) {
             if (id.includes('bhashadeep_expansion_2000.json')) {

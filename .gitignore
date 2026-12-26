@@ -13,3 +13,22 @@ coverage/
 .bhashadeep-auth-registry.json
 .bhashadeep-sheets-config.json
 .bhashadeep-admin-secret.json
+
+# SQLite write-ahead files created when the corpus database is opened
+data/*.sqlite-shm
+data/*.sqlite-wal
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Official source texts stay private until the department permission is confirmed (U9)
+private_sources/
+# U7a review batches are built at deploy time from data/review/
+public/review/
+
+# U10: text from published books stays private until the publisher's permission is confirmed
+data/private/
+
+# U12: 👍/👎 feedback a server receives (people's names); import with eval/import_feedback.ts
+data/feedback/
