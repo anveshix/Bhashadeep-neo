@@ -10,3 +10,7 @@ A real-time bidirectional translation and education platform for Santali and Hin
 - `prompts/`: System prompt library.
 - `agents/`: Agent configuration and instructions.
 - `workflows/`: Task and process workflows.
+
+## Confidence levels and the reference book (U10)
+- Every `/api/translate` answer has `confidence` (high, medium, low) and a Hindi `confidence_label`: high means a teacher checked it or it is an exact match in a published book or the clean corpus; a sentence built by rules is never high.
+- A published reference book can be used on a server that holds `data/private/reference_book.json` (or `BHASHADEEP_REFERENCE_BOOK`). Build it from typed pages with `bun run eval/build_reference_book.ts <dir> data/private/reference_book.json`. The folder is git-ignored: the book's text stays out of this repo until the publisher's permission is confirmed. See `docs/specs/reference-book-and-confidence.md`.

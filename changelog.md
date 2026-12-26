@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased (2026-12-26)
+- U10: a published reference book (शब्दकोश) used in both directions after teacher answers, on servers that hold the private file `data/private/reference_book.json` (git-ignored; the book's text is not in this repo). Every `/api/translate` answer now carries a confidence level (high, medium, low) with a Hindi label, and the scorer reports each level's score. With the book (2,860 entries) IN22 offline chrF goes 16.9 → 17.9.
 - Added `eval/`: frozen held-out test sets, offline translation runner and scorer (chrF, chrF++, BLEU) with tests.
 - Added the accuracy baseline report (`docs/reports/accuracy-baseline-2026-12-26.md`) and the 95% accuracy spec (`docs/specs/accuracy-95.md`), approved 26 Dec. No app code changed.
 - U1: neural engine scoring runner (`eval/translate_neural.ts`) for Gemini, Bhashini IndicTrans2 and Sarvam, with tests (25 pass), and a manual `Accuracy eval` workflow that reads keys from repo secrets.

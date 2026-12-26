@@ -60,7 +60,20 @@ import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { isServablePair } from './src/lib/corpusQuality';
 import { recordUnverifiedTranslation } from './src/lib/unverifiedStore';
 import { standardizeSantaliSpelling, foldSantaliSpelling } from './src/lib/santaliOrthography';
-import { lookupTeacherVerified, teacherVerifiedItems } from './src/lib/teacherVerified';
+import { lookupTeacherVerified, lookupTeacherVerifiedWord, teacherVerifiedItems } from './src/lib/teacherVerified';
+import { lookupReference, lookupReferenceWord, setReferenceEntries } from './src/lib/referenceBook';
+import { kindOfSource, knownWordShare, scoreConfidence } from './src/lib/confidence';
+
+// U10: a published reference book, kept out of the public repo. Loaded only where the private
+// file exists (a school or department server); the public site runs without it.
+const REFERENCE_BOOK_FILE = process.env.BHASHADEEP_REFERENCE_BOOK || path.join(process.cwd(), 'data', 'private', 'reference_book.json');
+let referenceBookEntries: any[] = [];
+try {
+  if (fs.existsSync(REFERENCE_BOOK_FILE)) {
+    referenceBookEntries = JSON.parse(fs.readFileSync(REFERENCE_BOOK_FILE, 'utf8'));
+    console.log(`[BhashaDeep] Reference book loaded: ${setReferenceEntries(referenceBookEntries)} entries`);
+  }
+} catch (e: any) { console.warn('[BhashaDeep] Reference book not loaded:', e?.message || e); referenceBookEntries = []; }
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
 dotenv.config();
@@ -618,6 +631,18 @@ async function startServer() {
         teacherWords++;
       }
       if (teacherWords) console.log(`[BhashaDeep] Loaded ${teacherWords} teacher-approved words`);
+      // U10: book words fill gaps in the word maps; they never replace a word the app already has
+      let bookWords = 0;
+      for (const e of referenceBookEntries) {
+        if (e?.kind !== 'word' || !e.hindi || !e.santali) continue;
+        const hi = String(e.hindi).replace(/\([^)]*\)/g, '').split('/')[0].trim();
+        const sa = lookupReferenceWord(hi, 'hi_to_sa');
+        if (!hi || !sa || /\s/.test(hi)) continue;
+        if (!localVocabCache[hi]) { localVocabCache[hi] = sa; bookWords++; }
+        const f = `~f:${foldSantaliSpelling(sa)}`;
+        if (!localVocabReverseCache[sa] && !localVocabReverseCache[f]) { localVocabReverseCache[sa] = hi; localVocabReverseCache[f] = hi; }
+      }
+      if (bookWords) console.log(`[BhashaDeep] Added ${bookWords} reference-book words to the word maps`);
       console.log(`[BhashaDeep] Ingested total ${masterCorpusEntries.length} items, held back ${suspectCorpusSkipped} suspect rows (${Object.keys(localVocabCache).length} vocab mappings) into server memory & Reverse-Engineered Mind.`);
 
       // Connect automated CSV Synchronization Engine (SQLite WAL + live drop-in watcher)
@@ -3156,6 +3181,22 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       }
 
       const direction: 'hi_to_sa' | 'sa_to_hi' = isTargetHindi ? 'sa_to_hi' : 'hi_to_sa';
+      // U10: every answer carries a confidence level (भरोसा स्तर) so the app and the next engine
+      // know how far to trust it. Added here once, for all the return paths below.
+      const sendJson = res.json.bind(res);
+      (res as any).json = (body: any) => {
+        try {
+          if (body && typeof body === 'object' && typeof (body.translated_text ?? body.translatedText) === 'string' && !body.confidence) {
+            const src = String(body.source || body.model || '');
+            const known = (w: string) => !!(direction === 'hi_to_sa'
+              ? (lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || localVocabCache[w] || lookupReferenceWord(w, 'hi_to_sa'))
+              : (lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || localVocabReverseCache[w] || localVocabReverseCache[`~f:${foldSantaliSpelling(w)}`] || lookupReferenceWord(w, 'sa_to_hi')));
+            const c = scoreConfidence({ kind: kindOfSource(src), source: trimmedText, output: String(body.translated_text ?? body.translatedText), direction, knownShare: knownWordShare(trimmedText, known) });
+            body = { ...body, confidence: c.level, confidence_score: c.score, confidence_label: c.label, confidence_basis: c.basis };
+          }
+        } catch { /* a label must never break an answer */ }
+        return sendJson(body);
+      };
       const cacheKey = `sp_v5_${trimmedText.toLowerCase()}_${direction}_${script}`;
 
       // 0a (U7b). Answers a teacher approved on the review page come first (exact, 0 API calls)
@@ -3164,6 +3205,16 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         return res.json({
           success: true, translated_text: teacherHit.text, translatedText: teacherHit.text,
           source: 'teacher_verified', model: 'teacher_verified', verified_by: teacherHit.item.teachers,
+          cached: true, externalApiTokensUsed: 0, processing_time_ms: Date.now() - startTime
+        });
+      }
+
+      // 0b (U10). An exact match in the published reference book, when this server has it
+      const bookHit = script !== 'olck' ? lookupReference(trimmedText, direction) : null;
+      if (bookHit && bookHit.text !== trimmedText) {
+        return res.json({
+          success: true, translated_text: bookHit.text, translatedText: bookHit.text,
+          source: 'reference_book', model: 'reference_book', reference_page: bookHit.entry.page,
           cached: true, externalApiTokensUsed: 0, processing_time_ms: Date.now() - startTime
         });
       }
@@ -3334,10 +3385,12 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       const serverExternalLookup = (normWord: string) =>
         lookupSanthalParganaExact(normWord, 'hi_to_sa') ||
         localVocabCache[normWord.toLowerCase()] ||
-        localVocabCache[normWord];
+        localVocabCache[normWord] ||
+        lookupReferenceWord(normWord, 'hi_to_sa');
       const serverReverseLookup = (normSa: string) =>
         lookupSanthalParganaExact(normSa, 'sa_to_hi') ||
-        localVocabReverseCache[normSa];
+        localVocabReverseCache[normSa] ||
+        lookupReferenceWord(normSa, 'sa_to_hi');
 
       const spRag = extractSanthalParganaRagContext(trimmedText, direction, 18, 5);
       const understandingHints = isTargetHindi ? buildSanthalParganaUnderstandingHints(trimmedText) : '';

@@ -128,6 +128,12 @@ def main(paths):
         for d in sorted({r['direction'] for r in rows}):
             res[d] = block([r for r in rows if r['direction'] == d])
         res['layers'] = dict(Counter(r.get('layer', '?') for r in rows))
+        # U10: is the confidence level honest? Each level's own score and share of answers
+        levels = [lv for lv in ('high', 'medium', 'low') if any(r.get('confidence') == lv for r in rows)]
+        if levels:
+            res['by_confidence'] = {lv: {'share_%': round(100 * sum(r.get('confidence') == lv for r in rows) / len(rows), 1),
+                                         **{k: v for k, v in block([r for r in rows if r.get('confidence') == lv]).items() if k in ('n', 'chrF', 'chrF_folded', 'exact_%')}}
+                                    for lv in levels}
         report[p] = res
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
