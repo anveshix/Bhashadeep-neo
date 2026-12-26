@@ -20,6 +20,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx tsx eval/build_review_batches.ts
       - run: npx vite build
         env:
           VITE_BASE: /Bhashadeep-neo/

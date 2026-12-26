@@ -93,6 +93,8 @@ export default defineConfig(({command, mode}) => {
         polyfill: true,
       },
       rollupOptions: {
+        // U7a: the teacher review page is its own small entry, so it never loads the main app
+        input: { main: path.resolve(process.cwd(), 'index.html'), review: path.resolve(process.cwd(), 'review.html') },
         output: {
           manualChunks(id) {
             if (id.includes('bhashadeep_expansion_2000.json')) {
