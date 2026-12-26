@@ -343,14 +343,14 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
     const displayName = userAccount.fullName || user?.displayName || displayEmail;
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-slate-100 font-sans relative overflow-hidden">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-1/4 left-1/3 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-mahua-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-1/4 left-1/3 w-80 h-80 bg-laterite-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-xl w-full bg-slate-900/90 border border-amber-500/30 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative overflow-hidden z-10">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400" />
+        <div className="max-w-xl w-full bg-slate-900/90 border border-mahua-500/30 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-xl relative overflow-hidden z-10">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-mahua-500 via-orange-500 to-mahua-400" />
 
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-amber-300 text-xs font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-mahua-500/10 border border-mahua-500/30 rounded-full text-mahua-300 text-xs font-semibold mb-3">
               <Shield className="w-3.5 h-3.5" />
               <span>झारखण्ड सरकार | दुमका जिला प्रशासन (DEEP पहल)</span>
             </div>
@@ -362,9 +362,9 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             </p>
           </div>
 
-          <div className="p-5 bg-slate-950/70 border border-amber-500/20 rounded-2xl mb-6">
+          <div className="p-5 bg-slate-950/70 border border-mahua-500/20 rounded-2xl mb-6">
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+              <div className="w-14 h-14 rounded-2xl bg-mahua-500/10 border border-mahua-500/40 flex items-center justify-center text-mahua-400 shrink-0 shadow-inner">
                 {user?.photoURL ? (
                   <img src={user.photoURL} alt="Profile" className="w-14 h-14 rounded-2xl object-cover" />
                 ) : (
@@ -374,7 +374,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-bold text-base text-white truncate">{displayName}</h3>
-                  <span className="px-2.5 py-0.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold rounded-full flex items-center gap-1 shrink-0">
+                  <span className="px-2.5 py-0.5 bg-mahua-500/20 border border-mahua-500/40 text-mahua-300 text-[11px] font-bold rounded-full flex items-center gap-1 shrink-0">
                     <Clock className="w-3 h-3 animate-pulse" />
                     अनुमोदन प्रतीक्षारत
                   </span>
@@ -383,8 +383,8 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               </div>
             </div>
 
-            <div className="text-xs text-slate-300 leading-relaxed bg-amber-950/20 border-l-4 border-amber-500 p-3 rounded-r-xl">
-              <p className="font-semibold text-amber-300 mb-1">सुरक्षा एवं प्रशासनिक सूचना:</p>
+            <div className="text-xs text-slate-300 leading-relaxed bg-mahua-950/20 border-l-4 border-mahua-500 p-3 rounded-r-xl">
+              <p className="font-semibold text-mahua-300 mb-1">सुरक्षा एवं प्रशासनिक सूचना:</p>
               <p>
                 आपका पंजीकरण दर्ज हो चुका है। भाषा दीप की अनुवाद एवं शिक्षण सुविधाओं तक पूर्ण पहुँच के लिए <strong>सुपर एडमिन (pranav19.inteal5@gmail.com)</strong> का अनुमोदन अनिवार्य है।
               </p>
@@ -398,7 +398,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             <button
               onClick={handleCheckStatus}
               disabled={isRefreshing}
-              className="flex-1 py-3 px-4 bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold rounded-xl transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50"
+              className="flex-1 py-3 px-4 bg-mahua-500 hover:bg-mahua-400 active:scale-95 text-slate-950 font-bold rounded-xl transition-all shadow-lg shadow-mahua-500/20 flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>{isRefreshing ? 'स्थिति जाँची जा रही है...' : 'अनुमोदन स्थिति पुनः जाँचें'}</span>
@@ -414,7 +414,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
 
           <div className="mt-6 pt-5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
             <span className="flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-amber-400/80" />
+              <Mail className="w-3.5 h-3.5 text-mahua-400/80" />
               <span>संपर्क: pranav19.inteal5@gmail.com</span>
             </span>
             <span className="text-slate-600">ID: {(user?.uid || userAccount.uid).slice(0, 12)}...</span>
@@ -461,11 +461,11 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
   // =========================================================================
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-slate-100 font-sans relative overflow-hidden">
-      <div className="absolute top-1/6 left-1/4 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/6 right-1/4 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/6 left-1/4 w-96 h-96 bg-laterite-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/6 right-1/4 w-96 h-96 bg-sal-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="max-w-md w-full bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl relative z-10">
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-500" />
+      <div className="max-w-md w-full bg-slate-900/90 border border-laterite-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl relative z-10">
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-laterite-500 via-sal-400 to-sal-500" />
 
         {/* Header */}
         <div className="text-center mb-6">
@@ -474,13 +474,13 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               <button
                 type="button"
                 onClick={onBackToHome}
-                className="text-xs text-emerald-300 hover:text-emerald-200 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-laterite-300 hover:text-laterite-200 font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>&larr; Back to BHASHA DEEP-Neo Home</span>
               </button>
             </div>
           )}
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-300 text-xs font-semibold mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-laterite-500/10 border border-laterite-500/30 rounded-full text-laterite-300 text-xs font-semibold mb-3">
             <Shield className="w-3.5 h-3.5" />
             <span>झारखण्ड सरकार | दुमका जिला प्रशासन</span>
           </div>
@@ -490,8 +490,8 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
           <p className="text-xs text-slate-400">
             भाषा दीप • संथाली-हिन्दी भाषा सेतु एवं बहुभाषी शिक्षण पोर्टल
           </p>
-          <div className="mt-3 px-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-amber-300/90 flex items-center justify-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <div className="mt-3 px-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] text-mahua-300/90 flex items-center justify-center gap-1.5">
+            <Lock className="w-3.5 h-3.5 text-mahua-400 shrink-0" />
             <span>सुरक्षित पोर्टल: केवल अनुमोदित उपयोगकर्ताओं हेतु सुलभ</span>
           </div>
         </div>
@@ -503,7 +503,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             onClick={() => switchTab('evv_login')}
             className={`py-2.5 px-3 rounded-xl font-bold transition-all cursor-pointer ${
               authMode === 'evv_login'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
+                ? 'bg-laterite-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -514,7 +514,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             onClick={() => switchTab('register')}
             className={`py-2.5 px-3 rounded-xl font-bold transition-all cursor-pointer ${
               authMode === 'register'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
+                ? 'bg-laterite-500 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -537,7 +537,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                     field: wrongField || 'mpin',
                     message: errorMessage
                   })}
-                  className="block mt-1.5 text-[11px] font-bold text-amber-300 hover:underline cursor-pointer"
+                  className="block mt-1.5 text-[11px] font-bold text-mahua-300 hover:underline cursor-pointer"
                 >
                   PIN रीसेट / समाधान खोलें &rarr;
                 </button>
@@ -549,10 +549,10 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
         {/* SUPER ADMIN GOOGLE SIGN-IN PANEL */}
         {authMode === 'google' && (
           <div className="space-y-4">
-            <div className="p-4 bg-amber-950/30 border border-amber-500/30 rounded-2xl text-xs text-slate-300 leading-relaxed space-y-1.5">
-              <p className="font-bold text-amber-300">केवल सुपर एडमिन (Super Admin) लॉगिन:</p>
+            <div className="p-4 bg-mahua-950/30 border border-mahua-500/30 rounded-2xl text-xs text-slate-300 leading-relaxed space-y-1.5">
+              <p className="font-bold text-mahua-300">केवल सुपर एडमिन (Super Admin) लॉगिन:</p>
               <p>
-                यह विकल्प केवल <strong className="text-white">सुपर एडमिन (Google Sheets अनुमोदन प्रबंधन)</strong> के लिए है। नए उपयोगकर्ता ऊपर <strong className="text-emerald-300">&ldquo;नया पंजीकरण (Register)&rdquo;</strong> टैब से सीधे ईमेल और 4-अंक PIN दर्ज करें।
+                यह विकल्प केवल <strong className="text-white">सुपर एडमिन (Google Sheets अनुमोदन प्रबंधन)</strong> के लिए है। नए उपयोगकर्ता ऊपर <strong className="text-laterite-300">&ldquo;नया पंजीकरण (Register)&rdquo;</strong> टैब से सीधे ईमेल और 4-अंक PIN दर्ज करें।
               </p>
             </div>
 
@@ -565,7 +565,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               {isLoading ? (
                 <RefreshCw className="w-5 h-5 animate-spin text-slate-900" />
               ) : (
-                <Shield className="w-5 h-5 text-emerald-600" />
+                <Shield className="w-5 h-5 text-laterite-600" />
               )}
               <span>{isLoading ? 'सत्यापन जारी है...' : 'Super Admin Google Sign-In'}</span>
             </button>
@@ -573,7 +573,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             <button
               type="button"
               onClick={() => switchTab('register')}
-              className="w-full py-2.5 text-xs text-emerald-300 hover:text-emerald-200 font-semibold cursor-pointer"
+              className="w-full py-2.5 text-xs text-laterite-300 hover:text-laterite-200 font-semibold cursor-pointer"
             >
               &larr; नया उपयोगकर्ता हैं? यहाँ ईमेल और PIN से पंजीकरण करें
             </button>
@@ -585,7 +585,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
           <form onSubmit={handleEmailPinLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-emerald-400" />
+                <Mail className="w-3.5 h-3.5 text-laterite-400" />
                 <span>ईमेल ID (Email Address) *</span>
               </label>
               <input
@@ -600,7 +600,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                 className={`w-full px-4 py-2.5 bg-slate-950/80 border rounded-xl text-white text-sm outline-none transition-all ${
                   wrongField === 'email'
                     ? 'border-rose-500 ring-2 ring-rose-500/40'
-                    : 'border-slate-700 focus:border-emerald-500'
+                    : 'border-slate-700 focus:border-laterite-500'
                 }`}
                 required
               />
@@ -609,14 +609,14 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-emerald-400" />
+                  <KeyRound className="w-3.5 h-3.5 text-laterite-400" />
                   <span>4-अंक PIN *</span>
                 </label>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShowPin(!showPin)}
-                    className="text-slate-400 hover:text-emerald-300 cursor-pointer flex items-center gap-1 text-[11px]"
+                    className="text-slate-400 hover:text-laterite-300 cursor-pointer flex items-center gap-1 text-[11px]"
                     aria-label="Toggle PIN visibility"
                   >
                     {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -625,7 +625,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   <button
                     type="button"
                     onClick={openResetPinFlow}
-                    className="text-[11px] text-amber-300 hover:text-amber-200 hover:underline font-semibold cursor-pointer"
+                    className="text-[11px] text-mahua-300 hover:text-mahua-200 hover:underline font-semibold cursor-pointer"
                   >
                     PIN भूल गए?
                   </button>
@@ -645,7 +645,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                 className={`w-full px-4 py-2.5 bg-slate-950/80 border rounded-xl text-white outline-none tracking-widest font-mono text-center text-lg transition-all ${
                   wrongField === 'mpin'
                     ? 'border-rose-500 ring-2 ring-rose-500/40'
-                    : 'border-slate-700 focus:border-emerald-500'
+                    : 'border-slate-700 focus:border-laterite-500'
                 }`}
                 required
               />
@@ -655,7 +655,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               type="submit"
               disabled={isLoading}
               aria-busy={isLoading}
-              className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+              className="w-full py-3.5 bg-laterite-500 hover:bg-laterite-400 text-slate-950 font-bold rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
             >
               {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
               <span>{isLoading ? 'कृपया प्रतीक्षा करें...' : 'प्रवेश करें (Sign In)'}</span>
@@ -665,7 +665,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               <button
                 type="button"
                 onClick={() => switchTab('register')}
-                className="text-xs text-emerald-300 hover:text-emerald-200 font-semibold hover:underline cursor-pointer"
+                className="text-xs text-laterite-300 hover:text-laterite-200 font-semibold hover:underline cursor-pointer"
               >
                 नया खाता बनाना है? ईमेल और PIN से पंजीकरण करें &rarr;
               </button>
@@ -676,13 +676,13 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
         {/* TAB 2: SIMPLE EMAIL + 4-DIGIT PIN REGISTRATION */}
         {authMode === 'register' && (
           <form onSubmit={handleRegister} className="space-y-4">
-            <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-[11px] text-emerald-200 leading-relaxed">
+            <div className="p-2.5 bg-laterite-500/10 border border-laterite-500/30 rounded-xl text-[11px] text-laterite-200 leading-relaxed">
               अपना ईमेल ID और 4-अंक PIN दर्ज करें। आपका अनुरोध सीधे व्यवस्थापक के <strong className="text-white">Google Sheet अनुमोदन</strong> के लिए भेज दिया जाएगा।
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-emerald-400" />
+                <Mail className="w-3.5 h-3.5 text-laterite-400" />
                 <span>ईमेल ID (Email Address) *</span>
               </label>
               <input
@@ -693,7 +693,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   if (wrongField === 'email') setWrongField(null);
                 }}
                 placeholder="yourname@gmail.com"
-                className={`w-full px-4 py-2.5 bg-slate-950/80 border rounded-xl text-white text-sm focus:border-emerald-500 outline-none ${
+                className={`w-full px-4 py-2.5 bg-slate-950/80 border rounded-xl text-white text-sm focus:border-laterite-500 outline-none ${
                   wrongField === 'email' ? 'border-rose-500 ring-2 ring-rose-500/40' : 'border-slate-700'
                 }`}
                 required
@@ -709,7 +709,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPin(!showPin)}
-                    className="text-slate-400 hover:text-emerald-300 cursor-pointer"
+                    className="text-slate-400 hover:text-laterite-300 cursor-pointer"
                     aria-label="Toggle PIN visibility"
                   >
                     {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -722,7 +722,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   value={pin}
                   onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
                   placeholder="••••"
-                  className="w-full px-3 py-2.5 bg-slate-950/80 border border-slate-700 rounded-xl text-white text-base focus:border-emerald-500 outline-none tracking-widest font-mono text-center"
+                  className="w-full px-3 py-2.5 bg-slate-950/80 border border-slate-700 rounded-xl text-white text-base focus:border-laterite-500 outline-none tracking-widest font-mono text-center"
                   required
                 />
               </div>
@@ -737,7 +737,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   value={confirmPin}
                   onChange={e => setConfirmPin(e.target.value.replace(/\D/g, ''))}
                   placeholder="••••"
-                  className="w-full px-3 py-2.5 bg-slate-950/80 border border-slate-700 rounded-xl text-white text-base focus:border-emerald-500 outline-none tracking-widest font-mono text-center"
+                  className="w-full px-3 py-2.5 bg-slate-950/80 border border-slate-700 rounded-xl text-white text-base focus:border-laterite-500 outline-none tracking-widest font-mono text-center"
                   required
                 />
               </div>
@@ -747,7 +747,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               type="submit"
               disabled={isLoading}
               aria-busy={isLoading}
-              className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
+              className="w-full py-3.5 bg-laterite-500 hover:bg-laterite-400 text-slate-950 font-bold rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none"
             >
               {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
               <span>{isLoading ? 'सबमिट हो रहा है... कृपया प्रतीक्षा करें' : 'पंजीकरण करें (Register)'}</span>
@@ -760,7 +760,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             <button
               type="button"
               onClick={() => switchTab(authMode === 'google' ? 'evv_login' : 'google')}
-              className="text-[11px] text-slate-400 hover:text-amber-300 underline cursor-pointer"
+              className="text-[11px] text-slate-400 hover:text-mahua-300 underline cursor-pointer"
             >
               {authMode === 'google' ? 'सामान्य उपयोगकर्ता लॉगिन पर वापस जाएं' : 'Super Admin Login (Google Sheets OAuth)'}
             </button>
@@ -775,7 +775,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   onNavigate('/privacy-policy');
                 }
               }}
-              className="text-emerald-400 hover:underline font-medium"
+              className="text-laterite-400 hover:underline font-medium"
             >
               Privacy Policy
             </a>
@@ -788,7 +788,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   onNavigate('/terms-of-service');
                 }
               }}
-              className="text-emerald-400 hover:underline font-medium"
+              className="text-laterite-400 hover:underline font-medium"
             >
               Terms of Service
             </a>
@@ -825,13 +825,13 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               <p className="font-semibold text-white">{diagnosticPopup.message}</p>
 
               {typeof diagnosticPopup.attemptsLeft === 'number' && diagnosticPopup.attemptsLeft > 0 && (
-                <p className="text-amber-300 font-semibold">
+                <p className="text-mahua-300 font-semibold">
                   चेतावनी: केवल {diagnosticPopup.attemptsLeft}/3 प्रयास शेष हैं।
                 </p>
               )}
 
               {lockoutSeconds > 0 && (
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-amber-300 font-mono">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-mahua-300 font-mono">
                   <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> सुरक्षा लॉक शेष समय:</span>
                   <span className="font-bold">{Math.floor(lockoutSeconds / 60)}:{(lockoutSeconds % 60).toString().padStart(2, '0')}</span>
                 </div>
@@ -842,7 +842,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               <button
                 type="button"
                 onClick={openResetPinFlow}
-                className="w-full py-3 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-xs shadow-lg"
+                className="w-full py-3 px-4 bg-mahua-500 hover:bg-mahua-400 text-slate-950 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-xs shadow-lg"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>PIN रीसेट करें (Reset PIN)</span>
@@ -854,7 +854,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   setDiagnosticPopup(null);
                   switchTab('register');
                 }}
-                className="w-full py-3 px-4 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-xs"
+                className="w-full py-3 px-4 bg-laterite-500/20 hover:bg-laterite-500/30 text-laterite-300 border border-laterite-500/40 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-xs"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>नया खाता पंजीकरण करें (Register New Account)</span>
@@ -877,7 +877,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
       {/* SECURE PIN RESET MODAL (Gmail Verified) */}
       {showResetModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 shadow-2xl relative text-slate-100">
+          <div className="w-full max-w-md bg-slate-900 border border-mahua-500/40 rounded-3xl p-6 shadow-2xl relative text-slate-100">
             <button
               type="button"
               onClick={() => setShowResetModal(false)}
@@ -888,7 +888,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             </button>
 
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-mahua-500/15 border border-mahua-500/40 flex items-center justify-center text-mahua-400 shrink-0">
                 <RotateCcw className="w-5 h-5" />
               </div>
               <div>
@@ -905,8 +905,8 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             )}
 
             {resetSuccessMsg && (
-              <div className="mb-3 p-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl text-emerald-200 text-xs flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
+              <div className="mb-3 p-3 bg-laterite-500/15 border border-laterite-500/40 rounded-xl text-laterite-200 text-xs flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-laterite-400 mt-0.5" />
                 <span>{resetSuccessMsg}</span>
               </div>
             )}
@@ -920,7 +920,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                   onChange={e => setResetEmail(e.target.value)}
                   placeholder="yourname@gmail.com"
                   required
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:border-amber-500 outline-none"
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:border-mahua-500 outline-none"
                 />
               </div>
 
@@ -935,7 +935,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                     onChange={e => setResetNewPin(e.target.value.replace(/\D/g, ''))}
                     placeholder="••••"
                     required
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white font-mono text-center tracking-widest focus:border-amber-500 outline-none"
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white font-mono text-center tracking-widest focus:border-mahua-500 outline-none"
                   />
                 </div>
                 <div>
@@ -948,7 +948,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
                     onChange={e => setResetConfirmPin(e.target.value.replace(/\D/g, ''))}
                     placeholder="••••"
                     required
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white font-mono text-center tracking-widest focus:border-amber-500 outline-none"
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white font-mono text-center tracking-widest focus:border-mahua-500 outline-none"
                   />
                 </div>
               </div>
@@ -956,7 +956,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+                className="w-full py-3 bg-mahua-500 hover:bg-mahua-400 text-slate-950 font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
               >
                 {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                 <span>Gmail सत्यापित कर नया PIN सेट करें</span>

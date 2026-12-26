@@ -248,10 +248,10 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 pb-12">
       {/* Top Hero & URL Input Bar */}
-      <div className="bg-slate-900/90 border border-teal-500/30 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-md">
+      <div className="bg-slate-900/90 border border-sal-500/30 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/20">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-sal-500 to-laterite-600 flex items-center justify-center shadow-lg shadow-sal-500/20">
               <Globe className="w-6 h-6 text-white" />
             </div>
             <div>
@@ -259,7 +259,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                 <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
                   🌐 वेब अनुवाद एवं रीडर मोड (Santali Web Reader)
                 </h2>
-                <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-md bg-sal-500/20 text-sal-300 border border-sal-500/30">
                   3-Stage Hybrid SOV Engine
                 </span>
               </div>
@@ -273,20 +273,20 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
         {/* URL Search Form */}
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
-            <Globe className="w-4 h-4 text-teal-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Globe className="w-4 h-4 text-sal-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Paste any news or website link here... (e.g., https://example.com)"
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-teal-400 focus:ring-1 focus:ring-teal-400 transition-all"
+              className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sal-400 focus:ring-1 focus:ring-sal-400 transition-all"
             />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-slate-950 font-bold text-sm shadow-lg shadow-teal-500/20 disabled:opacity-60 transition-all cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-sal-500 to-laterite-600 hover:from-sal-400 hover:to-laterite-500 text-slate-950 font-bold text-sm shadow-lg shadow-sal-500/20 disabled:opacity-60 transition-all cursor-pointer"
             >
               {loading ? (
                 <>
@@ -307,19 +307,19 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               title="कैश रीफ़्रेश करें (Force Re-translate)"
               className="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-teal-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-sal-400' : ''}`} />
             </button>
           </div>
         </form>
       </div>
 
       {/* OBJECTIVE 4: 1-Click Universal Bookmarklet Card */}
-      <div className="bg-gradient-to-r from-slate-900/95 via-teal-950/40 to-slate-900/95 border border-amber-500/30 rounded-2xl p-4 sm:p-5 shadow-lg">
+      <div className="bg-gradient-to-r from-slate-900/95 via-sal-950/40 to-slate-900/95 border border-mahua-500/30 rounded-2xl p-4 sm:p-5 shadow-lg">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5 flex-1">
             <div className="flex items-center gap-2">
-              <Bookmark className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+              <Bookmark className="w-4 h-4 text-mahua-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-mahua-300">
                 1-Click Universal Browser Bookmarklet (बिना एक्सटेंशन किसी भी वेबसाइट का अनुवाद)
               </span>
             </div>
@@ -344,7 +344,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               }}
               draggable
               title="Drag me to your Bookmarks Bar! (इसे अपने बुकमार्क बार में खींचें)"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md shadow-amber-500/20 cursor-grab active:cursor-grabbing select-none border border-amber-300"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-mahua-400 to-mahua-500 hover:from-mahua-300 hover:to-mahua-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md shadow-mahua-500/20 cursor-grab active:cursor-grabbing select-none border border-mahua-300"
             >
               <span>🧩 Bhasha Deep Translate</span>
             </a>
@@ -357,8 +357,8 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
             >
               {copiedBookmarklet ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-300">कोड कॉपी हो गया!</span>
+                  <Check className="w-3.5 h-3.5 text-laterite-400" />
+                  <span className="text-laterite-300">कोड कॉपी हो गया!</span>
                 </>
               ) : (
                 <>
@@ -396,7 +396,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               onClick={() => setTargetScript('deva')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 targetScript === 'deva'
-                  ? 'bg-teal-500 text-slate-950 shadow-sm'
+                  ? 'bg-sal-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -407,7 +407,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               onClick={() => setTargetScript('olck')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 targetScript === 'olck'
-                  ? 'bg-teal-500 text-slate-950 shadow-sm'
+                  ? 'bg-sal-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -418,7 +418,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               onClick={() => setTargetScript('dual')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 targetScript === 'dual'
-                  ? 'bg-teal-500 text-slate-950 shadow-sm'
+                  ? 'bg-sal-500 text-slate-950 shadow-sm'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -435,8 +435,8 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               disabled={!article || loading}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer disabled:opacity-50 ${
                 speakingId === 'web-reader-full-article'
-                  ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20'
-                  : 'bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 border-teal-500/40'
+                  ? 'bg-mahua-500 text-slate-950 border-mahua-400 shadow-lg shadow-mahua-500/20'
+                  : 'bg-sal-500/15 hover:bg-sal-500/25 text-sal-200 border-sal-500/40'
               }`}
             >
               {speakingId === 'web-reader-full-article' ? (
@@ -477,7 +477,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
               title="अक्षर आकार बदलें (Font Size)"
               className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold cursor-pointer"
             >
-              <TypeIcon className="w-3.5 h-3.5 text-teal-400" />
+              <TypeIcon className="w-3.5 h-3.5 text-sal-400" />
               <span>{fontScale === 'normal' ? 'A' : fontScale === 'large' ? 'A+' : 'A++'}</span>
             </button>
 
@@ -490,8 +490,8 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
             >
               {copiedArticle ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-300">कॉपी हो गया</span>
+                  <Check className="w-3.5 h-3.5 text-laterite-400" />
+                  <span className="text-laterite-300">कॉपी हो गया</span>
                 </>
               ) : (
                 <>
@@ -524,7 +524,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
             <div className="border-b border-slate-800 pb-6 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 text-teal-300 font-medium">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 text-sal-300 font-medium">
                     <BookOpen className="w-3.5 h-3.5" />
                     {article.siteName}
                   </span>
@@ -532,7 +532,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                     href={article.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-slate-400 hover:text-teal-300 transition-colors"
+                    className="inline-flex items-center gap-1 text-slate-400 hover:text-sal-300 transition-colors"
                   >
                     <span className="truncate max-w-[240px] sm:max-w-xs">{article.url}</span>
                     <ExternalLink className="w-3 h-3" />
@@ -541,18 +541,18 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   {isCachedHit ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-laterite-500/15 text-laterite-300 border border-laterite-500/30 font-semibold">
                       <Zap className="w-3.5 h-3.5" />
                       0ms Server Cache Hit
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-500/15 text-teal-300 border border-teal-500/30 font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sal-500/15 text-sal-300 border border-sal-500/30 font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       SOV Verified ({article.stats.latencyMs}ms)
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
-                    <Database className="w-3 h-3 text-amber-400" />
+                    <Database className="w-3 h-3 text-mahua-400" />
                     {article.stats.ragMatches} RAG Glossary Terms
                   </span>
                 </div>
@@ -569,8 +569,8 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                   <h2
                     className={`${
                       targetScript === 'olck'
-                        ? 'text-2xl sm:text-3xl font-extrabold text-teal-200'
-                        : 'text-lg sm:text-xl font-semibold text-teal-300/90'
+                        ? 'text-2xl sm:text-3xl font-extrabold text-sal-200'
+                        : 'text-lg sm:text-xl font-semibold text-sal-300/90'
                     } leading-snug`}
                   >
                     {article.titleOlck}
@@ -602,7 +602,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                       isHeading
                         ? 'pt-3 pb-1 border-b border-slate-800/80'
                         : isQuote
-                        ? 'p-4 bg-teal-950/30 border-l-4 border-teal-400'
+                        ? 'p-4 bg-sal-950/30 border-l-4 border-sal-400'
                         : 'p-4 bg-slate-950/50 hover:bg-slate-950/80 border border-slate-800/70'
                     }`}
                   >
@@ -613,11 +613,11 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                           <div
                             className={`${
                               isHeading
-                                ? 'text-lg sm:text-xl font-bold text-teal-300'
+                                ? 'text-lg sm:text-xl font-bold text-sal-300'
                                 : `${textScaleClass} text-slate-100 font-medium`
                             }`}
                           >
-                            {isList && <span className="text-teal-400 mr-2">•</span>}
+                            {isList && <span className="text-sal-400 mr-2">•</span>}
                             {blk.deva}
                           </div>
                         )}
@@ -627,13 +627,13 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                           <div
                             className={`${
                               isHeading
-                                ? 'text-lg sm:text-xl font-bold text-emerald-300'
+                                ? 'text-lg sm:text-xl font-bold text-laterite-300'
                                 : targetScript === 'olck'
-                                ? `${textScaleClass} text-emerald-100 font-medium`
-                                : 'text-sm sm:text-base text-emerald-300/90 leading-relaxed'
+                                ? `${textScaleClass} text-laterite-100 font-medium`
+                                : 'text-sm sm:text-base text-laterite-300/90 leading-relaxed'
                             }`}
                           >
-                            {isList && <span className="text-emerald-400 mr-2">•</span>}
+                            {isList && <span className="text-laterite-400 mr-2">•</span>}
                             {blk.olck}
                           </div>
                         )}
@@ -656,8 +656,8 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
                         title="यह अनुच्छेद सुनें (Listen to paragraph)"
                         className={`p-2 rounded-lg border transition-all shrink-0 cursor-pointer ${
                           isSpeakingThis
-                            ? 'bg-amber-500 text-slate-950 border-amber-400'
-                            : 'bg-slate-900 text-slate-400 hover:text-teal-300 border-slate-800 hover:border-teal-500/40'
+                            ? 'bg-mahua-500 text-slate-950 border-mahua-400'
+                            : 'bg-slate-900 text-slate-400 hover:text-sal-300 border-slate-800 hover:border-sal-500/40'
                         }`}
                       >
                         {isSpeakingThis ? (
@@ -674,7 +674,7 @@ export const WebReader: React.FC<WebReaderProps> = ({ initialUrl }) => {
           </article>
         ) : (
           <div className="p-10 sm:p-14 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center mx-auto text-teal-400">
+            <div className="w-12 h-12 rounded-2xl bg-sal-500/10 border border-sal-500/30 flex items-center justify-center mx-auto text-sal-400">
               <Globe className="w-6 h-6" />
             </div>
             <h3 className="text-base sm:text-lg font-bold text-white">

@@ -222,18 +222,18 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-slate-900 border border-cyan-500/40 rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+      <div className="bg-slate-900 border border-sal-500/40 rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         
         {/* Header with Tabs */}
-        <div className="px-5 py-4 border-b border-cyan-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-950/60 shrink-0">
+        <div className="px-5 py-4 border-b border-sal-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-950/60 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-gradient-to-br from-amber-500/20 to-emerald-500/20 rounded-xl border border-amber-500/30">
-              <ShieldCheck className="w-5 h-5 text-amber-400 animate-pulse" />
+            <div className="p-2 bg-gradient-to-br from-mahua-500/20 to-laterite-500/20 rounded-xl border border-mahua-500/30">
+              <ShieldCheck className="w-5 h-5 text-mahua-400 animate-pulse" />
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                 Bhasha Deep Admin Control Center
-                <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full">
+                <span className="px-2 py-0.5 text-[10px] font-semibold bg-laterite-500/20 text-laterite-400 border border-laterite-500/30 rounded-full">
                   Admin Authorized
                 </span>
               </h2>
@@ -248,7 +248,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               <button
                 onClick={() => setActiveTab('telemetry')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                  activeTab === 'telemetry' ? 'bg-cyan-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  activeTab === 'telemetry' ? 'bg-sal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Cost Telemetry
@@ -256,7 +256,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               <button
                 onClick={() => setActiveTab('quotas')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                  activeTab === 'quotas' ? 'bg-cyan-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  activeTab === 'quotas' ? 'bg-sal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Admin Quotas ({usersList.filter(u => u.status === 'pending').length})
@@ -264,7 +264,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               <button
                 onClick={() => setActiveTab('harness')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                  activeTab === 'harness' ? 'bg-cyan-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  activeTab === 'harness' ? 'bg-sal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Continual Harness
@@ -272,7 +272,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               <button
                 onClick={() => setActiveTab('benchmark')}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                  activeTab === 'benchmark' ? 'bg-cyan-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+                  activeTab === 'benchmark' ? 'bg-sal-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Quality Benchmark
@@ -295,22 +295,22 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
             <>
               {/* Top KPI Bento Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-                <div className="bg-slate-800/60 border border-cyan-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-cyan-500/40 transition-all">
+                <div className="bg-slate-800/60 border border-sal-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-sal-500/40 transition-all">
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                     <span>AI Calls / 1k Translations</span>
-                    <Cpu className="w-4 h-4 text-cyan-400" />
+                    <Cpu className="w-4 h-4 text-sal-400" />
                   </div>
-                  <div className="text-2xl font-black text-cyan-300">
+                  <div className="text-2xl font-black text-sal-300">
                     {summary.totalTranslations > 0 ? summary.aiCallsPer1000 : 0}
                     <span className="text-xs font-normal text-slate-400 ml-1">/ 1,000</span>
                   </div>
-                  <div className="text-[11px] text-emerald-400 flex items-center gap-1 mt-1">
+                  <div className="text-[11px] text-laterite-400 flex items-center gap-1 mt-1">
                     <TrendingDown className="w-3 h-3" />
                     <span>95% reduction via Tier 1/2</span>
                   </div>
                 </div>
 
-                <div className="bg-slate-800/60 border border-cyan-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-cyan-500/40 transition-all">
+                <div className="bg-slate-800/60 border border-sal-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-sal-500/40 transition-all">
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                     <span>Cache Hit Rate</span>
                     <Layers className="w-4 h-4 text-purple-400" />
@@ -323,12 +323,12 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                   </div>
                 </div>
 
-                <div className="bg-slate-800/60 border border-cyan-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-cyan-500/40 transition-all">
+                <div className="bg-slate-800/60 border border-sal-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-sal-500/40 transition-all">
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                     <span>Total Token Cost</span>
-                    <DollarSign className="w-4 h-4 text-emerald-400" />
+                    <DollarSign className="w-4 h-4 text-laterite-400" />
                   </div>
-                  <div className="text-2xl font-black text-emerald-300">
+                  <div className="text-2xl font-black text-laterite-300">
                     ${summary.totalEstimatedCostUsd.toFixed(4)}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">
@@ -336,12 +336,12 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                   </div>
                 </div>
 
-                <div className="bg-slate-800/60 border border-cyan-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-cyan-500/40 transition-all">
+                <div className="bg-slate-800/60 border border-sal-500/20 rounded-xl p-3.5 flex flex-col justify-between hover:border-sal-500/40 transition-all">
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                     <span>Total Translations</span>
-                    <Clock className="w-4 h-4 text-amber-400" />
+                    <Clock className="w-4 h-4 text-mahua-400" />
                   </div>
-                  <div className="text-2xl font-black text-amber-300">
+                  <div className="text-2xl font-black text-mahua-300">
                     {summary.totalTranslations.toLocaleString()}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">
@@ -351,9 +351,9 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               </div>
 
               {/* Simulation Banner */}
-              <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-cyan-950/40 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="bg-gradient-to-r from-mahua-950/40 via-slate-900 to-sal-950/40 border border-mahua-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/30">
+                  <div className="p-3 bg-mahua-500/20 text-mahua-400 rounded-xl border border-mahua-500/30">
                     <Play className="w-6 h-6 animate-pulse" />
                   </div>
                   <div>
@@ -368,7 +368,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                   <button
                     onClick={runSimulation}
                     disabled={isSimulating}
-                    className="flex-1 sm:flex-none px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 sm:flex-none px-4 py-2.5 bg-mahua-600 hover:bg-mahua-500 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isSimulating ? <Cpu className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
                     <span>{isSimulating ? 'Running Simulation...' : 'Run Simulation'}</span>
@@ -384,7 +384,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               </div>
 
               {simulationProgress && (
-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300 font-mono animate-pulse">
+                <div className="bg-mahua-500/10 border border-mahua-500/30 rounded-xl p-3 text-xs text-mahua-300 font-mono animate-pulse">
                   {simulationProgress}
                 </div>
               )}
@@ -393,7 +393,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               <div className="bg-slate-950/60 border border-slate-800 rounded-2xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <Database className="w-4 h-4 text-cyan-400" />
+                    <Database className="w-4 h-4 text-sal-400" />
                     Recent Translation Routing Telemetry ({recentRecords.length} logs)
                   </h3>
                   <span className="text-[10px] font-mono text-slate-400">Real-time captured</span>
@@ -430,8 +430,8 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                             <td className="py-2.5 px-3">
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                                 r.translationSource === 'exact_cache' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                                r.translationSource === 'local_tm' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' :
-                                'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                r.translationSource === 'local_tm' ? 'bg-sal-500/20 text-sal-300 border border-sal-500/30' :
+                                'bg-mahua-500/20 text-mahua-300 border border-mahua-500/30'
                               }`}>
                                 {r.translationSource}
                               </span>
@@ -443,7 +443,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                               {r.latencyMs}ms
                             </td>
                             <td className="py-2.5 px-3">
-                              <span className="flex items-center gap-1 text-emerald-400">
+                              <span className="flex items-center gap-1 text-laterite-400">
                                 <CheckCircle2 className="w-3.5 h-3.5" /> Success
                               </span>
                             </td>
@@ -459,10 +459,10 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
 
           {activeTab === 'quotas' && (
             <div className="space-y-6">
-              <div className="bg-slate-800/50 p-4 rounded-2xl border border-cyan-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="bg-slate-800/50 p-4 rounded-2xl border border-sal-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Users className="w-5 h-5 text-cyan-400" />
+                    <Users className="w-5 h-5 text-sal-400" />
                     User Approvals ({usersList.length} registered accounts)
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
@@ -470,7 +470,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">
+                  <span className="px-3 py-1 rounded-xl bg-mahua-500/20 text-mahua-300 text-xs font-bold border border-mahua-500/30">
                     Pending Approval: {usersList.filter(u => u.status === 'pending').length}
                   </span>
                 </div>
@@ -491,7 +491,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                           <div className="flex items-center gap-3">
                             <h4 className="font-bold text-white text-base">{u.fullName}</h4>
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              u.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                              u.status === 'approved' ? 'bg-laterite-500/20 text-laterite-400 border border-laterite-500/30' : 'bg-mahua-500/20 text-mahua-400 border border-mahua-500/30'
                             }`}>
                               {u.status}
                             </span>
@@ -503,7 +503,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                             </span>
                             <div className="w-32 bg-slate-800 h-2 rounded-full overflow-hidden">
                               <div 
-                                className={`h-full ${usagePercent > 90 ? 'bg-rose-500' : usagePercent > 70 ? 'bg-amber-500' : 'bg-cyan-500'}`} 
+                                className={`h-full ${usagePercent > 90 ? 'bg-rose-500' : usagePercent > 70 ? 'bg-mahua-500' : 'bg-sal-500'}`} 
                                 style={{ width: `${usagePercent}%` }}
                               />
                             </div>
@@ -515,7 +515,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                             <>
                               <button
                                 onClick={() => quotaManager.updateStatus(u.uid, 'approved', 'teacher')}
-                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-3 py-1.5 bg-laterite-600 hover:bg-laterite-500 text-white rounded-lg font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                               >
                                 <UserCheck className="w-3.5 h-3.5" />
                                 <span>Approve</span>
@@ -537,7 +537,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                                   quotaManager.updateQuota(u.uid, Number(newQ));
                                 }
                               }}
-                              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 rounded-lg transition-colors cursor-pointer text-xs"
+                              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-sal-300 border border-slate-700 rounded-lg transition-colors cursor-pointer text-xs"
                             >
                               Update Quota
                             </button>
@@ -567,10 +567,10 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
 
           {activeTab === 'harness' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-800/50 p-4 rounded-2xl border border-cyan-500/20">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-800/50 p-4 rounded-2xl border border-sal-500/20">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <BrainCircuit className="w-5 h-5 text-cyan-400" />
+                    <BrainCircuit className="w-5 h-5 text-sal-400" />
                     Continual Linguistic Harness (Self-Correction Memory)
                   </h3>
                   <p className="text-xs text-slate-400">
@@ -581,7 +581,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsAddingRule(!isAddingRule)}
-                    className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
+                    className="px-4 py-2 bg-gradient-to-r from-sal-600 to-indigo-600 hover:from-sal-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Correction Rule</span>
@@ -590,15 +590,15 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
               </div>
 
               {isAddingRule && (
-                <form onSubmit={handleAddSubmit} className="p-4 bg-slate-950/80 rounded-2xl border border-cyan-500/30 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300">New Self-Correction Rule</h4>
+                <form onSubmit={handleAddSubmit} className="p-4 bg-slate-950/80 rounded-2xl border border-sal-500/30 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-sal-300">New Self-Correction Rule</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <input
                       type="text"
                       placeholder="Source Phrase..."
                       value={newSource}
                       onChange={e => setNewSource(e.target.value)}
-                      className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-cyan-500"
+                      className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-sal-500"
                       required
                     />
                     <input
@@ -606,7 +606,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                       placeholder="Enforced Santali Devanagari Correction..."
                       value={newTarget}
                       onChange={e => setNewTarget(e.target.value)}
-                      className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-cyan-500"
+                      className="px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-sal-500"
                       required
                     />
                   </div>
@@ -615,7 +615,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                     placeholder="Explanation / Reason (e.g., Grammatical rule compliance)..."
                     value={newReason}
                     onChange={e => setNewReason(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-sal-500"
                   />
                   <div className="flex justify-end gap-2">
                     <button
@@ -627,7 +627,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-xl"
+                      className="px-4 py-1.5 bg-sal-600 hover:bg-sal-500 text-white text-xs font-bold rounded-xl"
                     >
                       Save Rule
                     </button>
@@ -648,8 +648,8 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-white text-sm">{rule.sourcePhrase}</span>
                           <span className="text-slate-500">➔</span>
-                          <span className="font-bold text-cyan-300 text-sm">{rule.targetCorrection}</span>
-                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${rule.isActive ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                          <span className="font-bold text-sal-300 text-sm">{rule.targetCorrection}</span>
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${rule.isActive ? 'bg-laterite-500/20 text-laterite-400' : 'bg-slate-800 text-slate-400'}`}>
                             {rule.isActive ? 'Active' : 'Disabled'}
                           </span>
                         </div>
@@ -659,7 +659,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleToggleActive(rule.id)}
-                          className={`p-1.5 rounded-lg border transition-colors ${rule.isActive ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'}`}
+                          className={`p-1.5 rounded-lg border transition-colors ${rule.isActive ? 'bg-laterite-500/20 border-laterite-500/40 text-laterite-300' : 'bg-slate-800 border-slate-700 text-slate-400'}`}
                           title={rule.isActive ? 'Disable rule' : 'Enable rule'}
                         >
                           <Power className="w-3.5 h-3.5" />
@@ -681,7 +681,7 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
 
           {activeTab === 'benchmark' && (
             <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-800/50 p-4 rounded-2xl border border-cyan-500/20">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-slate-800/50 p-4 rounded-2xl border border-sal-500/20">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
                     <Activity className="w-5 h-5 text-purple-400" />
@@ -710,9 +710,9 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                     <span className="text-xs text-slate-400">Total Test Cases</span>
                     <div className="text-xl font-black text-white mt-1">{benchmarkReport.totalTests}</div>
                   </div>
-                  <div className="bg-slate-950/60 p-3.5 rounded-xl border border-emerald-500/30">
-                    <span className="text-xs text-emerald-400">Passed</span>
-                    <div className="text-xl font-black text-emerald-300 mt-1">{benchmarkReport.passedTests}</div>
+                  <div className="bg-slate-950/60 p-3.5 rounded-xl border border-laterite-500/30">
+                    <span className="text-xs text-laterite-400">Passed</span>
+                    <div className="text-xl font-black text-laterite-300 mt-1">{benchmarkReport.passedTests}</div>
                   </div>
                   <div className="bg-slate-950/60 p-3.5 rounded-xl border border-rose-500/30">
                     <span className="text-xs text-rose-400">Failed</span>
@@ -750,9 +750,9 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
                           <td className="py-2.5 px-3 font-medium text-white">{tc.name}</td>
                           <td className="py-2.5 px-3 text-slate-400">{tc.category}</td>
                           <td className="py-2.5 px-3 font-mono text-slate-300">{tc.input}</td>
-                          <td className="py-2.5 px-3 font-mono text-cyan-300">{tc.expected}</td>
+                          <td className="py-2.5 px-3 font-mono text-sal-300">{tc.expected}</td>
                           <td className="py-2.5 px-3">
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${tc.status === 'PASS' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${tc.status === 'PASS' ? 'bg-laterite-500/20 text-laterite-400' : 'bg-rose-500/20 text-rose-400'}`}>
                               {tc.status === 'PASS' ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                               {tc.status}
                             </span>
@@ -769,9 +769,9 @@ export const CostDashboardModal: React.FC<CostDashboardModalProps> = ({ isOpen, 
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-cyan-500/20 bg-slate-950/60 flex items-center justify-between shrink-0 text-xs text-slate-400">
+        <div className="px-5 py-3 border-t border-sal-500/20 bg-slate-950/60 flex items-center justify-between shrink-0 text-xs text-slate-400">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-laterite-400" />
             <span>Dumka District Administration • Admin Control Center</span>
           </div>
           <button

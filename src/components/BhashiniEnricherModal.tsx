@@ -183,8 +183,8 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
 
           {/* Toast Notice */}
           {toastMessage && (
-            <div className="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-2 text-emerald-300 text-xs font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="bg-laterite-500/15 border-b border-laterite-500/30 px-4 py-2 text-laterite-300 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-laterite-400" />
               <span>{toastMessage}</span>
             </div>
           )}
@@ -194,11 +194,11 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
             {/* API Status Banner */}
             <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs ${
               hasBhashiniKeys
-                ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-200'
+                ? 'bg-laterite-950/30 border-laterite-500/30 text-laterite-200'
                 : 'bg-indigo-950/30 border-indigo-500/30 text-indigo-200'
             }`}>
               <div className="flex items-center gap-3">
-                <ShieldCheck className={`w-5 h-5 ${hasBhashiniKeys ? 'text-emerald-400' : 'text-indigo-400'}`} />
+                <ShieldCheck className={`w-5 h-5 ${hasBhashiniKeys ? 'text-laterite-400' : 'text-indigo-400'}`} />
                 <div>
                   <span className="font-bold">
                     {hasBhashiniKeys 
@@ -378,7 +378,7 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                    <BookOpen className="w-4 h-4 text-emerald-400" />
+                    <BookOpen className="w-4 h-4 text-laterite-400" />
                     नवीनतम संवर्धित शब्द ({enrichedResults.length} Enriched Terms in Local DB)
                   </h4>
                   <button
@@ -393,7 +393,7 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
                   {enrichedResults.map((entry) => (
                     <div
                       key={entry.entry_id}
-                      className="p-3 bg-[var(--card-bg)] border border-[var(--border)] hover:border-emerald-500/40 rounded-xl transition-all flex items-center justify-between gap-2 shadow-xs"
+                      className="p-3 bg-[var(--card-bg)] border border-[var(--border)] hover:border-laterite-500/40 rounded-xl transition-all flex items-center justify-between gap-2 shadow-xs"
                     >
                       <div className="overflow-hidden">
                         <div className="flex items-center gap-2">
@@ -420,7 +420,7 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-laterite-500/10 text-laterite-400 border border-laterite-500/20">
                           100% DB
                         </span>
                       </div>

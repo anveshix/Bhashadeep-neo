@@ -145,7 +145,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
             onClick={() => setIsMinimized(false)}
             className="flex items-center gap-2 font-bold text-xs hover:text-[var(--primary)] transition-colors cursor-pointer"
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-full bg-laterite-500 animate-pulse" />
             <span>वर्चुअल कीबोर्ड ({language === 'santali' ? 'संथाली' : language === 'hindi' ? 'हिंदी' : 'English'})</span>
             <Maximize2 className="w-3.5 h-3.5 text-[var(--primary)] ml-1" />
           </button>
@@ -500,7 +500,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleBackspace}
-                className="h-6 sm:h-6.5 px-1.5 sm:px-2 rounded bg-[var(--surface-sunken)] text-[var(--text)] border border-[var(--border)] hover:bg-amber-500/10 hover:border-amber-500 hover:text-amber-600 transition-all flex items-center justify-center gap-0.5 font-bold text-[10px] sm:text-xs active:scale-95 cursor-pointer shrink-0"
+                className="h-6 sm:h-6.5 px-1.5 sm:px-2 rounded bg-[var(--surface-sunken)] text-[var(--text)] border border-[var(--border)] hover:bg-mahua-500/10 hover:border-mahua-500 hover:text-mahua-600 transition-all flex items-center justify-center gap-0.5 font-bold text-[10px] sm:text-xs active:scale-95 cursor-pointer shrink-0"
                 title="Backspace (मिटाएं)"
               >
                 <Delete className="w-3 h-3" />

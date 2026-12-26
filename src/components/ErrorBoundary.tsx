@@ -44,9 +44,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="min-h-screen bg-[#070F14] text-slate-100 flex items-center justify-center p-4 sm:p-6 font-sans">
-          <div className="max-w-lg w-full bg-[#0D1B22] border border-amber-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+          <div className="max-w-lg w-full bg-[#0D1B22] border border-mahua-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-mahua-500/15 border border-mahua-500/40 flex items-center justify-center text-mahua-400 shrink-0">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
@@ -68,14 +68,14 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
               <button
                 onClick={this.handleReset}
-                className="w-full sm:flex-1 py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 text-xs cursor-pointer"
+                className="w-full sm:flex-1 py-2.5 px-4 bg-mahua-500 hover:bg-mahua-400 text-slate-950 font-semibold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 text-xs cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>पुनः प्रयास करें (Retry)</span>
               </button>
               <button
                 onClick={this.handleReload}
-                className="w-full sm:flex-1 py-2.5 px-4 bg-[#142630] hover:bg-[#1C323F] border border-amber-500/30 text-slate-200 font-semibold rounded-xl transition-all flex items-center justify-center gap-2 text-xs cursor-pointer"
+                className="w-full sm:flex-1 py-2.5 px-4 bg-[#142630] hover:bg-[#1C323F] border border-mahua-500/30 text-slate-200 font-semibold rounded-xl transition-all flex items-center justify-center gap-2 text-xs cursor-pointer"
               >
                 <Home className="w-4 h-4" />
                 <span>पृष्ठ रिफ्रेश करें</span>

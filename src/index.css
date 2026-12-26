@@ -3,12 +3,51 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-outfit: "Outfit", sans-serif;
+  --font-outfit: "Zilla Slab", serif;
   --font-grotesk: "Space Grotesk", sans-serif;
   --font-slab: "Zilla Slab", serif;
   --font-work: "Work Sans", sans-serif;
   --font-olchiki: "Noto Sans Ol Chiki", sans-serif;
   --font-deva: "Noto Sans Devanagari", sans-serif;
+
+  /* Sohrai pigment ramps — replace the stock emerald/amber/cyan/teal/sky
+     accents used across the app's utility classes with three earthy,
+     mural-pigment hues (iron-oxide red, mahua-flower ochre, sal-leaf green). */
+  --color-laterite-50: #fbede7;
+  --color-laterite-100: #f6d9cc;
+  --color-laterite-200: #edb39a;
+  --color-laterite-300: #e08d6c;
+  --color-laterite-400: #d16d49;
+  --color-laterite-500: #c1502e;
+  --color-laterite-600: #a53f21;
+  --color-laterite-700: #84321a;
+  --color-laterite-800: #632613;
+  --color-laterite-900: #421a0d;
+  --color-laterite-950: #2a1008;
+
+  --color-mahua-50: #fcf6ea;
+  --color-mahua-100: #f9edd4;
+  --color-mahua-200: #f4deb0;
+  --color-mahua-300: #edcb85;
+  --color-mahua-400: #e4b85e;
+  --color-mahua-500: #d9a441;
+  --color-mahua-600: #b9842c;
+  --color-mahua-700: #946822;
+  --color-mahua-800: #6f4d19;
+  --color-mahua-900: #4a3310;
+  --color-mahua-950: #2e1f0a;
+
+  --color-sal-50: #eef4ea;
+  --color-sal-100: #dce8d5;
+  --color-sal-200: #c2d4b9;
+  --color-sal-300: #a6be9b;
+  --color-sal-400: #8ca87f;
+  --color-sal-500: #76946a;
+  --color-sal-600: #5f7a55;
+  --color-sal-700: #4a6042;
+  --color-sal-800: #374730;
+  --color-sal-900: #253020;
+  --color-sal-950: #161d13;
 }
 
 /* ---------------------------------------------------------------------
@@ -53,87 +92,87 @@
      Shared institutional design language rooted in District Education (DEEP)
      ========================================================================= */
 
-  /* DEFAULT / DAY THEME — "DEEP Classroom" */
+  /* DEFAULT / DAY THEME — "DEEP Classroom" (whitewashed Sohrai wall, daylight) */
   :root,
   [data-theme="day"] {
-    --bg: #F8FAFC; /* Cool, glare-reducing soft slate (bg-slate-50 / #F8FAFC) */
-    --surface: #FFFFFF; /* Pure white for distinct cards */
+    --bg: #F6F1E6; /* Kaolin-whitewash paper, warm instead of cool-slate */
+    --surface: #FFFFFF;
     --surface-elevated: #FFFFFF;
-    --surface-sunken: #F1F5F9;
+    --surface-sunken: #EFE6D2;
     --surface-glass: rgba(255, 255, 255, 0.95);
-    --primary: #344B73; /* Academic Indigo / Professional Official Blue */
-    --primary-hover: #293B5C;
-    --primary-active: #21304B;
-    --primary-subtle: #EEF2F7; /* Distinct control background */
+    --primary: #9A3E22; /* Laterite (iron-oxide) ink — brand red */
+    --primary-hover: #7E321C;
+    --primary-active: #652818;
+    --primary-subtle: #F6E3D8;
     --primary-contrast: #FFFFFF;
-    --secondary: #657D70; /* Muted Sage */
-    --secondary-subtle: rgba(101, 125, 112, 0.12);
-    --accent: #A96850; /* Restrained Terracotta */
-    --accent-subtle: rgba(169, 104, 80, 0.10);
-    --text: #1E293B; /* Deep charcoal (text-slate-800 / text-slate-900) - No pure black */
-    --text-muted: #64748B; /* text-slate-500 for secondary text */
-    --placeholder: #94A3B8; /* Placeholder text */
-    --border: #E2E8F0; /* border-slate-200 for subtle, elegant borders */
-    --border-strong: #CBD5E1; /* border-slate-300 */
-    --border-subtle: #F1F5F9;
-    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05); /* Ultra-soft, diffused shadow-sm */
-    --shadow-elevated: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-    --pattern-opacity: 0.018; /* 1.8% subtle texture */
-    
+    --secondary: #57694B; /* Sal-leaf green */
+    --secondary-subtle: rgba(87, 105, 75, 0.12);
+    --accent: #B07F28; /* Mahua ochre */
+    --accent-subtle: rgba(176, 127, 40, 0.12);
+    --text: #2A2016; /* Soot ink, warm near-black */
+    --text-muted: #6C6050;
+    --placeholder: #9C8F78;
+    --border: #E6DCC3;
+    --border-strong: #D7C7A3;
+    --border-subtle: #F1E8D5;
+    --shadow: 0 1px 3px 0 rgba(42, 32, 22, 0.07), 0 1px 2px -1px rgba(42, 32, 22, 0.06);
+    --shadow-elevated: 0 4px 6px -1px rgba(42, 32, 22, 0.09), 0 2px 4px -2px rgba(42, 32, 22, 0.06);
+    --pattern-opacity: 0.02;
+
     /* Semantic UI elements mapped to tokens */
     --card-bg: #FFFFFF;
     --input-bg: #FFFFFF;
-    --output-bg: #F8FAFC;
+    --output-bg: #FBF7EC;
     --topbar-bg: #FFFFFF;
     --sidebar-bg: #FFFFFF;
     --header-bg: rgba(255, 255, 255, 0.95);
-    --selector-bg: #F1F5F9;
-    --selector-border: #CBD5E1;
-    --selector-text: #1E293B;
-    --scrollbar-thumb: rgba(100, 116, 139, 0.25);
-    --scrollbar-thumb-hover: rgba(100, 116, 139, 0.45);
-    --scrollbar-track: #F8FAFC;
+    --selector-bg: #F1E8D5;
+    --selector-border: #D7C7A3;
+    --selector-text: #2A2016;
+    --scrollbar-thumb: rgba(154, 62, 34, 0.25);
+    --scrollbar-thumb-hover: rgba(154, 62, 34, 0.42);
+    --scrollbar-track: #F6F1E6;
   }
 
-  /* NIGHT THEME — "DEEP Quiet" (Ocean-Slate & Forest Green Tonal Blending) */
+  /* NIGHT THEME — "DEEP Quiet" (Sohrai wall at dusk — charcoal, laterite, mahua, sal) */
   [data-theme="night"] {
-    --bg: #070F14; /* Deep Ocean-Slate blended with Forest Green */
-    --surface: #0B161D; /* Clean, dark, solid panel background for maximum text clarity */
-    --surface-elevated: #0F1E27;
-    --surface-sunken: #071217;
-    --surface-glass: rgba(11, 22, 29, 0.88);
-    --primary: #34D399; /* Radiant Emerald Green */
-    --primary-hover: #10B981;
-    --primary-active: #059669;
-    --primary-subtle: rgba(16, 185, 129, 0.14);
-    --primary-contrast: #061B14; /* Deep forest dark text for high-contrast buttons */
-    --secondary: #22D3EE; /* Sleek Neon Cyan */
-    --secondary-subtle: rgba(6, 182, 212, 0.12);
-    --accent: #F59E0B; /* Warm Temple Gold / Copper Accent */
-    --accent-subtle: rgba(245, 158, 11, 0.12);
-    --text: #F1F5F9; /* High-contrast, eye-safe crisp text */
-    --text-muted: #94A3B8; /* Muted slate for secondary labels */
-    --placeholder: #64748B; /* Placeholder text */
-    --border: rgba(217, 119, 6, 0.22); /* Thin gold/copper light border */
-    --border-strong: rgba(217, 119, 6, 0.38); /* Distinct gold-accented frame */
-    --border-subtle: rgba(16, 185, 129, 0.15); /* Soft emerald boundary */
-    --shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.65);
-    --shadow-elevated: 0 20px 50px -5px rgba(0, 0, 0, 0.85);
-    --pattern-opacity: 0.04; /* Very subtle, dark-faded tribal art opacity */
-    
+    --bg: #17130F; /* Soot-charcoal mud wall */
+    --surface: #1F1812;
+    --surface-elevated: #281F16;
+    --surface-sunken: #120D09;
+    --surface-glass: rgba(31, 24, 18, 0.88);
+    --primary: #CB5A34; /* Laterite, brightened for dark-ground legibility */
+    --primary-hover: #DE6B43;
+    --primary-active: #B04726;
+    --primary-subtle: rgba(203, 90, 52, 0.16);
+    --primary-contrast: #1A0D08;
+    --secondary: #8FAE80; /* Sal-leaf green */
+    --secondary-subtle: rgba(143, 174, 128, 0.14);
+    --accent: #D9A441; /* Mahua ochre */
+    --accent-subtle: rgba(217, 164, 65, 0.14);
+    --text: #F3ECDD; /* Kaolin-white text */
+    --text-muted: #B4A68C;
+    --placeholder: #8A7C63;
+    --border: rgba(237, 228, 211, 0.14);
+    --border-strong: rgba(237, 228, 211, 0.26);
+    --border-subtle: rgba(237, 228, 211, 0.08);
+    --shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.55);
+    --shadow-elevated: 0 20px 50px -5px rgba(0, 0, 0, 0.75);
+    --pattern-opacity: 0.04;
+
     /* Semantic UI elements mapped to tokens */
-    --card-bg: #0B161D;
-    --input-bg: #0B161D; /* Clean solid dark */
-    --output-bg: #081418; /* Clean solid forest dark */
-    --topbar-bg: #0D1C24;
-    --sidebar-bg: #081319;
-    --header-bg: rgba(7, 15, 20, 0.94);
-    --selector-bg: #0E1F29;
-    --selector-border: rgba(16, 185, 129, 0.3);
-    --selector-text: #E2E8F0;
-    --scrollbar-thumb: rgba(16, 185, 129, 0.35);
-    --scrollbar-thumb-hover: rgba(52, 211, 153, 0.6);
-    --scrollbar-track: #070F14;
+    --card-bg: #1F1812;
+    --input-bg: #1F1812;
+    --output-bg: #17130F;
+    --topbar-bg: #1C150F;
+    --sidebar-bg: #150F0A;
+    --header-bg: rgba(23, 19, 15, 0.94);
+    --selector-bg: #241B13;
+    --selector-border: rgba(217, 164, 65, 0.3);
+    --selector-text: #EFE6D4;
+    --scrollbar-thumb: rgba(217, 164, 65, 0.35);
+    --scrollbar-thumb-hover: rgba(217, 164, 65, 0.55);
+    --scrollbar-track: #17130F;
   }
 
   body {
@@ -351,73 +390,73 @@
   }
 
   [data-theme="day"] .digital-slate {
-    background: #F8FAFC !important;
-    border: 1px solid #CBD5E1 !important;
-    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.05) !important;
-    color: #0F172A !important;
+    background: #FBF7EC !important;
+    border: 1px solid #D7C7A3 !important;
+    box-shadow: 0 4px 20px -4px rgba(42, 32, 22, 0.06) !important;
+    color: #2A2016 !important;
   }
 
-  /* Thin Gold/Copper Light Rim Glassmorphic Panel (Eye-Comfort & Panel Clarity) */
+  /* Soot-outline / Mahua Light Rim Glassmorphic Panel (Eye-Comfort & Panel Clarity) */
   .glass-gold-container {
-    background: rgba(10, 22, 29, 0.82);
+    background: rgba(23, 19, 15, 0.82);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.8), 0 0 25px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(255, 215, 0, 0.18);
+    border: 1px solid rgba(217, 164, 65, 0.35);
+    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.8), 0 0 25px rgba(217, 164, 65, 0.12), inset 0 1px 0 rgba(217, 164, 65, 0.18);
   }
 
   [data-theme="day"] .glass-gold-container {
     background: #FFFFFF !important;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 1px solid #CBD5E1 !important;
-    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04) !important;
+    border: 1px solid #D7C7A3 !important;
+    box-shadow: 0 10px 30px -5px rgba(42, 32, 22, 0.08), 0 4px 12px -2px rgba(42, 32, 22, 0.04) !important;
   }
 
   /* Solid Clean Dark Inner Panel & Output Card (Twin Cards) */
   .solid-dark-panel,
   .solid-dark-output {
-    background-color: #081418 !important;
-    border: 1px solid rgba(245, 158, 11, 0.28);
+    background-color: #17130F !important;
+    border: 1px solid rgba(217, 164, 65, 0.28);
     box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.65);
   }
 
   [data-theme="day"] .solid-dark-panel,
   [data-theme="day"] .solid-dark-output {
     background-color: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
-    color: #111827 !important;
+    border: 1px solid #E6DCC3 !important;
+    box-shadow: 0 1px 3px 0 rgba(42, 32, 22, 0.05), 0 1px 2px -1px rgba(42, 32, 22, 0.05) !important;
+    color: #2A2016 !important;
   }
 
   [data-theme="day"] .solid-dark-output textarea {
-    color: #111827 !important;
+    color: #2A2016 !important;
   }
 
   [data-theme="day"] .solid-dark-output textarea::placeholder {
-    color: #4B5563 !important;
+    color: #6C6050 !important;
     opacity: 1 !important;
   }
 
   [data-theme="night"] .solid-dark-output textarea {
-    color: #FFFFFF !important;
+    color: #F3ECDD !important;
   }
 
   [data-theme="night"] .solid-dark-output textarea::placeholder {
-    color: #9CA3AF !important;
+    color: #8A7C63 !important;
     opacity: 1 !important;
   }
 
-  /* Regal Golden-Green Glow for Jharkhand State & Dumka Administration Insignia */
+  /* Laterite & Mahua Glow for Jharkhand State & Dumka Administration Insignia */
   .regal-govt-emblem {
     border-radius: 50%;
     overflow: hidden;
     background-color: transparent !important;
-    filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.7)) drop-shadow(0 0 14px rgba(245, 158, 11, 0.5));
+    filter: drop-shadow(0 0 8px rgba(203, 90, 52, 0.7)) drop-shadow(0 0 14px rgba(217, 164, 65, 0.5));
     transition: filter 0.3s ease;
   }
   .regal-govt-emblem:hover {
-    filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.95)) drop-shadow(0 0 22px rgba(245, 158, 11, 0.75));
+    filter: drop-shadow(0 0 12px rgba(203, 90, 52, 0.95)) drop-shadow(0 0 22px rgba(217, 164, 65, 0.75));
   }
   .regal-govt-emblem img {
     border-radius: 50%;
@@ -425,71 +464,71 @@
     object-fit: cover;
   }
 
-  /* Sleek Neon Highlights for Language Dropdowns & Action Buttons */
+  /* Sohrai Pigment Highlights for Language Dropdowns & Action Buttons */
   .neon-lang-capsule {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(14, 31, 41, 0.95) 50%, rgba(245, 158, 11, 0.15) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.55);
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    background: linear-gradient(135deg, rgba(203, 90, 52, 0.18) 0%, rgba(24, 18, 13, 0.95) 50%, rgba(217, 164, 65, 0.15) 100%);
+    border: 1px solid rgba(203, 90, 52, 0.55);
+    box-shadow: 0 0 14px rgba(203, 90, 52, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     transition: all 0.25s ease;
   }
   .neon-lang-capsule:hover {
-    border-color: rgba(52, 211, 153, 0.85);
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border-color: rgba(222, 107, 67, 0.85);
+    box-shadow: 0 0 20px rgba(203, 90, 52, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   .neon-selector {
-    background: linear-gradient(135deg, rgba(14, 31, 41, 0.9) 0%, rgba(8, 20, 25, 0.95) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.45);
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: linear-gradient(135deg, rgba(24, 18, 13, 0.9) 0%, rgba(18, 13, 9, 0.95) 100%);
+    border: 1px solid rgba(217, 164, 65, 0.45);
+    box-shadow: 0 0 12px rgba(217, 164, 65, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     transition: all 0.2s ease;
   }
   .neon-selector:hover {
-    border-color: rgba(52, 211, 153, 0.8);
-    box-shadow: 0 0 18px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    border-color: rgba(236, 185, 100, 0.8);
+    box-shadow: 0 0 18px rgba(217, 164, 65, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
-  /* Sleek Neon Action Buttons */
+  /* Sohrai Pigment Action Buttons */
   .neon-btn-attach {
-    background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(8, 51, 68, 0.35) 100%);
-    border: 1px solid rgba(6, 182, 212, 0.45);
-    color: #38BDF8;
-    box-shadow: 0 0 10px rgba(6, 182, 212, 0.15);
+    background: linear-gradient(135deg, rgba(118, 148, 106, 0.18) 0%, rgba(20, 29, 17, 0.35) 100%);
+    border: 1px solid rgba(118, 148, 106, 0.45);
+    color: #9FC18E;
+    box-shadow: 0 0 10px rgba(118, 148, 106, 0.15);
     transition: all 0.2s ease;
   }
   .neon-btn-attach:hover {
-    background: linear-gradient(135deg, rgba(6, 182, 212, 0.28) 0%, rgba(8, 51, 68, 0.55) 100%);
-    border-color: #38BDF8;
-    box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
-    color: #E0F2FE;
+    background: linear-gradient(135deg, rgba(118, 148, 106, 0.3) 0%, rgba(20, 29, 17, 0.55) 100%);
+    border-color: #9FC18E;
+    box-shadow: 0 0 18px rgba(118, 148, 106, 0.35);
+    color: #E3EEDC;
     transform: translateY(-1px);
   }
 
   .neon-btn-scan {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(69, 26, 3, 0.35) 100%);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #FBBF24;
-    box-shadow: 0 0 10px rgba(245, 158, 11, 0.15);
+    background: linear-gradient(135deg, rgba(217, 164, 65, 0.15) 0%, rgba(69, 46, 3, 0.35) 100%);
+    border: 1px solid rgba(217, 164, 65, 0.45);
+    color: #E8BA5C;
+    box-shadow: 0 0 10px rgba(217, 164, 65, 0.15);
     transition: all 0.2s ease;
   }
   .neon-btn-scan:hover {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(69, 26, 3, 0.55) 100%);
-    border-color: #FBBF24;
-    box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
-    color: #FEF3C7;
+    background: linear-gradient(135deg, rgba(217, 164, 65, 0.28) 0%, rgba(69, 46, 3, 0.55) 100%);
+    border-color: #E8BA5C;
+    box-shadow: 0 0 18px rgba(217, 164, 65, 0.35);
+    color: #F7E3B5;
     transform: translateY(-1px);
   }
 
   .neon-btn-translate {
-    background: linear-gradient(135deg, #059669 0%, #047857 50%, #064E3B 100%);
-    border: 1px solid rgba(52, 211, 153, 0.6);
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4), 0 4px 14px rgba(0, 0, 0, 0.5);
+    background: linear-gradient(135deg, #B04726 0%, #9A3E22 50%, #652818 100%);
+    border: 1px solid rgba(222, 107, 67, 0.6);
+    box-shadow: 0 0 20px rgba(203, 90, 52, 0.4), 0 4px 14px rgba(0, 0, 0, 0.5);
     color: #FFFFFF;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .neon-btn-translate:hover:not(:disabled) {
-    background: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
-    border-color: #6EE7B7;
-    box-shadow: 0 0 28px rgba(16, 185, 129, 0.65), 0 6px 18px rgba(0, 0, 0, 0.6);
+    background: linear-gradient(135deg, #DE6B43 0%, #CB5A34 50%, #B04726 100%);
+    border-color: #F0937A;
+    box-shadow: 0 0 28px rgba(203, 90, 52, 0.65), 0 6px 18px rgba(0, 0, 0, 0.6);
     transform: translateY(-1px) scale(1.02);
   }
 
@@ -572,10 +611,10 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: 
-      radial-gradient(ellipse 70% 45% at 50% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 70%),
-      radial-gradient(ellipse 45% 35% at 100% 0%, rgba(245, 158, 11, 0.04) 0%, transparent 60%),
-      radial-gradient(ellipse 55% 45% at 0% 100%, rgba(6, 182, 212, 0.05) 0%, transparent 65%),
+    background:
+      radial-gradient(ellipse 70% 45% at 50% 0%, rgba(203, 90, 52, 0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 45% 35% at 100% 0%, rgba(217, 164, 65, 0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 45% at 0% 100%, rgba(118, 148, 106, 0.05) 0%, transparent 65%),
       radial-gradient(ellipse 80% 50% at 50% 100%, rgba(0, 0, 0, 0.55) 0%, transparent 75%);
     z-index: 1;
     pointer-events: none;
@@ -588,7 +627,7 @@
     pointer-events: none;
     z-index: 2;
     opacity: var(--pattern-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23D97706' stroke-width='0.75'%3E%3Cpath d='M40 10 L65 35 L40 60 L15 35 Z' /%3E%3Cpath d='M40 20 L55 35 L40 50 L25 35 Z' stroke-width='0.5' /%3E%3Cpath d='M40 25 L40 45' stroke-width='0.6' /%3E%3Cpath d='M30 35 L50 35' stroke-width='0.6' /%3E%3Cpath d='M0 0 L15 15 M80 0 L65 15 M0 80 L15 65 M80 80 L65 65' stroke-width='0.5' /%3E%3C/g%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C1502E' stroke-width='0.75'%3E%3Cpath d='M40 10 L65 35 L40 60 L15 35 Z' /%3E%3Cpath d='M40 20 L55 35 L40 50 L25 35 Z' stroke-width='0.5' /%3E%3Cpath d='M40 25 L40 45' stroke-width='0.6' /%3E%3Cpath d='M30 35 L50 35' stroke-width='0.6' /%3E%3Cpath d='M0 0 L15 15 M80 0 L65 15 M0 80 L15 65 M80 80 L65 65' stroke-width='0.5' /%3E%3C/g%3E%3C/svg%3E");
     background-size: 60px 60px;
     transition: opacity 0.3s ease;
   }
@@ -600,9 +639,9 @@
     pointer-events: none;
     z-index: 3;
     opacity: 0.02;
-    background-image: 
-      linear-gradient(135deg, rgba(16, 185, 129, 0.3) 1px, transparent 1px),
-      linear-gradient(45deg, rgba(217, 119, 6, 0.25) 1px, transparent 1px);
+    background-image:
+      linear-gradient(135deg, rgba(203, 90, 52, 0.3) 1px, transparent 1px),
+      linear-gradient(45deg, rgba(217, 164, 65, 0.25) 1px, transparent 1px);
     background-size: 100px 100px;
     mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
     -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);

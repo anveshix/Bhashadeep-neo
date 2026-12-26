@@ -104,7 +104,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
               <div>
                 <h3 className="text-lg font-semibold text-slate-50 flex items-center gap-2">
                   Bhasha Deep Translation Quality Benchmark
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-laterite-500/20 text-laterite-400 border border-laterite-500/30">
                     Automated Regression Suite
                   </span>
                 </h3>
@@ -162,8 +162,8 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                   <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Overall Accuracy</span>
                     <div className="mt-2 flex items-baseline gap-2">
-                      <span className="text-3xl font-bold text-emerald-400">{report.overallAccuracy}%</span>
-                      <span className="text-xs text-emerald-500/80 font-medium">({report.passedTests}/{report.totalTests})</span>
+                      <span className="text-3xl font-bold text-laterite-400">{report.overallAccuracy}%</span>
+                      <span className="text-xs text-laterite-500/80 font-medium">({report.passedTests}/{report.totalTests})</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">Pass rate across all suites</span>
                   </div>
@@ -179,8 +179,8 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                   <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Execution Speed</span>
                     <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-3xl font-bold text-cyan-400">{report.executionTimeMs}</span>
-                      <span className="text-xs text-cyan-500">ms</span>
+                      <span className="text-3xl font-bold text-sal-400">{report.executionTimeMs}</span>
+                      <span className="text-xs text-sal-500">ms</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">Client-side instant testing</span>
                   </div>
@@ -188,8 +188,8 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                   <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Dictionary Integrity</span>
                     <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-3xl font-bold text-amber-400">{report.dictionaryMetrics.integrityScore}</span>
-                      <span className="text-xs text-amber-500">/ 100</span>
+                      <span className="text-3xl font-bold text-mahua-400">{report.dictionaryMetrics.integrityScore}</span>
+                      <span className="text-xs text-mahua-500">/ 100</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">0 Non-Devanagari contamination</span>
                   </div>
@@ -209,7 +209,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                           <span className="font-medium text-slate-300">{d.dialect}</span>
                           <div className="flex items-center gap-3">
                             <span className="text-slate-500">{d.successfulNormalizations}/{d.totalTested} tests</span>
-                            <span className="font-bold text-emerald-400">{d.accuracy}%</span>
+                            <span className="font-bold text-laterite-400">{d.accuracy}%</span>
                           </div>
                         </div>
                       ))}
@@ -219,7 +219,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                   {/* Dictionary Integrity Metrics */}
                   <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/60">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-3 flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                      <ShieldCheck className="w-3.5 h-3.5 text-laterite-400" />
                       Dictionary Health & Script Conformity
                     </h4>
                     <div className="grid grid-cols-2 gap-2 text-xs">
@@ -231,19 +231,19 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                       </div>
                       <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
                         <span className="text-slate-400 block text-[11px]">Non-Devanagari Contamination</span>
-                        <span className="font-bold text-emerald-400 mt-1 block">
+                        <span className="font-bold text-laterite-400 mt-1 block">
                           0 (None)
                         </span>
                       </div>
                       <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
                         <span className="text-slate-400 block text-[11px]">Duplicate Lemma IDs</span>
-                        <span className="font-bold text-emerald-400 mt-1 block">
+                        <span className="font-bold text-laterite-400 mt-1 block">
                           {report.dictionaryMetrics.duplicateIds} (None)
                         </span>
                       </div>
                       <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
                         <span className="text-slate-400 block text-[11px]">Example Sentence Coverage</span>
-                        <span className="font-bold text-cyan-400 mt-1 block">
+                        <span className="font-bold text-sal-400 mt-1 block">
                           {report.dictionaryMetrics.exampleSentenceCoverage}%
                         </span>
                       </div>
@@ -270,11 +270,11 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                       >
                         <div className="flex items-center justify-between text-xs mb-1.5">
                           <span className="font-semibold text-slate-200">{cat.category}</span>
-                          <span className="font-bold text-emerald-400">{cat.accuracyPercentage}%</span>
+                          <span className="font-bold text-laterite-400">{cat.accuracyPercentage}%</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                           <div 
-                            className="h-full bg-gradient-to-r from-purple-500 to-emerald-400 rounded-full"
+                            className="h-full bg-gradient-to-r from-purple-500 to-laterite-400 rounded-full"
                             style={{ width: `${cat.accuracyPercentage}%` }}
                           />
                         </div>
@@ -329,7 +329,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             {tc.status === 'PASS' ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-laterite-400 shrink-0" />
                             ) : (
                               <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
                             )}
@@ -347,7 +347,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                           </div>
                           <div>
                             <span className="text-slate-500">Actual: </span>
-                            <span className="text-emerald-300/90">{tc.actual || 'Verified'}</span>
+                            <span className="text-laterite-300/90">{tc.actual || 'Verified'}</span>
                           </div>
                         </div>
                         {tc.details && (

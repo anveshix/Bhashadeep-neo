@@ -64,9 +64,9 @@ const MiruBot = React.lazy(() => import('./components/MiruBot').then(m => ({ def
 const WebReader = React.lazy(() => import('./components/WebReader').then(m => ({ default: m.WebReader })));
 
 const TabLoadingSkeleton = () => (
-  <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-4 text-cyan-400 min-h-[400px]">
-    <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
-    <span className="text-xs text-cyan-300/70 font-mono tracking-widest uppercase animate-pulse">Loading Module...</span>
+  <div className="flex-1 flex flex-col items-center justify-center p-8 space-y-4 text-sal-400 min-h-[400px]">
+    <Loader2 className="w-8 h-8 animate-spin text-sal-400" />
+    <span className="text-xs text-sal-300/70 font-mono tracking-widest uppercase animate-pulse">Loading Module...</span>
   </div>
 );
 import { 
@@ -2931,8 +2931,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
   if (!isAuthReady) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-slate-200 font-sans">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
-          <Loader2 className="w-6 h-6 animate-spin text-emerald-400" />
+        <div className="w-12 h-12 rounded-2xl bg-laterite-500/10 border border-laterite-500/30 flex items-center justify-center mb-4">
+          <Loader2 className="w-6 h-6 animate-spin text-laterite-400" />
         </div>
         <p className="text-sm font-semibold text-white">BHASHA DEEP-Neo • सुरक्षा सत्यापन जारी है...</p>
         <p className="text-xs text-slate-400 mt-1">Verifying Secure Authentication & Approvals...</p>
@@ -3011,7 +3011,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
       
       {/* Fail-Safe Sandboxed Read-Only State Alert Banner */}
       {securityState.isReadOnly && (
-        <div className="bg-gradient-to-r from-rose-950 via-rose-900 to-amber-950 text-white px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50 border-b border-rose-500/40 shadow-xl">
+        <div className="bg-gradient-to-r from-rose-950 via-rose-900 to-mahua-950 text-white px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50 border-b border-rose-500/40 shadow-xl">
           <div className="flex items-center gap-2.5 max-w-4xl">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping shrink-0" />
             <span>
@@ -3052,9 +3052,9 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     </filter>
                   </defs>
                 </svg>
-                <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-emerald-500/50 via-amber-500/40 to-emerald-600/50 blur-md opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-laterite-500/50 via-mahua-500/40 to-laterite-600/50 blur-md opacity-90 group-hover:opacity-100 transition-opacity pointer-events-none" />
                 <div 
-                  className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-transparent shadow-md ring-2 ring-amber-400/60 flex-shrink-0 overflow-hidden flex items-center justify-center relative z-10 regal-govt-emblem"
+                  className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-transparent shadow-md ring-2 ring-mahua-400/60 flex-shrink-0 overflow-hidden flex items-center justify-center relative z-10 regal-govt-emblem"
                   style={{ 
                     borderRadius: '50%',
                     overflow: 'hidden',
@@ -3128,7 +3128,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                  title="Bhasha Deep: Universal Santali Web Translator (Chrome Extension Studio)"
                  className="flex items-center gap-1.5 px-2.5 py-1 hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] rounded-lg transition-all text-xs font-bold cursor-pointer"
                >
-                 <Globe className="w-3.5 h-3.5 text-sky-400" />
+                 <Globe className="w-3.5 h-3.5 text-sal-400" />
                  <span className="hidden md:inline">Chrome Ext</span>
                </button>
                <button
@@ -3142,7 +3142,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                    }
                  }}
                  title="1-Click Download bhasha-deep-santali-extension.zip"
-                 className="flex items-center gap-1 px-2 py-1 bg-sky-500/20 hover:bg-sky-500 text-sky-400 hover:text-white rounded-lg transition-all text-[11px] font-extrabold cursor-pointer border-l border-[var(--border)]"
+                 className="flex items-center gap-1 px-2 py-1 bg-sal-500/20 hover:bg-sal-500 text-sal-400 hover:text-white rounded-lg transition-all text-[11px] font-extrabold cursor-pointer border-l border-[var(--border)]"
                >
                  <Download className="w-3 h-3" />
                  <span>.ZIP</span>
@@ -3157,14 +3157,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] border border-[var(--border)] rounded-xl transition-all text-xs font-semibold shadow-xs cursor-pointer"
                    title="उन्नत उपकरण (Advanced Tools & Pipelines) - केवल एडमिन"
                  >
-                   <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                   <Sparkles className="w-3.5 h-3.5 text-mahua-500" />
                    <span className="hidden sm:inline">टूल्स (Tools)</span>
                  </button>
                  {isToolsDropdownOpen && (
                    <div className="absolute right-0 mt-2 w-64 bg-[var(--card-bg)] border border-[var(--border)] rounded-2xl shadow-xl p-2 z-50 flex flex-col gap-1">
                      <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border)] mb-1 flex items-center justify-between">
                        <span>सिस्टम पाइपलाइन व उपकरण</span>
-                       <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                       <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-mahua-500/20 text-mahua-400 border border-mahua-500/30">
                          Admin Only
                        </span>
                      </div>
@@ -3173,14 +3173,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                        onClick={() => { setIsToolsDropdownOpen(false); setExtensionModalOpen(true); }}
                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
                      >
-                       <Download className="w-4 h-4 text-sky-500" />
+                       <Download className="w-4 h-4 text-sal-500" />
                        <span>क्रोम एक्सटेंशन (.ZIP डाउनलोड)</span>
                      </button>
                      <button
                        onClick={() => { setIsToolsDropdownOpen(false); startQuiz(0); }}
                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
                      >
-                       <Sparkles className="w-4 h-4 text-amber-500" />
+                       <Sparkles className="w-4 h-4 text-mahua-500" />
                        <span>त्वरित क्विज़ (Flashcard Quiz)</span>
                      </button>
                    </div>
@@ -3192,9 +3192,9 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                <button
                  onClick={() => setCostDashboardOpen(true)}
                  title="Admin Control Panel & System Telemetry"
-                 className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-600 dark:text-amber-300 border border-amber-400/40 rounded-xl transition-all text-xs font-bold shadow-2xs group cursor-pointer"
+                 className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-mahua-500/20 to-laterite-500/20 hover:from-mahua-500/30 hover:to-laterite-500/30 text-mahua-600 dark:text-mahua-300 border border-mahua-400/40 rounded-xl transition-all text-xs font-bold shadow-2xs group cursor-pointer"
                >
-                 <ShieldCheck className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
+                 <ShieldCheck className="w-3.5 h-3.5 text-mahua-500 group-hover:scale-110 transition-transform" />
                  <span className="hidden sm:inline">Admin Panel</span>
                </button>
              )}
@@ -3203,12 +3203,12 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                <button
                  onClick={() => setShowUserApprovalModal(true)}
                  title="उपयोगकर्ता अनुमोदन नियंत्रण (User Approvals)"
-                 className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-400/40 rounded-xl transition-all text-xs font-bold shadow-2xs group cursor-pointer"
+                 className="flex items-center gap-1.5 px-3 py-1.5 bg-mahua-500/10 hover:bg-mahua-500/20 text-mahua-600 dark:text-mahua-300 border border-mahua-400/40 rounded-xl transition-all text-xs font-bold shadow-2xs group cursor-pointer"
                >
-                 <UserCheck className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
+                 <UserCheck className="w-3.5 h-3.5 text-mahua-500 group-hover:scale-110 transition-transform" />
                  <span className="hidden sm:inline">अनुमोदन</span>
                  {pendingUsersCount > 0 && (
-                   <span className="px-1.5 py-0.2 bg-amber-500 text-slate-950 text-[10px] font-black rounded-full animate-pulse">
+                   <span className="px-1.5 py-0.2 bg-mahua-500 text-slate-950 text-[10px] font-black rounded-full animate-pulse">
                      {pendingUsersCount}
                    </span>
                  )}
@@ -3231,8 +3231,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
            <div className="flex flex-col h-full bg-[var(--sidebar-bg)] backdrop-blur-xl rounded-2xl border border-[var(--border)] shadow-[var(--shadow)] p-1.5 sm:p-2 overflow-y-auto overflow-x-hidden custom-scrollbar">
              {/* Top Section: Compact Badge / Navigation Header */}
              <div className="shrink-0 pb-2 border-b border-[var(--border)] mb-1.5 flex flex-col items-center justify-center w-full">
-               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-amber-500/20 border border-amber-400/30 flex items-center justify-center shadow-xs">
-                 <Sparkles className="w-4 h-4 text-amber-400" />
+               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-laterite-500/20 to-mahua-500/20 border border-mahua-400/30 flex items-center justify-center shadow-xs">
+                 <Sparkles className="w-4 h-4 text-mahua-400" />
                </div>
                <span className="text-[9px] font-bold text-[var(--primary)] tracking-wider uppercase mt-1 whitespace-nowrap">
                  मेन्यू
@@ -3318,7 +3318,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                  <div className="flex items-center justify-center shrink-0 relative">
                    <Keyboard className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
                    {isVirtualKeyboardOpen && (
-                     <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[var(--surface)]" />
+                     <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-laterite-400 ring-2 ring-[var(--surface)]" />
                    )}
                  </div>
                  <span className="text-[9.5px] sm:text-[10px] font-semibold leading-tight text-center whitespace-nowrap">
@@ -3357,24 +3357,24 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                   <div className="glass-gold-container w-full max-w-full 2xl:max-w-[1720px] mx-auto flex-1 flex flex-col relative rounded-2xl overflow-y-auto custom-scrollbar transition-all duration-300 shadow-xl">
                    
                     {/* Top Bar: Language Toggle with Sleek Neon-Gradient Highlights - Fixed Sticky Header */}
-                    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between py-2.5 px-3 sm:px-5 lg:px-6 border-b border-amber-500/20 bg-[#0A161E]/95 backdrop-blur-md gap-3 shrink-0 w-full rounded-t-2xl shadow-xs">
+                    <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between py-2.5 px-3 sm:px-5 lg:px-6 border-b border-mahua-500/20 bg-[#1C150F]/95 backdrop-blur-md gap-3 shrink-0 w-full rounded-t-2xl shadow-xs">
                      <div className="flex items-center gap-2">
                       {/* Source Language: Neon-Gradient Capsule (Auto Detect / Source) */}
-                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400 shadow-[0_0_14px_rgba(16,185,129,0.35)] hover:shadow-[0_0_22px_rgba(16,185,129,0.6)] transition-all">
+                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-laterite-400 via-sal-400 to-mahua-400 shadow-[0_0_14px_rgba(16,185,129,0.35)] hover:shadow-[0_0_22px_rgba(16,185,129,0.6)] transition-all">
                         <select 
                           value={sourceLang}
                           onChange={(e) => handleSourceLangChange(e.target.value)}
-                          className="bg-[#081720] hover:bg-[#0B212E] text-slate-100 px-3.5 py-1.5 rounded-[10px] text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer outline-none"
+                          className="bg-[#1A130D] hover:bg-[#241B13] text-slate-100 px-3.5 py-1.5 rounded-[10px] text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer outline-none"
                         >
-                          <option value="Auto Detect" className="bg-[#0B161D] text-emerald-300 font-bold">Auto Detect (हिंदी / संथाली)</option>
-                          <option value="Hindi" className="bg-[#0B161D] text-slate-100">Hindi (हिंदी)</option>
-                          <option value="Santali (Devanagari)" className="bg-[#0B161D] text-slate-100">Santali (संथाली देवनागरी)</option>
-                          <option value="Santali (Ol Chiki)" className="bg-[#0B161D] text-slate-100">Santali (ᱚᱞ ᱪᱤᱠᱤ / ओल चिकी)</option>
+                          <option value="Auto Detect" className="bg-[#1A130D] text-laterite-300 font-bold">Auto Detect (हिंदी / संथाली)</option>
+                          <option value="Hindi" className="bg-[#1A130D] text-slate-100">Hindi (हिंदी)</option>
+                          <option value="Santali (Devanagari)" className="bg-[#1A130D] text-slate-100">Santali (संथाली देवनागरी)</option>
+                          <option value="Santali (Ol Chiki)" className="bg-[#1A130D] text-slate-100">Santali (ᱚᱞ ᱪᱤᱠᱤ / ओल चिकी)</option>
                         </select>
                       </div>
                       
                       <button 
-                        className="p-2 bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-emerald-500/30 hover:to-amber-500/30 rounded-xl transition-all text-amber-300 hover:text-emerald-300 border border-amber-400/50 hover:border-emerald-400 hover:scale-105 active:rotate-180 duration-300 cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.25)]"
+                        className="p-2 bg-gradient-to-r from-mahua-500/20 to-laterite-500/20 hover:from-laterite-500/30 hover:to-mahua-500/30 rounded-xl transition-all text-mahua-300 hover:text-laterite-300 border border-mahua-400/50 hover:border-laterite-400 hover:scale-105 active:rotate-180 duration-300 cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.25)]"
                         onClick={() => {
                           const nextSrc = targetLang;
                           const nextTgt = sourceLang === 'Auto Detect'
@@ -3394,15 +3394,15 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       </button>
 
                       {/* Target Language: Neon-Gradient Capsule (Santali Devanagari / Ol Chiki / Hindi) */}
-                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-amber-400 via-emerald-400 to-teal-400 shadow-[0_0_14px_rgba(245,158,11,0.35)] hover:shadow-[0_0_22px_rgba(245,158,11,0.6)] transition-all">
+                      <div className="relative p-[1.5px] rounded-xl bg-gradient-to-r from-mahua-400 via-laterite-400 to-sal-400 shadow-[0_0_14px_rgba(245,158,11,0.35)] hover:shadow-[0_0_22px_rgba(245,158,11,0.6)] transition-all">
                         <select 
                           value={targetLang}
                           onChange={(e) => handleTargetLangChange(e.target.value)}
-                          className="bg-[#081720] hover:bg-[#0B212E] text-slate-100 px-3.5 py-1.5 rounded-[10px] text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer outline-none"
+                          className="bg-[#1A130D] hover:bg-[#241B13] text-slate-100 px-3.5 py-1.5 rounded-[10px] text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer outline-none"
                         >
-                          <option value="Santali (Devanagari)" className="bg-[#0B161D] text-amber-300 font-bold">Santali (संथाली देवनागरी)</option>
-                          <option value="Santali (Ol Chiki)" className="bg-[#0B161D] text-emerald-300 font-bold">Santali (ᱚᱞ ᱪᱤᱠᱤ / ओल चिकी)</option>
-                          <option value="Hindi" className="bg-[#0B161D] text-slate-100">Hindi (हिंदी)</option>
+                          <option value="Santali (Devanagari)" className="bg-[#1A130D] text-mahua-300 font-bold">Santali (संथाली देवनागरी)</option>
+                          <option value="Santali (Ol Chiki)" className="bg-[#1A130D] text-laterite-300 font-bold">Santali (ᱚᱞ ᱪᱤᱠᱤ / ओल चिकी)</option>
+                          <option value="Hindi" className="bg-[#1A130D] text-slate-100">Hindi (हिंदी)</option>
                         </select>
                       </div>
                     </div>
@@ -3411,14 +3411,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       <select 
                         value={translationMode}
                         onChange={(e) => setTranslationMode(e.target.value)}
-                        className="neon-selector px-3.5 py-1.5 rounded-xl border border-amber-500/30 text-[11px] font-bold text-amber-300 outline-none hover:border-amber-400 transition-all uppercase tracking-wider cursor-pointer shadow-xs"
+                        className="neon-selector px-3.5 py-1.5 rounded-xl border border-mahua-500/30 text-[11px] font-bold text-mahua-300 outline-none hover:border-mahua-400 transition-all uppercase tracking-wider cursor-pointer shadow-xs"
                       >
-                        <option value="General" className="bg-[#0B161D] text-slate-100">General / Meaning</option>
-                        <option value="Conversational" className="bg-[#0B161D] text-slate-100">Conversational</option>
-                        <option value="Formal/Official" className="bg-[#0B161D] text-slate-100">Formal / Official</option>
-                        <option value="Education" className="bg-[#0B161D] text-slate-100">Educational</option>
-                        <option value="Technical" className="bg-[#0B161D] text-slate-100">Technical</option>
-                        <option value="Literary" className="bg-[#0B161D] text-slate-100">Literary / Idioms</option>
+                        <option value="General" className="bg-[#1A130D] text-slate-100">General / Meaning</option>
+                        <option value="Conversational" className="bg-[#1A130D] text-slate-100">Conversational</option>
+                        <option value="Formal/Official" className="bg-[#1A130D] text-slate-100">Formal / Official</option>
+                        <option value="Education" className="bg-[#1A130D] text-slate-100">Educational</option>
+                        <option value="Technical" className="bg-[#1A130D] text-slate-100">Technical</option>
+                        <option value="Literary" className="bg-[#1A130D] text-slate-100">Literary / Idioms</option>
                       </select>
                     </div>
                   </div>
@@ -3428,11 +3428,11 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     <div className="flex-1 flex flex-col gap-2.5 relative h-full w-full min-h-0">
                       
                       {/* Top Phase: Input Section - Twin Card matched to Translation Output Area */}
-                      <div className="h-[120px] sm:h-[150px] relative solid-dark-output bg-[#081418] rounded-2xl border border-amber-500/25 p-4 sm:p-5 shadow-inner shrink-0 flex flex-col justify-between group focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all w-full">
+                      <div className="h-[120px] sm:h-[150px] relative solid-dark-output bg-[#17130F] rounded-2xl border border-mahua-500/25 p-4 sm:p-5 shadow-inner shrink-0 flex flex-col justify-between group focus-within:border-laterite-400/60 focus-within:ring-2 focus-within:ring-laterite-500/20 transition-all w-full">
                         {isExtracting && (
-                          <div className="absolute inset-0 z-50 bg-[#081418]/95 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center border border-cyan-400/40">
-                            <Scan className="w-8 h-8 text-cyan-400 animate-bounce mb-2" />
-                            <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                          <div className="absolute inset-0 z-50 bg-[#17130F]/95 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center border border-sal-400/40">
+                            <Scan className="w-8 h-8 text-sal-400 animate-bounce mb-2" />
+                            <div className="text-xs font-bold uppercase tracking-wider text-sal-300">
                               {uploadProgress || 'Extracting Text...'}
                             </div>
                           </div>
@@ -3488,21 +3488,21 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             }
                           }}
                           placeholder="यहाँ टाइप करें या बोलें..."
-                          className="w-full h-full bg-transparent resize-none outline-none text-xl text-slate-100 placeholder-slate-400 placeholder:text-slate-400 caret-emerald-400 font-semibold overflow-y-auto custom-scrollbar selection:bg-emerald-500/40 pb-6"
+                          className="w-full h-full bg-transparent resize-none outline-none text-xl text-slate-100 placeholder-slate-400 placeholder:text-slate-400 caret-laterite-400 font-semibold overflow-y-auto custom-scrollbar selection:bg-laterite-500/40 pb-6"
                         />
                         {(isListening || autoListen || interimSpeechText) && (
-                          <div className="absolute bottom-2 left-4 text-xs text-emerald-300 font-mono flex items-center gap-2 z-10 bg-[#0B1E26]/90 px-2.5 py-1 rounded-full border border-emerald-500/30 shadow-xs">
+                          <div className="absolute bottom-2 left-4 text-xs text-laterite-300 font-mono flex items-center gap-2 z-10 bg-[#0B1E26]/90 px-2.5 py-1 rounded-full border border-laterite-500/30 shadow-xs">
                             <span className="flex items-end gap-0.5 h-3">
                               <span
-                                className="w-1 bg-emerald-400 rounded-full transition-all duration-75"
+                                className="w-1 bg-laterite-400 rounded-full transition-all duration-75"
                                 style={{ height: `${Math.max(4, Math.min(12, Math.round((micVolume || 25) * 0.14)))}px` }}
                               />
                               <span
-                                className="w-1 bg-cyan-400 rounded-full transition-all duration-75"
+                                className="w-1 bg-sal-400 rounded-full transition-all duration-75"
                                 style={{ height: `${Math.max(5, Math.min(12, Math.round((micVolume || 35) * 0.18)))}px` }}
                               />
                               <span
-                                className="w-1 bg-amber-400 rounded-full transition-all duration-75"
+                                className="w-1 bg-mahua-400 rounded-full transition-all duration-75"
                                 style={{ height: `${Math.max(4, Math.min(12, Math.round((micVolume || 20) * 0.15)))}px` }}
                               />
                             </span>
@@ -3522,7 +3522,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                               sourceTextRef.current = converted;
                               setSourceText(converted);
                             }}
-                            className="absolute bottom-2 left-4 text-[11px] text-amber-300 hover:text-emerald-300 font-mono flex items-center gap-1.5 z-10 bg-[#0B1E26]/90 px-2.5 py-0.5 rounded-full border border-amber-500/30 cursor-pointer transition-colors"
+                            className="absolute bottom-2 left-4 text-[11px] text-mahua-300 hover:text-laterite-300 font-mono flex items-center gap-1.5 z-10 bg-[#0B1E26]/90 px-2.5 py-0.5 rounded-full border border-mahua-500/30 cursor-pointer transition-colors"
                             title="देवनागरी में बदलें (Space दबाएँ या यहाँ क्लिक करें)"
                           >
                             <span>देवनागरी: {enforceHindiDevanagariText(sourceText, sourceLang).slice(-35)}</span>
@@ -3544,7 +3544,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                               setInterimSpeechText('');
                               setTranslatedText('');
                             }}
-                            className="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-amber-400 transition-colors z-20 cursor-pointer rounded-lg hover:bg-slate-800/50"
+                            className="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-mahua-400 transition-colors z-20 cursor-pointer rounded-lg hover:bg-slate-800/50"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -3552,7 +3552,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         {attachments.length > 0 && (
                           <div className="absolute top-2 left-4 flex flex-wrap gap-2">
                              {attachments.map((a, i) => (
-                               <span key={i} className="text-[10px] bg-emerald-950/60 text-emerald-300 px-3 py-1 rounded-full border border-emerald-500/30 uppercase font-bold tracking-tight shadow-xs">
+                               <span key={i} className="text-[10px] bg-laterite-950/60 text-laterite-300 px-3 py-1 rounded-full border border-laterite-500/30 uppercase font-bold tracking-tight shadow-xs">
                                   {a.name}
                                 </span>
                              ))}
@@ -3562,23 +3562,23 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                       {/* Central Mic & Audio Waveform Section */}
                       <div className="flex items-center justify-center py-1 relative z-30 shrink-0 w-full">
-                        <div className="absolute w-full h-[1px] bg-gradient-to-r from-transparent via-amber-500/30 to-transparent -z-10"></div>
+                        <div className="absolute w-full h-[1px] bg-gradient-to-r from-transparent via-mahua-500/30 to-transparent -z-10"></div>
                         <div className="relative group/mic">
                           {/* Animated Waveform Pulse Rings */}
                           <div className={`absolute -inset-3 rounded-full pointer-events-none transition-all duration-700 ${
                             isListening || autoListen 
-                              ? 'mic-neon-pulse-ring bg-emerald-500/25 border border-emerald-400/40' 
+                              ? 'mic-neon-pulse-ring bg-laterite-500/25 border border-laterite-400/40' 
                               : micState === 'denied'
                               ? 'bg-rose-500/30'
-                              : 'bg-emerald-500/5 group-hover/mic:bg-emerald-500/15'
+                              : 'bg-laterite-500/5 group-hover/mic:bg-laterite-500/15'
                           }`}></div>
                           
                           <div className={`absolute -inset-1.5 rounded-full blur-[10px] transition-all duration-700 ${
                             isListening || autoListen 
-                              ? 'bg-emerald-400/40 opacity-100 scale-110' 
+                              ? 'bg-laterite-400/40 opacity-100 scale-110' 
                               : micState === 'denied'
                               ? 'bg-rose-500/40 opacity-100'
-                              : 'opacity-0 group-hover/mic:opacity-30 bg-emerald-400/20'
+                              : 'opacity-0 group-hover/mic:opacity-30 bg-laterite-400/20'
                           }`}></div>
 
                           <button
@@ -3598,28 +3598,28 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                               micState === 'denied'
                                 ? 'bg-rose-950 border-rose-500 text-rose-300 shadow-rose-900/30'
                                 : autoListen 
-                                ? 'bg-amber-950/80 border-amber-400 text-amber-300 shadow-amber-900/30 animate-pulse' 
+                                ? 'bg-mahua-950/80 border-mahua-400 text-mahua-300 shadow-mahua-900/30 animate-pulse' 
                                 : isListening 
-                                ? 'bg-emerald-500 border-emerald-300 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.8)]'
-                                : 'bg-[#081720] hover:bg-[#0B212E] border-2 border-emerald-400/60 shadow-[0_0_16px_rgba(16,185,129,0.45)] text-emerald-300 hover:scale-105'
+                                ? 'bg-laterite-500 border-laterite-300 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.8)]'
+                                : 'bg-[#1A130D] hover:bg-[#241B13] border-2 border-laterite-400/60 shadow-[0_0_16px_rgba(16,185,129,0.45)] text-laterite-300 hover:scale-105'
                             }`}
                           >
                             {micState === 'denied' || micState === 'unsupported' ? (
                               <MicOff className="w-5 h-5 text-rose-400" />
                             ) : autoListen ? (
-                              <MicOff className="w-5 h-5 text-amber-400 animate-pulse" />
+                              <MicOff className="w-5 h-5 text-mahua-400 animate-pulse" />
                             ) : (
-                              <Mic className={`w-5 h-5 ${isListening ? 'text-slate-950' : 'text-emerald-300'}`} />
+                              <Mic className={`w-5 h-5 ${isListening ? 'text-slate-950' : 'text-laterite-300'}`} />
                             )}
                           </button>
-                          <div className={`absolute -top-0 -right-0 w-3 h-3 rounded-full border-2 border-[#0B161D] ${
-                            micState === 'denied' ? 'bg-rose-500' : 'bg-emerald-400 shadow-[0_0_6px_#34D399]'
+                          <div className={`absolute -top-0 -right-0 w-3 h-3 rounded-full border-2 border-[#1A130D] ${
+                            micState === 'denied' ? 'bg-rose-500' : 'bg-laterite-400 shadow-[0_0_6px_#34D399]'
                           }`} />
                         </div>
                       </div>
 
                       {/* Bottom Phase: Output Section - Solid Clean Forest Dark Panel with Thin Gold Rim */}
-                      <div className="flex-[8] solid-dark-output bg-[#081418] rounded-2xl border border-amber-500/25 p-4 sm:p-6 lg:p-7 relative shadow-inner overflow-y-auto custom-scrollbar flex flex-col w-full min-h-[160px]">
+                      <div className="flex-[8] solid-dark-output bg-[#17130F] rounded-2xl border border-mahua-500/25 p-4 sm:p-6 lg:p-7 relative shadow-inner overflow-y-auto custom-scrollbar flex flex-col w-full min-h-[160px]">
                          {translatedText ? (
                              <div className="flex flex-col flex-1 pb-4 w-full">
                                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -3627,23 +3627,23 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    <button 
                                      onClick={() => setCostDashboardOpen(true)}
                                      title="Click to view Token Cost & Routing Telemetry"
-                                     className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0E1F29] hover:bg-[#132A38] border border-emerald-500/30 rounded-full text-xs font-mono text-emerald-300 font-bold shadow-xs transition-all cursor-pointer group"
+                                     className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0E1F29] hover:bg-[#132A38] border border-laterite-500/30 rounded-full text-xs font-mono text-laterite-300 font-bold shadow-xs transition-all cursor-pointer group"
                                    >
-                                     <Zap className="w-3.5 h-3.5 text-amber-400 animate-pulse group-hover:scale-125 transition-transform" />
+                                     <Zap className="w-3.5 h-3.5 text-mahua-400 animate-pulse group-hover:scale-125 transition-transform" />
                                      <span>{translationSpeed}</span>
                                    </button>
                                  )}
 
                                  {/* Dual Script Toggle when Santali is in output */}
                                  {(targetLang.includes('Santali') || isOlChiki(translatedText)) && (
-                                   <div className="inline-flex items-center gap-1 bg-[#091720] border border-amber-500/30 rounded-xl p-1 shadow-xs">
-                                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80 px-1.5">लिपि / Script:</span>
+                                   <div className="inline-flex items-center gap-1 bg-[#091720] border border-mahua-500/30 rounded-xl p-1 shadow-xs">
+                                     <span className="text-[10px] font-bold uppercase tracking-wider text-mahua-300/80 px-1.5">लिपि / Script:</span>
                                      <button
                                        type="button"
                                        onClick={() => setSantaliScriptMode('both')}
                                        className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                                          santaliScriptMode === 'both'
-                                           ? 'bg-gradient-to-r from-amber-500 to-emerald-400 text-slate-950 shadow-xs'
+                                           ? 'bg-gradient-to-r from-mahua-500 to-laterite-400 text-slate-950 shadow-xs'
                                            : 'text-slate-300 hover:text-white'
                                        }`}
                                      >
@@ -3654,7 +3654,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                        onClick={() => setSantaliScriptMode('deva')}
                                        className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                                          santaliScriptMode === 'deva'
-                                           ? 'bg-amber-400 text-slate-950 shadow-xs'
+                                           ? 'bg-mahua-400 text-slate-950 shadow-xs'
                                            : 'text-slate-300 hover:text-white'
                                        }`}
                                      >
@@ -3665,7 +3665,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                        onClick={() => setSantaliScriptMode('olchiki')}
                                        className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                                          santaliScriptMode === 'olchiki'
-                                           ? 'bg-emerald-400 text-slate-950 shadow-xs'
+                                           ? 'bg-laterite-400 text-slate-950 shadow-xs'
                                            : 'text-slate-300 hover:text-white'
                                        }`}
                                      >
@@ -3690,27 +3690,27 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                        <div 
                                          onClick={() => speakText(dual.deva, 'translated-text-speech')}
                                          title="Tap to pronounce in Santali (Sarvam Bulbul v3 / Ritu voice)"
-                                         className="group relative cursor-pointer hover:text-amber-200 transition-colors"
+                                         className="group relative cursor-pointer hover:text-mahua-200 transition-colors"
                                        >
                                          <div className="flex items-center justify-between mb-1">
-                                           <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400/80">संथाली देवनागरी (Devanagari):</span>
+                                           <span className="text-[10px] font-bold uppercase tracking-widest text-mahua-400/80">संथाली देवनागरी (Devanagari):</span>
                                          </div>
                                          <div className="markdown-body text-slate-100 font-semibold text-2xl md:text-3xl leading-relaxed whitespace-pre-wrap">
                                            {dual.deva}
                                          </div>
                                        </div>
 
-                                       <div className="p-4 rounded-xl bg-[#071922]/90 border border-emerald-500/35 shadow-inner">
+                                       <div className="p-4 rounded-xl bg-[#071922]/90 border border-laterite-500/35 shadow-inner">
                                          <div className="flex items-center justify-between mb-1.5">
-                                           <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
-                                             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                                           <span className="text-[10px] font-bold uppercase tracking-widest text-laterite-400 flex items-center gap-1.5">
+                                             <Sparkles className="w-3.5 h-3.5 text-mahua-400" />
                                              <span>ᱚᱞ ᱪᱤᱠᱤ ᱞᱤᱯᱤ (Authentic Ol Chiki Script)</span>
                                            </span>
                                            <div className="flex items-center gap-2">
                                              <button
                                                type="button"
                                                onClick={() => speakText(dual.olChiki, 'ol-chiki-speech')}
-                                               className="text-[11px] px-2 py-0.5 bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-500/30 text-emerald-300 rounded-md font-semibold cursor-pointer flex items-center gap-1"
+                                               className="text-[11px] px-2 py-0.5 bg-laterite-950/60 hover:bg-laterite-900 border border-laterite-500/30 text-laterite-300 rounded-md font-semibold cursor-pointer flex items-center gap-1"
                                                title="ᱚᱞ ᱪᱤᱠᱤ उच्चारण सुनें"
                                              >
                                                <Volume2 className="w-3 h-3" />
@@ -3722,7 +3722,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                                  navigator.clipboard.writeText(dual.olChiki);
                                                  showToast('Ol Chiki लिपि कॉपी हो गई!', 'success');
                                                }}
-                                               className="text-[11px] text-cyan-300 hover:text-cyan-100 underline font-semibold cursor-pointer"
+                                               className="text-[11px] text-sal-300 hover:text-sal-100 underline font-semibold cursor-pointer"
                                              >
                                                कॉपी
                                              </button>
@@ -3730,7 +3730,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                          </div>
                                          <div 
                                            onClick={() => speakText(dual.olChiki, 'ol-chiki-speech')}
-                                           className="text-emerald-200 font-semibold text-2xl md:text-3xl font-mono tracking-wider leading-relaxed select-all cursor-pointer hover:text-emerald-100 transition-colors"
+                                           className="text-laterite-200 font-semibold text-2xl md:text-3xl font-mono tracking-wider leading-relaxed select-all cursor-pointer hover:text-laterite-100 transition-colors"
                                            title="Tap to speak in Ol Chiki"
                                          >
                                            {dual.olChiki}
@@ -3746,7 +3746,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    <div 
                                       onClick={() => speakText(activeDisplay, 'translated-text-speech')}
                                       title="Tap to pronounce in Santali (Sarvam Bulbul v3 / Ritu voice)"
-                                      className="markdown-body text-slate-100 font-semibold text-2xl md:text-3xl lg:text-[2rem] leading-relaxed flex-1 cursor-pointer hover:text-emerald-300 transition-colors group relative w-full whitespace-pre-wrap"
+                                      className="markdown-body text-slate-100 font-semibold text-2xl md:text-3xl lg:text-[2rem] leading-relaxed flex-1 cursor-pointer hover:text-laterite-300 transition-colors group relative w-full whitespace-pre-wrap"
                                    >
                                       <Markdown
                                         components={{
@@ -3756,7 +3756,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                         {activeDisplay}
                                       </Markdown>
                                       {isTranslating && (
-                                         <span className="inline-block ml-2 w-4 h-8 bg-emerald-400 animate-pulse align-middle shadow-[0_0_8px_#34D399]"></span>
+                                         <span className="inline-block ml-2 w-4 h-8 bg-laterite-400 animate-pulse align-middle shadow-[0_0_8px_#34D399]"></span>
                                       )}
                                    </div>
                                  );
@@ -3764,14 +3764,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
 
 
-                               <div className="mt-6 border-t border-amber-500/20 pt-4 flex flex-wrap justify-end items-center gap-2 w-full">
+                               <div className="mt-6 border-t border-mahua-500/20 pt-4 flex flex-wrap justify-end items-center gap-2 w-full">
                                    <button 
                                      onClick={() => speakText(translatedText, 'translated-text-speech-btn')}
                                      title="सुनें (Audio)"
                                      className={`p-2.5 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
                                        speakingId === 'translated-text-speech-btn' || speakingId === 'translated-text-speech'
                                          ? 'bg-rose-950/80 border-rose-500 text-rose-300'
-                                         : 'bg-[#0E1F29] border-emerald-500/30 text-emerald-300 hover:bg-emerald-950/50'
+                                         : 'bg-[#0E1F29] border-laterite-500/30 text-laterite-300 hover:bg-laterite-950/50'
                                      }`}
                                    >
                                      {speakingId === 'translated-text-speech-btn' || speakingId === 'translated-text-speech' ? (
@@ -3781,28 +3781,28 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                        </>
                                      ) : (
                                        <>
-                                         <Volume2 className="w-4 h-4 text-emerald-400" />
+                                         <Volume2 className="w-4 h-4 text-laterite-400" />
                                          <span>सुनें</span>
                                        </>
                                      )}
                                    </button>
                                    <button 
                                      onClick={copyToClipboard}
-                                     className="p-2.5 bg-[#0E1F29] border border-amber-500/30 text-amber-300 hover:bg-amber-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
+                                     className="p-2.5 bg-[#0E1F29] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="कॉपी करें"
                                    >
-                                     {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                                     {copied ? <CheckCircle2 className="w-4 h-4 text-laterite-400" /> : <Copy className="w-4 h-4" />}
                                    </button>
                                    <button 
                                      onClick={saveToFavorites}
-                                     className="p-2.5 bg-[#0E1F29] border border-amber-500/30 text-amber-300 hover:bg-amber-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
+                                     className="p-2.5 bg-[#0E1F29] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="पसंदीदा में जोड़ें"
                                    >
                                      <Bookmark className="w-4 h-4" />
                                    </button>
                                    <button 
                                      onClick={downloadTranslation}
-                                     className="p-2.5 bg-[#0E1F29] border border-amber-500/30 text-amber-300 hover:bg-amber-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
+                                     className="p-2.5 bg-[#0E1F29] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="डाउनलोड करें"
                                    >
                                      <Download className="w-4 h-4" />
@@ -3811,19 +3811,19 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             </div>
                          ) : isTranslating ? (
                             <div className="space-y-6 flex flex-col items-center justify-center h-full">
-                              <div className="text-emerald-400 text-xs font-bold uppercase tracking-[0.2em] animate-pulse">Processing Translation</div>
+                              <div className="text-laterite-400 text-xs font-bold uppercase tracking-[0.2em] animate-pulse">Processing Translation</div>
                               <div className="w-full max-w-md space-y-3">
-                                <div className="h-3.5 bg-emerald-500/20 rounded-full w-2/3 animate-[pulse_1.5s_infinite] mx-auto"></div>
-                                <div className="h-3.5 bg-emerald-500/15 rounded-full w-full animate-[pulse_2s_infinite]"></div>
-                                <div className="h-3.5 bg-emerald-500/20 rounded-full w-1/2 animate-[pulse_2.5s_infinite] mx-auto"></div>
+                                <div className="h-3.5 bg-laterite-500/20 rounded-full w-2/3 animate-[pulse_1.5s_infinite] mx-auto"></div>
+                                <div className="h-3.5 bg-laterite-500/15 rounded-full w-full animate-[pulse_2s_infinite]"></div>
+                                <div className="h-3.5 bg-laterite-500/20 rounded-full w-1/2 animate-[pulse_2.5s_infinite] mx-auto"></div>
                               </div>
                             </div>
                          ) : (
                             <div className="flex flex-col items-center justify-center flex-1 text-center group py-6">
-                              <div className="w-16 h-16 rounded-2xl bg-[#0E1F29] border border-amber-500/30 flex items-center justify-center mb-4 shadow-[0_0_16px_rgba(245,158,11,0.1)] group-hover:scale-105 group-hover:border-emerald-400/60 transition-all duration-300">
-                                <Languages className="w-8 h-8 text-emerald-400 opacity-90" />
+                              <div className="w-16 h-16 rounded-2xl bg-[#0E1F29] border border-mahua-500/30 flex items-center justify-center mb-4 shadow-[0_0_16px_rgba(245,158,11,0.1)] group-hover:scale-105 group-hover:border-laterite-400/60 transition-all duration-300">
+                                <Languages className="w-8 h-8 text-laterite-400 opacity-90" />
                               </div>
-                              <span className="text-emerald-300 text-lg font-bold tracking-wide">अनुवाद यहाँ प्रदर्शित होगा</span>
+                              <span className="text-laterite-300 text-lg font-bold tracking-wide">अनुवाद यहाँ प्रदर्शित होगा</span>
                               <span className="text-xs text-slate-400 font-medium mt-1">लिखें, बोलें या स्कैन करें</span>
                             </div>
                          )}
@@ -3832,39 +3832,39 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                   </div>
 
                   {/* Actions Bar Footer with Sleek Neon Highlights */}
-                  <div className="px-3 sm:px-5 lg:px-6 py-2.5 border-t border-amber-500/20 bg-[#0A161E]/90 backdrop-blur-md rounded-b-2xl flex flex-wrap items-center justify-between gap-2.5 shrink-0 w-full">
+                  <div className="px-3 sm:px-5 lg:px-6 py-2.5 border-t border-mahua-500/20 bg-[#1C150F]/90 backdrop-blur-md rounded-b-2xl flex flex-wrap items-center justify-between gap-2.5 shrink-0 w-full">
                     <div className="flex items-center gap-4">
                       <div className="flex gap-2">
                          <input type="file" ref={fileInputRef} onChange={handleFileUpload} accept=".pdf,image/*,.txt" multiple className="hidden" />
-                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 shadow-[0_0_14px_rgba(6,182,212,0.35)] hover:shadow-[0_0_22px_rgba(6,182,212,0.65)] transition-all">
+                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-sal-400 via-sal-400 to-laterite-400 shadow-[0_0_14px_rgba(6,182,212,0.35)] hover:shadow-[0_0_22px_rgba(6,182,212,0.65)] transition-all">
                            <button 
                              onClick={() => fileInputRef.current?.click()}
-                             className="bg-[#081720] hover:bg-[#0C2230] text-cyan-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                             className="bg-[#1A130D] hover:bg-[#0C2230] text-sal-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                              title="फ़ाइल या दस्तावेज़ जोड़ें"
                            >
-                             <FilePlus className="w-4 h-4 text-cyan-400" /> ATTACH
+                             <FilePlus className="w-4 h-4 text-sal-400" /> ATTACH
                            </button>
                          </div>
 
                          <input type="file" ref={ocrInputRef} onChange={handleTextbookOCR} accept="image/*" className="hidden" />
-                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 shadow-[0_0_14px_rgba(245,158,11,0.35)] hover:shadow-[0_0_22px_rgba(245,158,11,0.65)] transition-all">
+                         <div className="p-[1px] rounded-xl bg-gradient-to-r from-mahua-400 via-orange-400 to-mahua-500 shadow-[0_0_14px_rgba(245,158,11,0.35)] hover:shadow-[0_0_22px_rgba(245,158,11,0.65)] transition-all">
                            <button 
                              onClick={() => ocrInputRef.current?.click()}
-                             className="bg-[#0E1B16] hover:bg-[#152B23] text-amber-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                             className="bg-[#0E1B16] hover:bg-[#152B23] text-mahua-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                              title="Unlimited-OCR: Scan & Extract Textbook Content"
                            >
-                             <Scan className="w-4 h-4 text-amber-400" /> SCAN TEXTBOOK
+                             <Scan className="w-4 h-4 text-mahua-400" /> SCAN TEXTBOOK
                            </button>
                          </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2.5">
-                       <div className="p-[1px] rounded-xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.55)] hover:shadow-[0_0_30px_rgba(16,185,129,0.85)] transition-all">
+                       <div className="p-[1px] rounded-xl bg-gradient-to-r from-laterite-400 via-sal-300 to-laterite-500 shadow-[0_0_20px_rgba(16,185,129,0.55)] hover:shadow-[0_0_30px_rgba(16,185,129,0.85)] transition-all">
                          <button 
                            onClick={() => handleTranslate()}
                            disabled={isTranslating || (!sourceText.trim() && attachments.length === 0)}
-                           className="bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-6 py-2.5 rounded-[11px] text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2.5 disabled:opacity-40 disabled:grayscale cursor-pointer"
+                           className="bg-gradient-to-r from-laterite-600 via-laterite-500 to-sal-600 hover:from-laterite-500 hover:to-sal-500 text-white px-6 py-2.5 rounded-[11px] text-xs font-extrabold uppercase tracking-wider transition-all active:scale-95 flex items-center gap-2.5 disabled:opacity-40 disabled:grayscale cursor-pointer"
                          >
                            {isTranslating ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Languages className="w-4 h-4 text-white" />}
                            अनुवाद करें
@@ -3949,7 +3949,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       </button>
                       
                       {dictSearch && dictValidation && dictValidation.score < 80 && (
-                        <div className="absolute right-20 top-1/2 -translate-y-1/2 flex items-center gap-1 text-amber-500">
+                        <div className="absolute right-20 top-1/2 -translate-y-1/2 flex items-center gap-1 text-mahua-500">
                            <AlertTriangle className="w-4 h-4" />
                         </div>
                       )}
@@ -4012,14 +4012,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     /* 1. DEFAULT STATE: SHOW ONLY WORD OF THE DAY (WITH USES & EXAMPLES) */
                     wordOfTheDay ? (
                       <div className="space-y-6 max-w-4xl mx-auto">
-                        <div className="bg-[var(--card-bg)]/85 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-amber-500/35 shadow-xl relative overflow-hidden group">
+                        <div className="bg-[var(--card-bg)]/85 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-mahua-500/35 shadow-xl relative overflow-hidden group">
                           {/* Ambient glow accent */}
-                          <div className="absolute -right-16 -top-16 w-52 h-52 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+                          <div className="absolute -right-16 -top-16 w-52 h-52 bg-mahua-500/10 rounded-full blur-3xl pointer-events-none" />
 
                           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                             <div className="flex items-center gap-2">
-                              <span className="px-3 py-1 bg-amber-500/15 text-amber-400 text-xs font-bold rounded-full border border-amber-500/30 uppercase tracking-widest flex items-center gap-1.5 shadow-xs">
-                                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                              <span className="px-3 py-1 bg-mahua-500/15 text-mahua-400 text-xs font-bold rounded-full border border-mahua-500/30 uppercase tracking-widest flex items-center gap-1.5 shadow-xs">
+                                <Sparkles className="w-3.5 h-3.5 text-mahua-400" />
                                 दिन का संथाली शब्द (Word of the Day)
                               </span>
                               <span className="px-2.5 py-0.5 bg-[var(--primary-subtle)] text-[var(--primary)] text-[10px] font-bold rounded-full uppercase tracking-wider border border-[var(--border)]">
@@ -4065,11 +4065,11 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                           {/* Meanings Grid */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-[var(--surface-sunken)]/70 rounded-2xl border border-[var(--border)] mb-5">
                             <div>
-                              <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block mb-1">हिंदी अर्थ (Hindi Meaning)</span>
+                              <span className="text-[10px] font-bold text-mahua-400 uppercase tracking-wider block mb-1">हिंदी अर्थ (Hindi Meaning)</span>
                               <p className="text-base font-bold text-[var(--text)]">{wordOfTheDay.hindi?.join(', ') || wordOfTheDay.definitions?.hindi || '—'}</p>
                             </div>
                             <div>
-                              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block mb-1">English Definition</span>
+                              <span className="text-[10px] font-bold text-laterite-400 uppercase tracking-wider block mb-1">English Definition</span>
                               <p className="text-base font-medium text-[var(--text)]">{wordOfTheDay.english?.join(', ') || wordOfTheDay.definitions?.english || '—'}</p>
                             </div>
                           </div>
@@ -4080,7 +4080,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             if (!wotdExamples || wotdExamples.length === 0) return null;
                             return (
                               <div className="mt-4 pt-4 border-t border-[var(--border)]/60">
-                                <h4 className="text-xs font-bold text-amber-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                                <h4 className="text-xs font-bold text-mahua-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
                                   <BookOpen className="w-3.5 h-3.5" />
                                   वाक्य प्रयोग (Uses & Examples)
                                 </h4>
@@ -4198,8 +4198,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                               </div>
                               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                                 {idx === 0 && (
-                                  <span className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold rounded-full border border-emerald-500/25 flex items-center gap-1 shadow-xs">
-                                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                                  <span className="px-2.5 py-0.5 bg-laterite-500/10 text-laterite-600 dark:text-laterite-400 text-[10px] font-bold rounded-full border border-laterite-500/25 flex items-center gap-1 shadow-xs">
+                                    <CheckCircle2 className="w-3 h-3 text-laterite-500" />
                                     <span>{entry.entry_id.startsWith('api') ? 'AI API 100% Match' : 'Local DB 100% Match'}</span>
                                   </span>
                                 )}
@@ -4211,11 +4211,11 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mt-3 pt-3 border-t border-[var(--border)]/60">
                               <div>
-                                <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block mb-1">हिंदी अर्थ (Hindi)</span>
+                                <span className="text-[10px] font-bold text-mahua-400 uppercase tracking-wider block mb-1">हिंदी अर्थ (Hindi)</span>
                                 <p className="text-[var(--text)] font-semibold">{entry.hindi?.join(', ') || entry.definitions?.hindi || '—'}</p>
                               </div>
                               <div>
-                                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block mb-1">English</span>
+                                <span className="text-[10px] font-bold text-laterite-400 uppercase tracking-wider block mb-1">English</span>
                                 <p className="text-[var(--text)] font-medium leading-relaxed">{entry.english?.join(', ') || entry.definitions?.english || '—'}</p>
                               </div>
                             </div>
@@ -4272,19 +4272,19 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                 exit={{ opacity: 0, scale: 0.95 }}
                 className="flex-1 digital-slate overflow-y-auto custom-scrollbar flex flex-col min-h-[500px] h-[calc(100vh-120px)]"
               >
-                <div className="p-4 border-b border-cyan-500/20 bg-slate-900/40">
+                <div className="p-4 border-b border-sal-500/20 bg-slate-900/40">
                   <div className="flex items-center gap-3">
-                    <div className="bg-cyan-500/20 p-2 rounded-lg">
-                      <Library className="w-6 h-6 text-cyan-300" />
+                    <div className="bg-sal-500/20 p-2 rounded-lg">
+                      <Library className="w-6 h-6 text-sal-300" />
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-cyan-50">व्याकरण (Grammar)</h2>
-                      <p className="text-sm font-medium text-cyan-200/50">संथाली भाषा की संरचना के नियम</p>
+                      <h2 className="text-xl font-bold text-sal-50">व्याकरण (Grammar)</h2>
+                      <p className="text-sm font-medium text-sal-200/50">संथाली भाषा की संरचना के नियम</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 scrollbar-hide space-y-8 text-cyan-100">
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6 scrollbar-hide space-y-8 text-sal-100">
                   {/* Interactive Bodding & Skrefsrud Morphology Engine & Playground */}
                   <React.Suspense fallback={<TabLoadingSkeleton />}>
                     <SantaliGrammarPlayground 
@@ -4293,32 +4293,32 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     />
                   </React.Suspense>
 
-                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-cyan-500/20">
-                    <h3 className="text-xl font-bold text-cyan-400 mb-4 border-b border-cyan-500/20 pb-2">1. वाक्य संरचना (Sentence Structure)</h3>
+                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-sal-500/20">
+                    <h3 className="text-xl font-bold text-sal-400 mb-4 border-b border-sal-500/20 pb-2">1. वाक्य संरचना (Sentence Structure)</h3>
                     <p className="mb-4">संथाली में वाक्यों की संरचना आम तौर पर <strong>SOV (Subject-Object-Verb / कर्ता-कर्म-क्रिया)</strong> होती है, जो हिंदी के काफी करीब है।</p>
-                    <div className="bg-cyan-900/20 p-4 rounded-xl">
-                      <p className="font-semibold text-cyan-50">उदाहरण:</p>
-                      <ul className="list-disc list-inside mt-2 space-y-2 text-sm text-cyan-200">
+                    <div className="bg-sal-900/20 p-4 rounded-xl">
+                      <p className="font-semibold text-sal-50">उदाहरण:</p>
+                      <ul className="list-disc list-inside mt-2 space-y-2 text-sm text-sal-200">
                         <li><strong>हिंदी:</strong> मैं खाना खा रहा हूँ। (कर्ता: मैं, कर्म: खाना, क्रिया: खा रहा हूँ)</li>
                         <li><strong>संथाली:</strong> इञ् दाकाञ् जोमेदा। (कर्ता: इञ् [मैं], कर्म: दाका [चावल/खाना], क्रिया: जोमेदा [खा रहा हूँ])</li>
                       </ul>
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-cyan-500/20">
-                    <h3 className="text-xl font-bold text-cyan-400 mb-4 border-b border-cyan-500/20 pb-2">2. सर्वनाम (Pronouns)</h3>
+                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-sal-500/20">
+                    <h3 className="text-xl font-bold text-sal-400 mb-4 border-b border-sal-500/20 pb-2">2. सर्वनाम (Pronouns)</h3>
                     <p className="mb-4">संथाली में सर्वनाम तीन वचनों (एकवचन, द्विवचन, बहुवचन) में होते हैं और 'हम' (We) के लिए दो भेद (Inclusive - श्रोता सहित, Exclusive - श्रोता रहित) होते हैं।</p>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-cyan-500/30 text-cyan-300">
+                          <tr className="border-b border-sal-500/30 text-sal-300">
                             <th className="py-2.5 pr-4 font-semibold">स्थिति</th>
                             <th className="py-2.5 px-4 font-semibold">एकवचन (1)</th>
                             <th className="py-2.5 px-4 font-semibold">द्विवचन (2)</th>
                             <th className="py-2.5 pl-4 font-semibold">बहुवचन (3+)</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-cyan-500/10">
+                        <tbody className="divide-y divide-sal-500/10">
                           <tr>
                             <td className="py-3 pr-4 font-medium">प्रथम पुरुष (I/We)</td>
                             <td className="py-3 px-4">इञ् (मैं)</td>
@@ -4342,27 +4342,27 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-cyan-500/20">
-                    <h3 className="text-xl font-bold text-cyan-400 mb-4 border-b border-cyan-500/20 pb-2">3. क्रिया रूप और काल (Verb Conjugation & Tenses)</h3>
+                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-sal-500/20">
+                    <h3 className="text-xl font-bold text-sal-400 mb-4 border-b border-sal-500/20 pb-2">3. क्रिया रूप और काल (Verb Conjugation & Tenses)</h3>
                     <p className="mb-4">संथाली में क्रिया के अंत में प्रत्यय (suffixes) लगाकर काल और कर्ता को दर्शाया जाता है। कर्ता का सूचक (जैसे 'ञ्' "मैं" के लिए) अक्सर क्रिया के साथ जुड़ जाता है।</p>
                     <div className="space-y-4">
-                      <div className="bg-cyan-900/20 p-4 rounded-xl border-l-2 border-cyan-400 text-sm">
-                        <strong className="text-cyan-100 block mb-1">वर्तमान काल (Present Tense) - 'जोम' (खाना):</strong>
-                        <ul className="list-disc list-inside mt-1 space-y-1 text-cyan-200">
+                      <div className="bg-sal-900/20 p-4 rounded-xl border-l-2 border-sal-400 text-sm">
+                        <strong className="text-sal-100 block mb-1">वर्तमान काल (Present Tense) - 'जोम' (खाना):</strong>
+                        <ul className="list-disc list-inside mt-1 space-y-1 text-sal-200">
                           <li>इञ् दाकाञ् जोमेदा (मैं खाना खा रहा हूँ / खाता हूँ)</li>
                           <li>आम दाकाम जोमेदा (तुम खाना खा रहे हो)</li>
                         </ul>
                       </div>
-                      <div className="bg-cyan-900/20 p-4 rounded-xl border-l-2 border-amber-400 text-sm">
-                        <strong className="text-amber-100 block mb-1">भूतकाल (Past Tense) - 'जोम' (खाना):</strong>
-                        <ul className="list-disc list-inside mt-1 space-y-1 text-amber-200/80">
+                      <div className="bg-sal-900/20 p-4 rounded-xl border-l-2 border-mahua-400 text-sm">
+                        <strong className="text-mahua-100 block mb-1">भूतकाल (Past Tense) - 'जोम' (खाना):</strong>
+                        <ul className="list-disc list-inside mt-1 space-y-1 text-mahua-200/80">
                           <li>इञ् दाकाञ् जोमकेदा (मैंने खाना खाया)</li>
                           <li>आम दाकाम जोमकेदा (तुमने खाना खाया)</li>
                         </ul>
                       </div>
-                      <div className="bg-cyan-900/20 p-4 rounded-xl border-l-2 border-emerald-400 text-sm">
-                        <strong className="text-emerald-100 block mb-1">भविष्य काल (Future Tense) - 'जोम' (खाना):</strong>
-                        <ul className="list-disc list-inside mt-1 space-y-1 text-emerald-200/80">
+                      <div className="bg-sal-900/20 p-4 rounded-xl border-l-2 border-laterite-400 text-sm">
+                        <strong className="text-laterite-100 block mb-1">भविष्य काल (Future Tense) - 'जोम' (खाना):</strong>
+                        <ul className="list-disc list-inside mt-1 space-y-1 text-laterite-200/80">
                           <li>इञ् दाकाञ् जोमा (मैं खाना खाऊंगा)</li>
                           <li>आम दाकाम जोमा (तुम खाना खाओगे)</li>
                         </ul>
@@ -4370,14 +4370,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     </div>
                   </div>
 
-                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-cyan-500/20">
-                    <h3 className="text-xl font-bold text-cyan-400 mb-4 border-b border-cyan-500/20 pb-2">4. कारक (Noun Cases)</h3>
+                  <div className="bg-slate-900/40 p-6 rounded-2xl border border-sal-500/20">
+                    <h3 className="text-xl font-bold text-sal-400 mb-4 border-b border-sal-500/20 pb-2">4. कारक (Noun Cases)</h3>
                     <p className="mb-4">संथाली में संज्ञा के साथ विशेष प्रत्यय जोड़कर कारक का निर्माण किया जाता है (जैसे हिंदी में 'का/की', 'को', 'में' इत्यादि)।</p>
-                    <ul className="space-y-3 text-sm text-cyan-200">
-                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-cyan-50">सम्बन्ध (-रेयाक् / -आक्):</span><span>दारे रेयाक् साकाम (पेड़ का पत्ता)</span></li>
-                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-cyan-50">अधिकरण (-रे):</span><span>ओड़ाक् रे (घर में)</span></li>
-                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-cyan-50">दिशा/को (-ठेन):</span><span>इञ् ठेन हिजुक् मे (मेरे पास आओ)</span></li>
-                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-cyan-50">से (-खोन):</span><span>ओड़ाक् खोन (घर से)</span></li>
+                    <ul className="space-y-3 text-sm text-sal-200">
+                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-sal-50">सम्बन्ध (-रेयाक् / -आक्):</span><span>दारे रेयाक् साकाम (पेड़ का पत्ता)</span></li>
+                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-sal-50">अधिकरण (-रे):</span><span>ओड़ाक् रे (घर में)</span></li>
+                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-sal-50">दिशा/को (-ठेन):</span><span>इञ् ठेन हिजुक् मे (मेरे पास आओ)</span></li>
+                      <li className="flex gap-4 items-start"><span className="w-24 flex-shrink-0 font-bold text-sal-50">से (-खोन):</span><span>ओड़ाक् खोन (घर से)</span></li>
                     </ul>
                   </div>
 
@@ -4539,28 +4539,28 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
               onClick={(e) => e.stopPropagation()}
               className="digital-slate max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl cursor-default"
             >
-              <div className="p-4 border-b border-cyan-500/20 flex justify-between items-center bg-slate-900/80 shrink-0">
-                <h3 className="font-semibold text-cyan-50 flex items-center gap-2 text-base sm:text-lg">
-                  <Settings className="w-5 h-5 text-cyan-400" />
+              <div className="p-4 border-b border-sal-500/20 flex justify-between items-center bg-slate-900/80 shrink-0">
+                <h3 className="font-semibold text-sal-50 flex items-center gap-2 text-base sm:text-lg">
+                  <Settings className="w-5 h-5 text-sal-400" />
                   System Configuration
                 </h3>
                 <button 
                   type="button"
                   onClick={() => setSettingsModal(false)} 
                   aria-label="Close Settings"
-                  className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-cyan-500/30 text-cyan-300 hover:text-white transition-all shadow-md flex items-center justify-center group"
+                  className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-sal-500/30 text-sal-300 hover:text-white transition-all shadow-md flex items-center justify-center group"
                 >
                   <X className="w-5 h-5 group-hover:scale-110 transition-transform" />
                 </button>
               </div>
 
               <div className="p-6 bg-slate-900/20 overflow-y-auto flex-1 space-y-6 custom-scrollbar">
-                <div className="bg-cyan-900/20 p-4 rounded-xl border border-cyan-500/30">
+                <div className="bg-sal-900/20 p-4 rounded-xl border border-sal-500/30">
                   <div className="flex items-center gap-3 mb-2">
-                    <Sparkles className="w-5 h-5 text-cyan-400" />
-                    <h4 className="font-semibold text-cyan-50">Gemini API Key (Custom)</h4>
+                    <Sparkles className="w-5 h-5 text-sal-400" />
+                    <h4 className="font-semibold text-sal-50">Gemini API Key (Custom)</h4>
                   </div>
-                  <p className="text-sm text-cyan-200/70 mb-4">
+                  <p className="text-sm text-sal-200/70 mb-4">
                     Provide your own Google Gemini API key to avoid rate limits on the public preview tier.
                   </p>
                   <div>
@@ -4569,24 +4569,24 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       value={customGeminiKey}
                       onChange={(e) => setCustomGeminiKey(e.target.value)}
                       placeholder="Enter Gemini API Key"
-                      className="w-full bg-slate-900/50 border border-cyan-500/30 text-white rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-cyan-500"
+                      className="w-full bg-slate-900/50 border border-sal-500/30 text-white rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-sal-500"
                     />
                   </div>
                 </div>
 
-                <div className="bg-emerald-950/30 p-4 rounded-xl border border-emerald-500/30">
+                <div className="bg-laterite-950/30 p-4 rounded-xl border border-laterite-500/30">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
-                      <Zap className="w-5 h-5 text-emerald-400" />
-                      <h4 className="font-semibold text-cyan-50">Sarvam AI API Key</h4>
+                      <Zap className="w-5 h-5 text-laterite-400" />
+                      <h4 className="font-semibold text-sal-50">Sarvam AI API Key</h4>
                     </div>
                     {sarvamApiKey && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-laterite-500/20 text-laterite-300 border border-laterite-500/30">
                         Configured
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-cyan-200/70 mb-4">
+                  <p className="text-sm text-sal-200/70 mb-4">
                     Provide your Sarvam AI API Key for ultra-fast Indic language translation, speech recognition (STT), and Indic voice synthesis models.
                   </p>
                   <div className="relative">
@@ -4595,13 +4595,13 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       value={sarvamApiKey}
                       onChange={(e) => setSarvamApiKey(e.target.value)}
                       placeholder="Enter Sarvam API Key (e.g., srvm-...)"
-                      className="w-full bg-slate-900/50 border border-emerald-500/30 text-white rounded-xl px-4 py-2 pr-10 outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full bg-slate-900/50 border border-laterite-500/30 text-white rounded-xl px-4 py-2 pr-10 outline-none focus:ring-2 focus:ring-laterite-500"
                     />
                     {sarvamApiKey && (
                       <button 
                         type="button" 
                         onClick={() => setSarvamApiKey('')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-cyan-400/60 hover:text-rose-400 text-xs font-semibold"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-sal-400/60 hover:text-rose-400 text-xs font-semibold"
                       >
                         Clear
                       </button>
@@ -4667,11 +4667,11 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                 {/* Frontend DB enrichment & Notebook Pipeline cards removed under backend-only corpus policy */}
 
-                <div className="bg-cyan-950/40 p-4 rounded-xl border border-cyan-400/40">
+                <div className="bg-sal-950/40 p-4 rounded-xl border border-sal-400/40">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
-                      <Volume2 className="w-5 h-5 text-cyan-300" />
-                      <h4 className="font-semibold text-cyan-50">Santali Phonetic TTS Engine</h4>
+                      <Volume2 className="w-5 h-5 text-sal-300" />
+                      <h4 className="font-semibold text-sal-50">Santali Phonetic TTS Engine</h4>
                     </div>
                     {(() => {
                       const engineStatus = santaliTTS.getActiveEngineStatus();
@@ -4682,14 +4682,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       );
                     })()}
                   </div>
-                  <p className="text-xs text-cyan-200/70 mb-4">
+                  <p className="text-xs text-sal-200/70 mb-4">
                     Custom phonetic synthesizer tuned for Santali glottal stops ( checked vowels / ः ), Devanagari script transliteration, and rhythmic postposition prosody.
                   </p>
                   
-                  <div className="space-y-4 text-xs text-cyan-100">
+                  <div className="space-y-4 text-xs text-sal-100">
                     {/* Voice Engine Preference */}
                     <div>
-                      <label className="block text-[11px] font-bold text-cyan-300 uppercase tracking-wider mb-1.5">
+                      <label className="block text-[11px] font-bold text-sal-300 uppercase tracking-wider mb-1.5">
                         Voice Engine (ध्वनि इंजन)
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -4709,12 +4709,12 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             }}
                             className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               ttsSettings.engine === eng.id
-                                ? 'bg-cyan-500/25 border-cyan-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.3)]'
-                                : 'bg-slate-900/60 border-cyan-500/20 text-cyan-200/70 hover:bg-slate-800'
+                                ? 'bg-sal-500/25 border-sal-400 text-white shadow-[0_0_12px_rgba(6,182,212,0.3)]'
+                                : 'bg-slate-900/60 border-sal-500/20 text-sal-200/70 hover:bg-slate-800'
                             }`}
                           >
                             <div className="font-bold text-xs">{eng.label}</div>
-                            <div className="text-[10px] text-cyan-300/60 mt-0.5">{eng.desc}</div>
+                            <div className="text-[10px] text-sal-300/60 mt-0.5">{eng.desc}</div>
                           </button>
                         ))}
                       </div>
@@ -4722,7 +4722,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                     {/* Speaker Voice Persona */}
                     <div>
-                      <label className="block text-[11px] font-bold text-cyan-300 uppercase tracking-wider mb-1.5">
+                      <label className="block text-[11px] font-bold text-sal-300 uppercase tracking-wider mb-1.5">
                         Native Voice Persona (बुलबुल एवं स्वर चयन)
                       </label>
                       <select
@@ -4732,7 +4732,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                           setTtsSettings(updated);
                           santaliTTS.setSpeaker(e.target.value);
                         }}
-                        className="w-full bg-slate-900 border border-cyan-500/30 text-white rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-1 focus:ring-cyan-400 cursor-pointer"
+                        className="w-full bg-slate-900 border border-sal-500/30 text-white rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-1 focus:ring-sal-400 cursor-pointer"
                       >
                         {SARVAM_SPEAKERS.map((spk) => (
                           <option key={spk.id} value={spk.id} className="bg-slate-950 text-white">
@@ -4745,7 +4745,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     <div>
                       <div className="flex justify-between mb-1">
                         <span>Speech Pace / Cadence (गति)</span>
-                        <span className="text-cyan-300 font-mono">{ttsSettings.rate.toFixed(2)}x</span>
+                        <span className="text-sal-300 font-mono">{ttsSettings.rate.toFixed(2)}x</span>
                       </div>
                       <input 
                         type="range" 
@@ -4754,14 +4754,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         step="0.02" 
                         value={ttsSettings.rate}
                         onChange={(e) => setTtsSettings({ ...ttsSettings, rate: parseFloat(e.target.value) })}
-                        className="w-full accent-cyan-400 bg-slate-800 rounded-lg cursor-pointer"
+                        className="w-full accent-sal-400 bg-slate-800 rounded-lg cursor-pointer"
                       />
                     </div>
 
                     <div>
                       <div className="flex justify-between mb-1">
                         <span>Voice Pitch Tone (सुर)</span>
-                        <span className="text-cyan-300 font-mono">{ttsSettings.pitch.toFixed(2)}x</span>
+                        <span className="text-sal-300 font-mono">{ttsSettings.pitch.toFixed(2)}x</span>
                       </div>
                       <input 
                         type="range" 
@@ -4770,17 +4770,17 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         step="0.05" 
                         value={ttsSettings.pitch}
                         onChange={(e) => setTtsSettings({ ...ttsSettings, pitch: parseFloat(e.target.value) })}
-                        className="w-full accent-cyan-400 bg-slate-800 rounded-lg cursor-pointer"
+                        className="w-full accent-sal-400 bg-slate-800 rounded-lg cursor-pointer"
                       />
                     </div>
 
-                    <div className="pt-2 border-t border-cyan-500/20 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-cyan-200/80 font-medium">Test Native Pronunciation:</span>
+                    <div className="pt-2 border-t border-sal-500/20 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sal-200/80 font-medium">Test Native Pronunciation:</span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => speakText('जोहार! इञाः बोहोः हासु काना। दाः ञूँ मे।', 'tts-test-deva')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 rounded-lg border border-amber-400/30 transition-colors text-xs font-medium cursor-pointer"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-mahua-500/20 hover:bg-mahua-500/30 text-mahua-200 rounded-lg border border-mahua-400/30 transition-colors text-xs font-medium cursor-pointer"
                         >
                           {speakingId === 'tts-test-deva' ? (
                             <>
@@ -4789,7 +4789,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             </>
                           ) : (
                             <>
-                              <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+                              <Volume2 className="w-3.5 h-3.5 text-mahua-400" />
                               <span>देवनागरी सुनें</span>
                             </>
                           )}
@@ -4797,7 +4797,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         <button
                           type="button"
                           onClick={() => speakText('ᱡᱚᱦᱟᱨ! ᱤᱧᱟᱜ ᱵᱚᱦᱚᱜ ᱦᱟᱹᱥᱩ ᱠᱟᱱᱟ᱾ ᱫᱟᱜ ᱧᱩᱭ ᱢᱮ᱾', 'tts-test-olchiki')}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 rounded-lg border border-emerald-400/30 transition-colors text-xs font-medium cursor-pointer"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-laterite-500/20 hover:bg-laterite-500/30 text-laterite-200 rounded-lg border border-laterite-400/30 transition-colors text-xs font-medium cursor-pointer"
                         >
                           {speakingId === 'tts-test-olchiki' ? (
                             <>
@@ -4806,7 +4806,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             </>
                           ) : (
                             <>
-                              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                              <Volume2 className="w-3.5 h-3.5 text-laterite-400" />
                               <span>ᱚᱞ ᱪᱤᱠᱤ सुनें</span>
                             </>
                           )}
@@ -4848,21 +4848,21 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
               {/* Browser Extension Card */}
               {showExtensionCard && (
-                <div className="bg-sky-950/30 mx-6 mb-6 p-4 rounded-xl border border-sky-500/30">
+                <div className="bg-sal-950/30 mx-6 mb-6 p-4 rounded-xl border border-sal-500/30">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
-                      <Globe className="w-5 h-5 text-sky-400" />
-                      <h4 className="font-semibold text-sky-50">Bhasha Deep: Universal Santali Web Translator (MV3 Extension)</h4>
+                      <Globe className="w-5 h-5 text-sal-400" />
+                      <h4 className="font-semibold text-sal-50">Bhasha Deep: Universal Santali Web Translator (MV3 Extension)</h4>
                     </div>
                     <button 
                       onClick={() => setShowExtensionCard(false)}
-                      className="text-sky-300 hover:text-white p-1 rounded-lg hover:bg-sky-900/40 transition-colors cursor-pointer"
+                      className="text-sal-300 hover:text-white p-1 rounded-lg hover:bg-sal-900/40 transition-colors cursor-pointer"
                       title="Close section"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <p className="text-sm text-sky-200/70 mb-4">
+                  <p className="text-sm text-sal-200/70 mb-4">
                     किसी भी वेबपेज को ब्लॉक-स्तरीय SOV व्याकरण, 0ms लोकल कैशे और 3-Stage Hybrid इंजन द्वारा संथाली (देवनागरी एवं ᱚᱞ ᱪᱤᱠᱤ) में अनुवाद करने के लिए क्रोम एक्सटेंशन डाउनलोड करें।
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2.5">
@@ -4872,26 +4872,26 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         await downloadBhashaDeepExtensionZip();
                         showToast('bhasha-deep-santali-extension.zip सफलतापूर्वक डाउनलोड हुआ!', 'success');
                       }}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-sky-600 to-emerald-600 hover:from-sky-500 hover:to-emerald-500 text-white rounded-xl transition-all font-bold text-sm shadow-lg shadow-sky-950/40 cursor-pointer"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-sal-600 to-laterite-600 hover:from-sal-500 hover:to-laterite-500 text-white rounded-xl transition-all font-bold text-sm shadow-lg shadow-sal-950/40 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       1-Click Download .ZIP
                     </button>
                     <button 
                       onClick={() => { setSettingsModal(false); setExtensionModalOpen(true); }}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-500/50 rounded-xl transition-all font-medium text-sm shadow-lg shadow-sky-950/40 cursor-pointer"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-sal-600/30 hover:bg-sal-600/50 text-sal-200 border border-sal-500/50 rounded-xl transition-all font-medium text-sm shadow-lg shadow-sal-950/40 cursor-pointer"
                     >
-                      <Globe className="w-4 h-4 text-sky-400" />
+                      <Globe className="w-4 h-4 text-sal-400" />
                       Open Extension Studio & Simulator
                     </button>
                   </div>
                 </div>
               )}
 
-              <div className="p-4 border-t border-cyan-500/20 bg-slate-900/80 flex justify-end gap-3 shrink-0">
+              <div className="p-4 border-t border-sal-500/20 bg-slate-900/80 flex justify-end gap-3 shrink-0">
                 <button 
                   onClick={() => setSettingsModal(false)}
-                  className="px-4 py-2 text-cyan-400 hover:bg-cyan-900/50 rounded-lg font-medium transition-colors"
+                  className="px-4 py-2 text-sal-400 hover:bg-sal-900/50 rounded-lg font-medium transition-colors"
                 >
                   Cancel
                 </button>
@@ -4921,47 +4921,47 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="digital-slate max-w-2xl w-full overflow-hidden shadow-2xl border border-cyan-500/40 rounded-2xl my-8"
+              className="digital-slate max-w-2xl w-full overflow-hidden shadow-2xl border border-sal-500/40 rounded-2xl my-8"
             >
-              <div className="p-4 border-b border-cyan-500/20 flex justify-between items-center bg-slate-900/80">
-                <h3 className="font-bold text-cyan-50 flex items-center gap-2 text-base sm:text-lg">
-                  <Sparkles className="w-5 h-5 text-emerald-400" />
+              <div className="p-4 border-b border-sal-500/20 flex justify-between items-center bg-slate-900/80">
+                <h3 className="font-bold text-sal-50 flex items-center gap-2 text-base sm:text-lg">
+                  <Sparkles className="w-5 h-5 text-laterite-400" />
                   Teach AI Model / Input Text & Markdown Knowledge Base
                 </h3>
                 <button 
                   onClick={() => setTeachModalOpen(false)}
-                  className="text-cyan-500/60 hover:text-cyan-300 p-1 rounded-lg"
+                  className="text-sal-500/60 hover:text-sal-300 p-1 rounded-lg"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="p-6 bg-slate-900/60 space-y-5">
-                <p className="text-xs text-cyan-200/80 leading-relaxed">
+                <p className="text-xs text-sal-200/80 leading-relaxed">
                   उपयोगकर्ता द्वारा अपलोड की गई <strong>.txt</strong> और <strong>.md</strong> फ़ाइलों या सीधे दर्ज किए गए व्याकरण नियमों को मॉडल तुरंत सीख लेता है और सभी अनुवादों में Ground Truth के रूप में प्रयोग करता है।
                 </p>
 
                 {/* Sub-tab selection */}
-                <div className="flex rounded-xl bg-slate-950/80 p-1 border border-cyan-500/20 gap-1 text-xs font-semibold">
+                <div className="flex rounded-xl bg-slate-950/80 p-1 border border-sal-500/20 gap-1 text-xs font-semibold">
                   <button
                     onClick={() => setActiveTeachTab('file')}
-                    className={`flex-1 py-2 rounded-lg flex items-center justify-center gap-2 transition-all ${activeTeachTab === 'file' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm' : 'text-cyan-200/60 hover:text-cyan-200'}`}
+                    className={`flex-1 py-2 rounded-lg flex items-center justify-center gap-2 transition-all ${activeTeachTab === 'file' ? 'bg-sal-500/20 text-sal-300 border border-sal-500/40 shadow-sm' : 'text-sal-200/60 hover:text-sal-200'}`}
                   >
-                    <Upload className="w-4 h-4 text-emerald-400" />
+                    <Upload className="w-4 h-4 text-laterite-400" />
                     .txt / .md फ़ाइल अपलोड
                   </button>
                   <button
                     onClick={() => setActiveTeachTab('paste')}
-                    className={`flex-1 py-2 rounded-lg flex items-center justify-center gap-2 transition-all ${activeTeachTab === 'paste' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm' : 'text-cyan-200/60 hover:text-cyan-200'}`}
+                    className={`flex-1 py-2 rounded-lg flex items-center justify-center gap-2 transition-all ${activeTeachTab === 'paste' ? 'bg-sal-500/20 text-sal-300 border border-sal-500/40 shadow-sm' : 'text-sal-200/60 hover:text-sal-200'}`}
                   >
-                    <FileCode className="w-4 h-4 text-amber-400" />
+                    <FileCode className="w-4 h-4 text-mahua-400" />
                     मार्कडाउन नोट्स चिपकाएं
                   </button>
                   <button
                     onClick={() => setActiveTeachTab('single')}
-                    className={`flex-1 py-2 rounded-lg flex items-center justify-center gap-2 transition-all ${activeTeachTab === 'single' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm' : 'text-cyan-200/60 hover:text-cyan-200'}`}
+                    className={`flex-1 py-2 rounded-lg flex items-center justify-center gap-2 transition-all ${activeTeachTab === 'single' ? 'bg-sal-500/20 text-sal-300 border border-sal-500/40 shadow-sm' : 'text-sal-200/60 hover:text-sal-200'}`}
                   >
-                    <PlusCircle className="w-4 h-4 text-cyan-400" />
+                    <PlusCircle className="w-4 h-4 text-sal-400" />
                     एकल वाक्य इनपुट
                   </button>
                 </div>
@@ -4969,7 +4969,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                 {/* Tab 1: File Upload */}
                 {activeTeachTab === 'file' && (
                   <div className="space-y-4">
-                    <div className="border-2 border-dashed border-cyan-500/30 rounded-2xl p-6 text-center bg-slate-950/40 hover:bg-slate-950/60 transition-colors relative group">
+                    <div className="border-2 border-dashed border-sal-500/30 rounded-2xl p-6 text-center bg-slate-950/40 hover:bg-slate-950/60 transition-colors relative group">
                       <input 
                         type="file" 
                         accept=".txt,.md,.markdown,.csv"
@@ -4982,14 +4982,14 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         }}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                       />
-                      <Upload className="w-10 h-10 text-emerald-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
-                      <p className="text-sm font-bold text-cyan-200">
+                      <Upload className="w-10 h-10 text-laterite-400 mx-auto mb-2 group-hover:scale-110 transition-transform" />
+                      <p className="text-sm font-bold text-sal-200">
                         यहाँ .txt या .md फ़ाइलें ड्राप करें या ब्राउज़ करने के लिए क्लिक करें
                       </p>
-                      <p className="text-xs text-cyan-200/50 mt-1">
+                      <p className="text-xs text-sal-200/50 mt-1">
                         समर्थित प्रारूप: Markdown (.md), Plain Text (.txt), CSV Data (.csv)
                       </p>
-                      <div className="mt-3 inline-flex items-center gap-2 text-[11px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 px-3 py-1 rounded-full">
+                      <div className="mt-3 inline-flex items-center gap-2 text-[11px] bg-laterite-500/10 border border-laterite-500/30 text-laterite-300 px-3 py-1 rounded-full">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         स्वचालित टेबल एवं सूची नियम निष्कर्षण चालू
                       </div>
@@ -5000,7 +5000,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                 {/* Tab 2: Paste Raw Markdown */}
                 {activeTeachTab === 'paste' && (
                   <div className="space-y-3">
-                    <label className="block text-xs font-semibold text-cyan-200">
+                    <label className="block text-xs font-semibold text-sal-200">
                       संथाली-हिंदी व्याकरण मार्कडाउन नोट्स या तालिका चिपकाएं (.md content)
                     </label>
                     <textarea 
@@ -5008,12 +5008,12 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       value={rawMdInput}
                       onChange={(e) => setRawMdInput(e.target.value)}
                       placeholder={`उदा:\n| Hindi | Santali |\n| --- | --- |\n| पानी | दाः |\n| घर | ओड़ाक् |\n\nया साधारण लाइनें:\nमैं जाता हूँ | इञ् चलाक् काना`}
-                      className="w-full bg-slate-950 border border-cyan-500/30 text-white rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-cyan-500 text-xs font-mono placeholder:text-cyan-200/30"
+                      className="w-full bg-slate-950 border border-sal-500/30 text-white rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-sal-500 text-xs font-mono placeholder:text-sal-200/30"
                     />
                     <button
                       onClick={handleProcessPasteMarkdown}
                       disabled={!rawMdInput.trim()}
-                      className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                      className="w-full py-2.5 bg-mahua-600 hover:bg-mahua-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all disabled:opacity-40 flex items-center justify-center gap-2"
                     >
                       <FileCode className="w-4 h-4" />
                       नोट्स निष्पादित करें और AI को सिखाएं
@@ -5025,7 +5025,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                 {activeTeachTab === 'single' && (
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-cyan-200 mb-1">
+                      <label className="block text-xs font-semibold text-sal-200 mb-1">
                         हिंदी वाक्य / नियम (Hindi Source Text) *
                       </label>
                       <input 
@@ -5033,12 +5033,12 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         value={teachInputHindi}
                         onChange={(e) => setTeachInputHindi(e.target.value)}
                         placeholder="उदा: हम सब विद्यालय जा रहे हैं"
-                        className="w-full bg-slate-950 border border-cyan-500/30 text-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-cyan-500 text-sm"
+                        className="w-full bg-slate-950 border border-sal-500/30 text-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-sal-500 text-sm"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-cyan-200 mb-1">
+                      <label className="block text-xs font-semibold text-sal-200 mb-1">
                         संथाली अनुवाद / व्याकरण नियम (Santali Devanagari) *
                       </label>
                       <input 
@@ -5046,18 +5046,18 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                         value={teachInputSantali}
                         onChange={(e) => setTeachInputSantali(e.target.value)}
                         placeholder="उदा: आबो जोतो इसकुल बोन चलाक् काना"
-                        className="w-full bg-slate-950 border border-cyan-500/30 text-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-cyan-500 text-sm"
+                        className="w-full bg-slate-950 border border-sal-500/30 text-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-sal-500 text-sm"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-cyan-200 mb-1">
+                      <label className="block text-xs font-semibold text-sal-200 mb-1">
                         व्याकरण श्रेणी / टिप्पणी (Grammar POS / Note)
                       </label>
                       <select 
                         value={teachInputPos}
                         onChange={(e) => setTeachInputPos(e.target.value)}
-                        className="w-full bg-slate-950 border border-cyan-500/30 text-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-cyan-500 text-sm"
+                        className="w-full bg-slate-950 border border-sal-500/30 text-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-sal-500 text-sm"
                       >
                         <option value="General Sentence / Grammar Rule">General Sentence / Grammar Rule</option>
                         <option value="Noun (संज्ञा)">Noun (संज्ञा)</option>
@@ -5071,9 +5071,9 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                     <button 
                       onClick={handleSaveTeachKnowledge}
                       disabled={!teachInputHindi.trim() || !teachInputSantali.trim()}
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all disabled:opacity-40 flex items-center justify-center gap-2 mt-2"
+                      className="w-full py-2.5 bg-laterite-600 hover:bg-laterite-500 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all disabled:opacity-40 flex items-center justify-center gap-2 mt-2"
                     >
-                      <Database className="w-4 h-4 text-emerald-300" />
+                      <Database className="w-4 h-4 text-laterite-300" />
                       सहेजें और AI को सिखाएं
                     </button>
                   </div>
@@ -5081,22 +5081,22 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                 {/* Active Uploaded Documents & Memory List */}
                 {uploadedDocs.length > 0 && (
-                  <div className="mt-4 pt-4 border-t border-cyan-500/20">
-                    <h4 className="text-xs font-bold text-cyan-300 flex items-center gap-1.5 mb-2.5">
-                      <FileText className="w-4 h-4 text-amber-400" />
+                  <div className="mt-4 pt-4 border-t border-sal-500/20">
+                    <h4 className="text-xs font-bold text-sal-300 flex items-center gap-1.5 mb-2.5">
+                      <FileText className="w-4 h-4 text-mahua-400" />
                       सक्रिय अपलोड की गई टेक्स्ट/मार्कडाउन फ़ाइलें ({uploadedDocs.length}):
                     </h4>
                     <div className="max-h-36 overflow-y-auto space-y-2 pr-1">
                       {uploadedDocs.map((doc) => (
                         <div 
                           key={doc.id}
-                          className="bg-slate-950/80 p-2.5 rounded-xl border border-cyan-500/20 flex items-center justify-between text-xs"
+                          className="bg-slate-950/80 p-2.5 rounded-xl border border-sal-500/20 flex items-center justify-between text-xs"
                         >
                           <div className="flex items-center gap-2 truncate pr-2">
-                            <FileCode className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <FileCode className="w-4 h-4 text-laterite-400 shrink-0" />
                             <div className="truncate">
-                              <p className="font-semibold text-cyan-200 truncate">{doc.fileName}</p>
-                              <p className="text-[10px] text-cyan-200/50">
+                              <p className="font-semibold text-sal-200 truncate">{doc.fileName}</p>
+                              <p className="text-[10px] text-sal-200/50">
                                 {doc.extractedCount} व्याकरण नियम निकाले गए • {new Date(doc.timestamp).toLocaleDateString()}
                               </p>
                             </div>
@@ -5114,10 +5114,10 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                   </div>
                 )}
 
-                <div className="pt-3 flex justify-end border-t border-cyan-500/20">
+                <div className="pt-3 flex justify-end border-t border-sal-500/20">
                   <button 
                     onClick={() => setTeachModalOpen(false)}
-                    className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl text-xs font-semibold transition-colors"
+                    className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-sal-300 rounded-xl text-xs font-semibold transition-colors"
                   >
                     बंद करें (Close)
                   </button>

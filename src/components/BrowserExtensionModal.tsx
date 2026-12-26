@@ -124,11 +124,11 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
 
   return (
     <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="bg-[#090d16] border border-sky-500/40 rounded-2xl max-w-5xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div className="bg-[#090d16] border border-sal-500/40 rounded-2xl max-w-5xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-sky-500/20 bg-gradient-to-r from-slate-900 via-[#0c192c] to-slate-900 flex items-center justify-between shrink-0">
+        <div className="p-4 sm:p-5 border-b border-sal-500/20 bg-gradient-to-r from-slate-900 via-[#0c192c] to-slate-900 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-sky-500/20">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sal-500 to-laterite-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-sal-500/20">
               सं
             </div>
             <div>
@@ -136,11 +136,11 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                 <h2 className="text-base sm:text-lg font-extrabold text-white tracking-wide">
                   Bhasha Deep: Universal Santali Web Translator
                 </h2>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full">
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-laterite-500/20 text-laterite-300 border border-laterite-500/40 rounded-full">
                   MV3 • SOV Tag-Safe • Deva + ᱚᱞ ᱪᱤᱠᱤ
                 </span>
               </div>
-              <p className="text-xs text-sky-200/70">
+              <p className="text-xs text-sal-200/70">
                 1-Click Standalone Chrome Extension • 0ms Local Block Cache + 3-Stage Hybrid Server Pipeline (Zero Exposed Keys)
               </p>
             </div>
@@ -150,7 +150,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
             <button
               onClick={handleDownloadZip}
               disabled={isDownloading}
-              className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-sky-600 hover:from-emerald-400 hover:to-sky-500 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50"
+              className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-laterite-500 to-sal-600 hover:from-laterite-400 hover:to-sal-500 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               {isDownloading ? (
                 <>
@@ -200,7 +200,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                 onClick={() => setActiveSection(tab.id as any)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-t-xl border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'text-sky-400 border-sky-400 bg-sky-950/30'
+                    ? 'text-sal-400 border-sal-400 bg-sal-950/30'
                     : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
@@ -217,9 +217,9 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
           {activeSection === 'overview' && (
             <div className="space-y-6">
               {/* Hero Banner */}
-              <div className="bg-gradient-to-br from-sky-950/50 via-slate-900 to-emerald-950/30 border border-sky-500/30 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="bg-gradient-to-br from-sal-950/50 via-slate-900 to-laterite-950/30 border border-sal-500/30 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-2.5 max-w-2xl">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-laterite-400 bg-laterite-950/60 border border-laterite-500/30 px-3 py-1 rounded-full">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Block-Level SOV Semantic Translator + Dual Script (देवनागरी & ᱚᱞ ᱪᱤᱠᱤ)</span>
                   </div>
@@ -227,7 +227,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                     किसी भी सरकारी पोर्टल, समाचार या वेबसाइट को 1-क्लिक में शुद्ध संथाली में पढ़ें!
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    यह Manifest V3 एक्सटेंशन इनलाइन <code className="text-sky-300">&lt;a&gt;</code>, <code className="text-sky-300">&lt;b&gt;</code>, <code className="text-sky-300">&lt;span&gt;</code> टैग्स पर वाक्य को तोड़ने के बजाय उन्हें <code className="text-amber-300">&lt;1&gt;...&lt;/1&gt;</code> प्लेसहोल्डर में बदलकर पूरे ब्लॉक का <strong>शुद्ध संथाली SOV व्याकरण</strong> में अनुवाद करता है और अनुवाद के बाद सभी हाइपरलिंक्स को जस का तस वापस जोड़ देता है।
+                    यह Manifest V3 एक्सटेंशन इनलाइन <code className="text-sal-300">&lt;a&gt;</code>, <code className="text-sal-300">&lt;b&gt;</code>, <code className="text-sal-300">&lt;span&gt;</code> टैग्स पर वाक्य को तोड़ने के बजाय उन्हें <code className="text-mahua-300">&lt;1&gt;...&lt;/1&gt;</code> प्लेसहोल्डर में बदलकर पूरे ब्लॉक का <strong>शुद्ध संथाली SOV व्याकरण</strong> में अनुवाद करता है और अनुवाद के बाद सभी हाइपरलिंक्स को जस का तस वापस जोड़ देता है।
                   </p>
                 </div>
 
@@ -235,7 +235,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                   <button
                     onClick={handleDownloadZip}
                     disabled={isDownloading}
-                    className="w-full md:w-auto px-6 py-3.5 bg-gradient-to-r from-sky-500 to-emerald-600 hover:from-sky-400 hover:to-emerald-500 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full md:w-auto px-6 py-3.5 bg-gradient-to-r from-sal-500 to-laterite-600 hover:from-sal-400 hover:to-laterite-500 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-sal-500/25 flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isDownloading ? (
                       <>
@@ -262,21 +262,21 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
 
               {/* 4 Architecture Pillars */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-slate-900/70 border border-emerald-500/30 rounded-xl p-4 space-y-2">
+                <div className="bg-slate-900/70 border border-laterite-500/30 rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">स्तंभ 1 • SOV Tag-Safe</span>
-                    <Code2 className="w-5 h-5 text-emerald-400" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-laterite-400">स्तंभ 1 • SOV Tag-Safe</span>
+                    <Code2 className="w-5 h-5 text-laterite-400" />
                   </div>
                   <h4 className="font-bold text-white text-sm">ब्लॉक-स्तरीय &lt;1&gt; प्लेसहोल्डर</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    पूरे पैराग्राफ (<code className="text-emerald-300">p, h1-h6, li, td</code>) को एक साथ अनुवाद करता है ताकि संथाली का कर्ता-कर्म-क्रिया (SOV) क्रम और लिंक्स 100% सुरक्षित रहें।
+                    पूरे पैराग्राफ (<code className="text-laterite-300">p, h1-h6, li, td</code>) को एक साथ अनुवाद करता है ताकि संथाली का कर्ता-कर्म-क्रिया (SOV) क्रम और लिंक्स 100% सुरक्षित रहें।
                   </p>
                 </div>
 
-                <div className="bg-slate-900/70 border border-sky-500/30 rounded-xl p-4 space-y-2">
+                <div className="bg-slate-900/70 border border-sal-500/30 rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-sky-400">स्तंभ 2 • Viewport First</span>
-                    <Zap className="w-5 h-5 text-sky-400" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-sal-400">स्तंभ 2 • Viewport First</span>
+                    <Zap className="w-5 h-5 text-sal-400" />
                   </div>
                   <h4 className="font-bold text-white text-sm">Intersection + MutationObserver</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
@@ -284,10 +284,10 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                   </p>
                 </div>
 
-                <div className="bg-slate-900/70 border border-amber-500/30 rounded-xl p-4 space-y-2">
+                <div className="bg-slate-900/70 border border-mahua-500/30 rounded-xl p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-400">स्तंभ 3 • 0ms Hash Cache</span>
-                    <Database className="w-5 h-5 text-amber-400" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-mahua-400">स्तंभ 3 • 0ms Hash Cache</span>
+                    <Database className="w-5 h-5 text-mahua-400" />
                   </div>
                   <h4 className="font-bold text-white text-sm">chrome.storage.local + IndexedDB</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
@@ -310,21 +310,21 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
               {/* Server Connection Diagnostics */}
               <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
+                  <div className="w-3 h-3 rounded-full bg-laterite-400 animate-ping" />
                   <div>
                     <h5 className="text-xs font-bold text-white">
                       POST /api/v1/extension/translate-batch (CORS + Rate-Limited • No Exposed API Keys)
                     </h5>
                     <p className="text-[11px] text-slate-400">
-                      पूर्व-लोड संथाली शब्दावली: <strong className="text-emerald-400">{serverStatus?.preloaded_vocab_count || '16,000'}+</strong> |
-                      सर्वर कैशे हिट्स: <strong className="text-sky-400">{serverStatus?.cached_translations_count || 0}</strong> |
-                      3-Stage Hybrid Engine: <strong className="text-amber-400">Active</strong>
+                      पूर्व-लोड संथाली शब्दावली: <strong className="text-laterite-400">{serverStatus?.preloaded_vocab_count || '16,000'}+</strong> |
+                      सर्वर कैशे हिट्स: <strong className="text-sal-400">{serverStatus?.cached_translations_count || 0}</strong> |
+                      3-Stage Hybrid Engine: <strong className="text-mahua-400">Active</strong>
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setActiveSection('simulator')}
-                  className="px-3.5 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-3.5 py-1.5 bg-sal-500/20 hover:bg-sal-500/30 text-sal-300 border border-sal-500/40 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <span>लाइव बैच टेस्ट चलाएं</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -336,15 +336,15 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
           {/* TAB 2: INSTALLATION GUIDE */}
           {activeSection === 'install' && (
             <div className="space-y-5">
-              <div className="bg-slate-900/80 border border-sky-500/30 rounded-xl p-5 space-y-4">
+              <div className="bg-slate-900/80 border border-sal-500/30 rounded-xl p-5 space-y-4">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <FolderArchive className="w-5 h-5 text-sky-400" />
+                  <FolderArchive className="w-5 h-5 text-sal-400" />
                   क्रोम / एज ब्राउज़र में एक्सटेंशन कैसे इंस्टॉल करें (3 आसान चरण)
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                   <div className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl space-y-2">
-                    <span className="px-2.5 py-0.5 bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-full text-xs font-bold">
+                    <span className="px-2.5 py-0.5 bg-sal-500/20 text-sal-300 border border-sal-500/30 rounded-full text-xs font-bold">
                       चरण 1 (Step 1)
                     </span>
                     <h4 className="font-bold text-white text-sm pt-1">ZIP डाउनलोड और अनज़िप करें</h4>
@@ -353,7 +353,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                     </p>
                     <button
                       onClick={handleDownloadZip}
-                      className="mt-2 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="mt-2 px-3 py-1.5 bg-sal-600 hover:bg-sal-500 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Download .ZIP Package
@@ -361,17 +361,17 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                   </div>
 
                   <div className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl space-y-2">
-                    <span className="px-2.5 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-bold">
+                    <span className="px-2.5 py-0.5 bg-laterite-500/20 text-laterite-300 border border-laterite-500/30 rounded-full text-xs font-bold">
                       चरण 2 (Step 2)
                     </span>
                     <h4 className="font-bold text-white text-sm pt-1">Developer Mode ऑन करें</h4>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      अपने Chrome या Edge ब्राउज़र के एड्रेस बार में <code className="text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded">chrome://extensions</code> खोलें और दाईं ओर ऊपर <strong>Developer mode</strong> चालू करें।
+                      अपने Chrome या Edge ब्राउज़र के एड्रेस बार में <code className="text-sal-300 bg-slate-900 px-1.5 py-0.5 rounded">chrome://extensions</code> खोलें और दाईं ओर ऊपर <strong>Developer mode</strong> चालू करें।
                     </p>
                   </div>
 
                   <div className="bg-slate-950/80 border border-slate-800 p-4 rounded-xl space-y-2">
-                    <span className="px-2.5 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full text-xs font-bold">
+                    <span className="px-2.5 py-0.5 bg-mahua-500/20 text-mahua-300 border border-mahua-500/30 rounded-full text-xs font-bold">
                       चरण 3 (Step 3)
                     </span>
                     <h4 className="font-bold text-white text-sm pt-1">Load Unpacked पर क्लिक करें</h4>
@@ -387,15 +387,15 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
           {/* TAB 3: LIVE BATCH & INLINE TAG SIMULATOR */}
           {activeSection === 'simulator' && (
             <div className="space-y-5">
-              <div className="bg-slate-900/80 border border-sky-500/30 rounded-xl p-5 space-y-4">
+              <div className="bg-slate-900/80 border border-sal-500/30 rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
-                      <Zap className="w-5 h-5 text-amber-400" />
+                      <Zap className="w-5 h-5 text-mahua-400" />
                       POST /api/v1/extension/translate-batch लाइव सिम्युलेटर
                     </h3>
                     <p className="text-xs text-slate-400">
-                      देखें कि एक्सटेंशन कैसे इनलाइन HTML टैग्स (<code className="text-sky-300">&lt;1&gt;...&lt;/1&gt;</code>) को सुरक्षित रखते हुए संथाली देवनागरी और ᱚᱞ ᱪᱤᱠᱤ में अनुवाद करता है:
+                      देखें कि एक्सटेंशन कैसे इनलाइन HTML टैग्स (<code className="text-sal-300">&lt;1&gt;...&lt;/1&gt;</code>) को सुरक्षित रखते हुए संथाली देवनागरी और ᱚᱞ ᱪᱤᱠᱤ में अनुवाद करता है:
                     </p>
                   </div>
 
@@ -406,7 +406,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                         onClick={() => setSimTargetScript(mode)}
                         className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           simTargetScript === mode
-                            ? 'bg-sky-600 text-white'
+                            ? 'bg-sal-600 text-white'
                             : 'text-slate-400 hover:text-white'
                         }`}
                       >
@@ -429,7 +429,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                     <button
                       key={sample}
                       onClick={() => handleRunSimulation(sample)}
-                      className="px-2.5 py-1 bg-slate-950 hover:bg-sky-950 border border-slate-800 hover:border-sky-500/40 rounded-lg text-xs text-sky-300 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 bg-slate-950 hover:bg-sal-950 border border-slate-800 hover:border-sal-500/40 rounded-lg text-xs text-sal-300 transition-colors cursor-pointer"
                     >
                       "{sample.slice(0, 42)}{sample.length > 42 ? '...' : ''}"
                     </button>
@@ -442,12 +442,12 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                     value={simInput}
                     onChange={(e) => setSimInput(e.target.value)}
                     placeholder="यहाँ कोई भी शब्द या <1>टैग युक्त</1> वाक्य लिखें..."
-                    className="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                    className="flex-1 bg-slate-950 border border-slate-700 focus:border-sal-400 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
                   />
                   <button
                     onClick={() => handleRunSimulation()}
                     disabled={simLoading}
-                    className="px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                    className="px-6 py-2.5 bg-sal-600 hover:bg-sal-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {simLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
                     <span>बैच अनुवाद जाँचें</span>
@@ -455,14 +455,14 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                 </div>
 
                 {simResult && !simResult.error && (
-                  <div className="bg-slate-950 border border-sky-500/30 rounded-xl p-4 space-y-3">
+                  <div className="bg-slate-950 border border-sal-500/30 rounded-xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
                       <div className="flex items-center gap-2">
                         <span
                           className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                             simResult.cached
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                              ? 'bg-laterite-500/20 text-laterite-300 border border-laterite-500/40'
+                              : 'bg-mahua-500/20 text-mahua-300 border border-mahua-500/40'
                           }`}
                         >
                           {simResult.cached
@@ -470,29 +470,29 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                             : `✨ 3-Stage Hybrid (${simResult.source})`}
                         </span>
                         <span className="text-xs text-slate-400">
-                          RAG Matches: <strong className="text-emerald-300">{simResult.stats?.ragMatches ?? 0}</strong> •
+                          RAG Matches: <strong className="text-laterite-300">{simResult.stats?.ragMatches ?? 0}</strong> •
                           समय: <strong className="text-white">{simResult.stats?.latencyMs || simResult.clientLatencyMs} ms</strong>
                         </span>
                       </div>
                       {simResult.usage?.totalTokenCount > 0 && (
-                        <span className="text-xs font-mono text-sky-400">
+                        <span className="text-xs font-mono text-sal-400">
                           Tokens: {simResult.usage.promptTokenCount}in / {simResult.usage.candidatesTokenCount}out
                         </span>
                       )}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                      <div className="bg-slate-900/90 p-3 rounded-lg border border-amber-500/30">
-                        <span className="text-[10px] uppercase tracking-wider text-amber-400 font-bold">
+                      <div className="bg-slate-900/90 p-3 rounded-lg border border-mahua-500/30">
+                        <span className="text-[10px] uppercase tracking-wider text-mahua-400 font-bold">
                           संथाली (देवनागरी लिपि + &lt;1&gt; Tags Preserved)
                         </span>
                         <p className="text-base font-extrabold text-white mt-1">{simResult.deva}</p>
                       </div>
-                      <div className="bg-slate-900/90 p-3 rounded-lg border border-emerald-500/30">
-                        <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
+                      <div className="bg-slate-900/90 p-3 rounded-lg border border-laterite-500/30">
+                        <span className="text-[10px] uppercase tracking-wider text-laterite-400 font-bold">
                            संथाली (ᱚᱞ ᱪᱤᱠᱤ / Ol Chiki + &lt;1&gt; Tags Preserved)
                         </span>
-                        <p className="text-base font-extrabold text-emerald-300 mt-1">{simResult.olck}</p>
+                        <p className="text-base font-extrabold text-laterite-300 mt-1">{simResult.olck}</p>
                       </div>
                     </div>
                   </div>
@@ -512,7 +512,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                       onClick={() => setSelectedCodeFile(file)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                         selectedCodeFile === file
-                          ? 'bg-sky-500 text-white'
+                          ? 'bg-sal-500 text-white'
                           : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
                       }`}
                     >
@@ -526,12 +526,12 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
                   onClick={() => copyToClipboard(codePreview)}
                   className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
-                  {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedCode ? <Check className="w-3.5 h-3.5 text-laterite-400" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedCode ? 'Copied!' : 'Copy Code'}
                 </button>
               </div>
 
-              <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-sky-200 overflow-x-auto max-h-[380px] overflow-y-auto leading-relaxed">
+              <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-sal-200 overflow-x-auto max-h-[380px] overflow-y-auto leading-relaxed">
                 {codePreview}
               </pre>
             </div>
@@ -541,14 +541,14 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
         {/* Modal Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-laterite-400" />
             <span>Zero Exposed API Keys • Block-Level SOV Preservation • 0ms Local Cache</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadZip}
               disabled={isDownloading}
-              className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-4 py-2 bg-sal-600 hover:bg-sal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download Extension (.ZIP)</span>
