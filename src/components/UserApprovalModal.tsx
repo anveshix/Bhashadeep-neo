@@ -243,27 +243,27 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-slate-900 border border-cyan-500/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-100 font-sans">
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-slate-900 border border-sal-500/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-100 font-sans">
         {/* Top Gradient Rim */}
-        <div className="h-1.5 bg-gradient-to-r from-emerald-500 via-cyan-500 to-amber-500 shrink-0" />
+        <div className="h-1.5 bg-gradient-to-r from-laterite-500 via-sal-500 to-mahua-500 shrink-0" />
 
         {/* Modal Header */}
         <div className="p-5 sm:p-6 border-b border-slate-800 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-laterite-500/15 border border-laterite-500/40 flex items-center justify-center text-laterite-400 shrink-0">
               <FileSpreadsheet className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-xl font-bold text-white tracking-tight">Google Sheets उपयोगकर्ता अनुमोदन</h2>
                 {pendingCount > 0 && (
-                  <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold rounded-full animate-pulse">
+                  <span className="px-2 py-0.5 bg-mahua-500/20 border border-mahua-500/40 text-mahua-300 text-xs font-bold rounded-full animate-pulse">
                     {pendingCount} लंबित (FALSE)
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400">
-                ईमेल ID के सामने <strong className="text-emerald-300">TRUE</strong> / <strong className="text-amber-300">FALSE</strong> चेकबॉक्स द्वारा सीधे Google Sheets से अनुमोदन नियंत्रित करें।
+                ईमेल ID के सामने <strong className="text-laterite-300">TRUE</strong> / <strong className="text-mahua-300">FALSE</strong> चेकबॉक्स द्वारा सीधे Google Sheets से अनुमोदन नियंत्रित करें।
               </p>
             </div>
           </div>
@@ -272,7 +272,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
               onClick={handleManualSync}
               disabled={isSyncing}
               title="Google Sheet से TRUE/FALSE स्थिति सिंक करें"
-              className="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-emerald-500/40"
+              className="px-3 py-2 bg-laterite-600/20 hover:bg-laterite-600/30 text-laterite-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-laterite-500/40"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Sheet सिंक करें</span>
@@ -290,19 +290,19 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
         <div className="px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 space-y-2.5 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 text-xs">
-              <ShieldCheck className={`w-4 h-4 shrink-0 ${(sheetUrl || webhookUrl) ? 'text-emerald-400' : 'text-amber-400'}`} />
+              <ShieldCheck className={`w-4 h-4 shrink-0 ${(sheetUrl || webhookUrl) ? 'text-laterite-400' : 'text-mahua-400'}`} />
               {webhookUrl ? (
                 <span className="text-slate-300">
-                  <strong className="text-emerald-300">Auto-Push Webhook सक्रिय:</strong> हर नया पंजीकरण Google Sheet के <code className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono text-[11px]">{sheetTitle}</code> टैब में जाता है
-                  {webhookReady && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live Push &amp; Read</span>}
+                  <strong className="text-laterite-300">Auto-Push Webhook सक्रिय:</strong> हर नया पंजीकरण Google Sheet के <code className="px-1.5 py-0.5 rounded bg-slate-800 text-sal-300 font-mono text-[11px]">{sheetTitle}</code> टैब में जाता है
+                  {webhookReady && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-laterite-500/20 text-laterite-300 border border-laterite-500/30">Live Push &amp; Read</span>}
                 </span>
               ) : sheetUrl ? (
                 <span className="text-slate-300">
-                  Google Sheet जुड़ी है (<code className="px-1 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono text-[11px]">{sheetTitle}</code> टैब — <span className="text-emerald-300 font-semibold">Email + Approved TRUE/FALSE</span>)
-                  {liveCsvReady && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live Auto-Read सक्रिय</span>}
+                  Google Sheet जुड़ी है (<code className="px-1 py-0.5 rounded bg-slate-800 text-sal-300 font-mono text-[11px]">{sheetTitle}</code> टैब — <span className="text-laterite-300 font-semibold">Email + Approved TRUE/FALSE</span>)
+                  {liveCsvReady && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-laterite-500/20 text-laterite-300 border border-laterite-500/30">Live Auto-Read सक्रिय</span>}
                 </span>
               ) : (
-                <span className="text-amber-200">
+                <span className="text-mahua-200">
                   नए पंजीकरण तुरंत Google Sheet में भेजने के लिए <strong>Auto-Push Webhook</strong> जोड़ें या <strong>Google Sheet बनाएँ</strong>।
                 </span>
               )}
@@ -314,7 +314,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                   href={sheetUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+                  className="px-3 py-1.5 bg-laterite-500 hover:bg-laterite-400 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Google Sheet खोलें</span>
@@ -325,8 +325,8 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                 onClick={() => setShowWebhookSetup(v => !v)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer border ${
                   webhookUrl
-                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40'
-                    : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
+                    ? 'bg-laterite-500/20 hover:bg-laterite-500/30 text-laterite-300 border-laterite-500/40'
+                    : 'bg-mahua-500/20 hover:bg-mahua-500/30 text-mahua-300 border-mahua-500/40'
                 }`}
               >
                 <Webhook className="w-3.5 h-3.5" />
@@ -336,7 +336,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                 type="button"
                 onClick={() => handleConnectOrCreateSheet()}
                 disabled={isConnectingSheet}
-                className="px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 bg-sal-500/20 hover:bg-sal-500/30 text-sal-300 border border-sal-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>{isConnectingSheet ? 'कनेक्ट हो रहा है...' : (sheetUrl ? 'OAuth पुनः कनेक्ट' : 'नई Google Sheet बनाएँ')}</span>
@@ -369,16 +369,16 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
           )}
 
           {webhookError && (
-            <div className="p-2.5 bg-amber-500/15 border border-amber-500/40 rounded-xl text-xs text-amber-200 flex items-center justify-between gap-2">
+            <div className="p-2.5 bg-mahua-500/15 border border-mahua-500/40 rounded-xl text-xs text-mahua-200 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-mahua-400 shrink-0" />
                 <span><strong>Google Sheet Push त्रुटि:</strong> {webhookError}</span>
               </div>
               <button
                 type="button"
                 disabled={isSyncing}
                 onClick={handleManualSync}
-                className="px-2.5 py-1 bg-amber-500/30 hover:bg-amber-500/40 text-white rounded-lg text-[11px] font-bold cursor-pointer shrink-0"
+                className="px-2.5 py-1 bg-mahua-500/30 hover:bg-mahua-500/40 text-white rounded-lg text-[11px] font-bold cursor-pointer shrink-0"
               >
                 अभी Sheet में भेजें
               </button>
@@ -386,15 +386,15 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
           )}
 
           {showWebhookSetup && (
-            <div className="p-3.5 bg-slate-900 border border-emerald-500/30 rounded-2xl space-y-2.5 text-xs">
+            <div className="p-3.5 bg-slate-900 border border-laterite-500/30 rounded-2xl space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="font-bold text-emerald-300">
+                <span className="font-bold text-laterite-300">
                   तुरंत ऑटो-पुश ब्रिज (Google Apps Script Web App) — नए यूज़र बिना OAuth के सीधे Google Sheet में आएँगे:
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyAppsScript}
-                  className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1 bg-laterite-500 hover:bg-laterite-400 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1.5 cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>{copiedScript ? 'कोड कॉपी हो गया!' : 'Apps Script कोड कॉपी करें'}</span>
@@ -403,7 +403,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
               <ol className="list-decimal list-inside text-[11px] text-slate-300 space-y-1">
                 <li>अपनी Google Sheet खोलें &rarr; <strong>Extensions &rarr; Apps Script</strong>।</li>
                 <li>ऊपर से कॉपी किया कोड पेस्ट कर <strong>Save</strong> करें &rarr; <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>)।</li>
-                <li>प्राप्त <code className="text-cyan-300">https://script.google.com/macros/s/.../exec</code> URL नीचे पेस्ट करें:</li>
+                <li>प्राप्त <code className="text-sal-300">https://script.google.com/macros/s/.../exec</code> URL नीचे पेस्ट करें:</li>
               </ol>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -411,13 +411,13 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                   value={webhookInput}
                   onChange={e => setWebhookInput(e.target.value)}
                   placeholder="https://script.google.com/macros/s/.../exec"
-                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-emerald-500/40 rounded-xl text-xs text-white outline-none focus:border-emerald-400 font-mono"
+                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-laterite-500/40 rounded-xl text-xs text-white outline-none focus:border-laterite-400 font-mono"
                 />
                 <button
                   type="button"
                   disabled={isSavingWebhook}
                   onClick={handleSaveWebhook}
-                  className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 bg-laterite-500 hover:bg-laterite-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
                 >
                   {isSavingWebhook ? 'सहेजा जा रहा है...' : 'Save & Sync Now'}
                 </button>
@@ -432,13 +432,13 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                 value={sheetIdInput}
                 onChange={e => setSheetIdInput(e.target.value)}
                 placeholder="https://docs.google.com/spreadsheets/d/... या Spreadsheet ID पेस्ट करें"
-                className="flex-1 px-3 py-1.5 bg-slate-900 border border-cyan-500/40 rounded-xl text-xs text-white outline-none focus:border-cyan-400"
+                className="flex-1 px-3 py-1.5 bg-slate-900 border border-sal-500/40 rounded-xl text-xs text-white outline-none focus:border-sal-400"
               />
               <button
                 type="button"
                 disabled={isConnectingSheet || !sheetIdInput.trim()}
                 onClick={() => handleConnectOrCreateSheet(sheetIdInput)}
-                className="px-3.5 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-1.5 bg-sal-500 hover:bg-sal-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
               >
                 लिंक और सिंक करें
               </button>
@@ -458,7 +458,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
             <button
               onClick={() => setFilter('all')}
               className={`py-1.5 px-3 rounded-lg font-bold transition-all cursor-pointer shrink-0 ${
-                filter === 'all' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                filter === 'all' ? 'bg-sal-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               सभी ({users.length})
@@ -466,7 +466,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
             <button
               onClick={() => setFilter('pending')}
               className={`py-1.5 px-3 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                filter === 'pending' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                filter === 'pending' ? 'bg-mahua-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -475,7 +475,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
             <button
               onClick={() => setFilter('approved')}
               className={`py-1.5 px-3 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                filter === 'approved' ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                filter === 'approved' ? 'bg-laterite-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
@@ -499,7 +499,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="ईमेल या नाम खोजें..."
-              className="w-full pl-9 pr-4 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:border-cyan-500 outline-none"
+              className="w-full pl-9 pr-4 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:border-sal-500 outline-none"
             />
           </div>
         </div>
@@ -523,7 +523,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                   key={`${u.uid}-${idx}`}
                   className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
                     isPending
-                      ? 'bg-amber-950/20 border-amber-500/30 hover:border-amber-500/60'
+                      ? 'bg-mahua-950/20 border-mahua-500/30 hover:border-mahua-500/60'
                       : isApproved
                       ? 'bg-slate-950/50 border-slate-800 hover:border-slate-700'
                       : 'bg-rose-950/20 border-rose-500/30'
@@ -538,10 +538,10 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                       title={isSuper ? 'Super Admin (Always TRUE)' : `Toggle Approved Checkbox (${isApproved ? 'TRUE → FALSE' : 'FALSE → TRUE'})`}
                       className={`p-2 rounded-xl border transition-all flex items-center gap-1.5 shrink-0 ${
                         isSuper
-                          ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300 cursor-not-allowed'
+                          ? 'bg-sal-500/15 border-sal-500/40 text-sal-300 cursor-not-allowed'
                           : isApproved
-                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30 cursor-pointer'
-                          : 'bg-amber-500/10 border-amber-500/40 text-amber-300 hover:bg-amber-500/20 cursor-pointer'
+                          ? 'bg-laterite-500/20 border-laterite-500/50 text-laterite-300 hover:bg-laterite-500/30 cursor-pointer'
+                          : 'bg-mahua-500/10 border-mahua-500/40 text-mahua-300 hover:bg-mahua-500/20 cursor-pointer'
                       }`}
                     >
                       {isApproved ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
@@ -550,17 +550,17 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-sm text-cyan-200 truncate">{u.email || 'ईमेल अनुपलब्ध'}</span>
+                        <span className="font-mono font-bold text-sm text-sal-200 truncate">{u.email || 'ईमेल अनुपलब्ध'}</span>
                         {isSuper && (
-                          <span className="px-2 py-0.5 bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold rounded-full">
+                          <span className="px-2 py-0.5 bg-sal-500/20 border border-sal-500/40 text-sal-300 text-[10px] font-bold rounded-full">
                             SUPER ADMIN
                           </span>
                         )}
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           isPending
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            ? 'bg-mahua-500/20 text-mahua-300 border border-mahua-500/40'
                             : isApproved
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            ? 'bg-laterite-500/20 text-laterite-300 border border-laterite-500/40'
                             : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                         }`}>
                           {isPending ? '⏳ Pending (FALSE)' : isApproved ? '✓ Approved (TRUE)' : '🚫 Suspended (FALSE)'}
@@ -569,8 +569,8 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                           title={u.sheetSynced ? `Google Sheet (${sheetTitle} tab) में सिंक है` : 'अभी Google Sheet में पुश होना बाकी है — ऊपर Sheet सिंक करें दबाएँ'}
                           className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                             u.sheetSynced
-                              ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-                              : 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+                              ? 'bg-laterite-950/60 text-laterite-300 border-laterite-500/30'
+                              : 'bg-mahua-950/60 text-mahua-300 border-mahua-500/30'
                           }`}
                         >
                           {u.sheetSynced ? '✓ In Sheet' : 'Not in Sheet yet'}
@@ -595,7 +595,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                           <button
                             onClick={() => setPendingAction({ type: 'checkbox', user: u, nextApproved: true })}
                             disabled={actionLoading === u.uid}
-                            className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 text-xs font-bold rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="px-3 py-1.5 bg-laterite-500 hover:bg-laterite-400 active:scale-95 text-slate-950 text-xs font-bold rounded-xl transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                           >
                             {actionLoading === u.uid ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                             <span>Approve (TRUE)</span>
@@ -604,7 +604,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                           <button
                             onClick={() => setPendingAction({ type: 'suspend', user: u })}
                             disabled={actionLoading === u.uid}
-                            className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+                            className="px-3 py-1.5 bg-mahua-500/20 hover:bg-mahua-500/30 text-mahua-300 border border-mahua-500/40 text-xs font-semibold rounded-xl transition-all cursor-pointer"
                           >
                             निलंबित (FALSE)
                           </button>
@@ -628,7 +628,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
 
         {/* Modal Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between text-xs text-slate-400 shrink-0">
-          <span>कुल उपयोगकर्ता: <strong className="text-white">{users.length}</strong> (Approved TRUE: <strong className="text-emerald-300">{approvedCount}</strong>)</span>
+          <span>कुल उपयोगकर्ता: <strong className="text-white">{users.length}</strong> (Approved TRUE: <strong className="text-laterite-300">{approvedCount}</strong>)</span>
           <a
             href={toBrowserPath('/admin-secure-gateway')}
             className="text-cyan-400 hover:underline font-semibold"
@@ -640,14 +640,14 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
         {/* Explicit Confirmation Dialog before mutating Google Sheets / User Registry */}
         {pendingAction && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md bg-slate-900 border border-cyan-500/40 rounded-2xl p-5 shadow-2xl space-y-4">
+            <div className="w-full max-w-md bg-slate-900 border border-sal-500/40 rounded-2xl p-5 shadow-2xl space-y-4">
               <div className="flex items-start gap-3">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   pendingAction.type === 'delete'
                     ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                     : pendingAction.type === 'checkbox' && pendingAction.nextApproved
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                    : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                    ? 'bg-laterite-500/20 text-laterite-400 border border-laterite-500/40'
+                    : 'bg-mahua-500/20 text-mahua-400 border border-mahua-500/40'
                 }`}>
                   <AlertTriangle className="w-5 h-5" />
                 </div>
@@ -665,11 +665,11 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                     {pendingAction.type === 'delete' ? (
                       <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> ({pendingAction.user.fullName}) की पंक्ति को Google Sheet और सर्वर रजिस्ट्री से स्थायी रूप से हटाना चाहते हैं?</>
                     ) : pendingAction.type === 'suspend' ? (
-                      <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> का Google Sheet चेकबॉक्स <strong className="text-amber-300">FALSE</strong> और स्थिति <strong>Suspended</strong> करना चाहते हैं?</>
+                      <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> का Google Sheet चेकबॉक्स <strong className="text-mahua-300">FALSE</strong> और स्थिति <strong>Suspended</strong> करना चाहते हैं?</>
                     ) : pendingAction.nextApproved ? (
-                      <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> के सामने Google Sheet में <strong className="text-emerald-300">Approved = TRUE</strong> मार्क करके पोर्टल एक्सेस देना चाहते हैं?</>
+                      <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> के सामने Google Sheet में <strong className="text-laterite-300">Approved = TRUE</strong> मार्क करके पोर्टल एक्सेस देना चाहते हैं?</>
                     ) : (
-                      <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> के सामने Google Sheet में <strong className="text-amber-300">Approved = FALSE</strong> (Pending) करना चाहते हैं?</>
+                      <>क्या आप <strong className="text-white font-mono">{pendingAction.user.email}</strong> के सामने Google Sheet में <strong className="text-mahua-300">Approved = FALSE</strong> (Pending) करना चाहते हैं?</>
                     )}
                   </p>
                 </div>
@@ -690,8 +690,8 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
                     pendingAction.type === 'delete'
                       ? 'bg-rose-600 hover:bg-rose-500 text-white'
                       : pendingAction.type === 'checkbox' && pendingAction.nextApproved
-                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                      ? 'bg-laterite-500 hover:bg-laterite-400 text-slate-950'
+                      : 'bg-mahua-500 hover:bg-mahua-400 text-slate-950'
                   }`}
                 >
                   पुष्टि करें (Confirm)

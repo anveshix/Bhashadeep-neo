@@ -93,18 +93,18 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-5xl max-h-[90vh] flex flex-col bg-slate-900 border border-purple-500/30 rounded-2xl shadow-2xl overflow-hidden text-slate-100"
+          className="relative w-full max-w-5xl max-h-[90vh] flex flex-col bg-slate-900 border border-neel-500/30 rounded-2xl shadow-2xl overflow-hidden text-slate-100"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-purple-500/20 bg-slate-900/90 shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-neel-500/20 bg-slate-900/90 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
+              <div className="p-2 rounded-xl bg-neel-500/20 text-neel-400 border border-neel-500/30">
                 <Activity className="w-5 h-5 animate-pulse" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-slate-50 flex items-center gap-2">
                   Bhasha Deep Translation Quality Benchmark
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-laterite-500/20 text-laterite-400 border border-laterite-500/30">
                     Automated Regression Suite
                   </span>
                 </h3>
@@ -118,7 +118,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                 type="button"
                 onClick={executeBenchmark}
                 disabled={isRunning}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-neel-600/30 hover:bg-neel-600/50 text-neel-200 border border-neel-500/40 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${isRunning ? 'animate-spin' : ''}`} />
                 {isRunning ? 'Running...' : 'Re-run Benchmark'}
@@ -147,7 +147,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {isRunning && !report ? (
               <div className="py-24 flex flex-col items-center justify-center gap-4 text-center">
-                <div className="w-12 h-12 border-4 border-purple-500/30 border-t-purple-400 rounded-full animate-spin" />
+                <div className="w-12 h-12 border-4 border-neel-500/30 border-t-neel-400 rounded-full animate-spin" />
                 <div>
                   <h4 className="font-medium text-slate-200">Executing Automated Multilingual Test Suite...</h4>
                   <p className="text-xs text-slate-400 mt-1">
@@ -159,37 +159,37 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
               <>
                 {/* Top Metrics Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
+                  <div className="p-4 rounded-xl bg-slate-800/60 border border-neel-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Overall Accuracy</span>
                     <div className="mt-2 flex items-baseline gap-2">
-                      <span className="text-3xl font-bold text-emerald-400">{report.overallAccuracy}%</span>
-                      <span className="text-xs text-emerald-500/80 font-medium">({report.passedTests}/{report.totalTests})</span>
+                      <span className="text-3xl font-bold text-laterite-400">{report.overallAccuracy}%</span>
+                      <span className="text-xs text-laterite-500/80 font-medium">({report.passedTests}/{report.totalTests})</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">Pass rate across all suites</span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
+                  <div className="p-4 rounded-xl bg-slate-800/60 border border-neel-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Certification Grade</span>
                     <div className="mt-2">
-                      <span className="text-xl font-bold text-purple-300">{report.certificationGrade}</span>
+                      <span className="text-xl font-bold text-neel-300">{report.certificationGrade}</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">Zero critical script defects</span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
+                  <div className="p-4 rounded-xl bg-slate-800/60 border border-neel-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Execution Speed</span>
                     <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-3xl font-bold text-cyan-400">{report.executionTimeMs}</span>
-                      <span className="text-xs text-cyan-500">ms</span>
+                      <span className="text-3xl font-bold text-sal-400">{report.executionTimeMs}</span>
+                      <span className="text-xs text-sal-500">ms</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">Client-side instant testing</span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-800/60 border border-purple-500/20 flex flex-col justify-between">
+                  <div className="p-4 rounded-xl bg-slate-800/60 border border-neel-500/20 flex flex-col justify-between">
                     <span className="text-xs text-slate-400">Dictionary Integrity</span>
                     <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-3xl font-bold text-amber-400">{report.dictionaryMetrics.integrityScore}</span>
-                      <span className="text-xs text-amber-500">/ 100</span>
+                      <span className="text-3xl font-bold text-mahua-400">{report.dictionaryMetrics.integrityScore}</span>
+                      <span className="text-xs text-mahua-500">/ 100</span>
                     </div>
                     <span className="text-[11px] text-slate-500 mt-1">0 Non-Devanagari contamination</span>
                   </div>
@@ -199,7 +199,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Dialect Breakdown */}
                   <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/60">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-3 flex items-center gap-1.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-neel-300 mb-3 flex items-center gap-1.5">
                       <Languages className="w-3.5 h-3.5" />
                       Dialectal Coverage & Regional Normalization
                     </h4>
@@ -209,7 +209,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                           <span className="font-medium text-slate-300">{d.dialect}</span>
                           <div className="flex items-center gap-3">
                             <span className="text-slate-500">{d.successfulNormalizations}/{d.totalTested} tests</span>
-                            <span className="font-bold text-emerald-400">{d.accuracy}%</span>
+                            <span className="font-bold text-laterite-400">{d.accuracy}%</span>
                           </div>
                         </div>
                       ))}
@@ -218,8 +218,8 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
 
                   {/* Dictionary Integrity Metrics */}
                   <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/60">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-3 flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-neel-300 mb-3 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-laterite-400" />
                       Dictionary Health & Script Conformity
                     </h4>
                     <div className="grid grid-cols-2 gap-2 text-xs">
@@ -231,19 +231,19 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                       </div>
                       <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
                         <span className="text-slate-400 block text-[11px]">Non-Devanagari Contamination</span>
-                        <span className="font-bold text-emerald-400 mt-1 block">
+                        <span className="font-bold text-laterite-400 mt-1 block">
                           0 (None)
                         </span>
                       </div>
                       <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
                         <span className="text-slate-400 block text-[11px]">Duplicate Lemma IDs</span>
-                        <span className="font-bold text-emerald-400 mt-1 block">
+                        <span className="font-bold text-laterite-400 mt-1 block">
                           {report.dictionaryMetrics.duplicateIds} (None)
                         </span>
                       </div>
                       <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
                         <span className="text-slate-400 block text-[11px]">Example Sentence Coverage</span>
-                        <span className="font-bold text-cyan-400 mt-1 block">
+                        <span className="font-bold text-sal-400 mt-1 block">
                           {report.dictionaryMetrics.exampleSentenceCoverage}%
                         </span>
                       </div>
@@ -253,7 +253,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
 
                 {/* Suites Progress Bar List */}
                 <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-neel-300 flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5" />
                     Automated Regression Suites Performance
                   </h4>
@@ -264,17 +264,17 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                         onClick={() => setSelectedCategory(selectedCategory === cat.category ? 'all' : cat.category)}
                         className={`p-3 rounded-xl border transition-all cursor-pointer ${
                           selectedCategory === cat.category 
-                            ? 'bg-purple-950/40 border-purple-500/50' 
+                            ? 'bg-neel-950/40 border-neel-500/50' 
                             : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
                         }`}
                       >
                         <div className="flex items-center justify-between text-xs mb-1.5">
                           <span className="font-semibold text-slate-200">{cat.category}</span>
-                          <span className="font-bold text-emerald-400">{cat.accuracyPercentage}%</span>
+                          <span className="font-bold text-laterite-400">{cat.accuracyPercentage}%</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                           <div 
-                            className="h-full bg-gradient-to-r from-purple-500 to-emerald-400 rounded-full"
+                            className="h-full bg-gradient-to-r from-neel-500 to-laterite-400 rounded-full"
                             style={{ width: `${cat.accuracyPercentage}%` }}
                           />
                         </div>
@@ -290,7 +290,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                 {/* Test Cases Explorer */}
                 <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-neel-300 flex items-center gap-1.5">
                       <BookOpen className="w-3.5 h-3.5" />
                       Test Case Explorer ({filteredCases.length} items)
                     </h4>
@@ -304,13 +304,13 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                           placeholder="Search test cases..."
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
-                          className="pl-8 pr-3 py-1 bg-slate-900/90 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-purple-500 w-44 sm:w-56"
+                          className="pl-8 pr-3 py-1 bg-slate-900/90 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-neel-500 w-44 sm:w-56"
                         />
                       </div>
                       <select
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value as any)}
-                        className="px-2 py-1 bg-slate-900/90 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-purple-500"
+                        className="px-2 py-1 bg-slate-900/90 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-neel-500"
                       >
                         <option value="all">All Status</option>
                         <option value="PASS">Passed</option>
@@ -329,7 +329,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             {tc.status === 'PASS' ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-laterite-400 shrink-0" />
                             ) : (
                               <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
                             )}
@@ -347,7 +347,7 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
                           </div>
                           <div>
                             <span className="text-slate-500">Actual: </span>
-                            <span className="text-emerald-300/90">{tc.actual || 'Verified'}</span>
+                            <span className="text-laterite-300/90">{tc.actual || 'Verified'}</span>
                           </div>
                         </div>
                         {tc.details && (
@@ -369,9 +369,9 @@ export const BenchmarkModal: React.FC<BenchmarkModalProps> = ({ isOpen, onClose 
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-3 border-t border-purple-500/20 bg-slate-900/90 flex justify-between items-center shrink-0 text-xs text-slate-400">
+          <div className="px-6 py-3 border-t border-neel-500/20 bg-slate-900/90 flex justify-between items-center shrink-0 text-xs text-slate-400">
             <span className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+              <Sparkles className="w-3.5 h-3.5 text-neel-400" />
               Verified with NCERT Bhasha Sangam, Skrefsrud (1873) Grammar, and CBSE Standard Curricula.
             </span>
             <button

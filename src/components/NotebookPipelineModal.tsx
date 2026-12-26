@@ -520,9 +520,9 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
         className="relative w-full max-w-4xl bg-[var(--card-bg)] border border-[var(--border)] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Header */}
-        <div className="p-5 border-b border-[var(--border)] bg-gradient-to-r from-emerald-950/40 via-teal-950/20 to-[var(--card-bg)] flex items-center justify-between gap-3">
+        <div className="p-5 border-b border-[var(--border)] bg-gradient-to-r from-laterite-950/40 via-sal-950/20 to-[var(--card-bg)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 shrink-0">
+            <div className="p-2.5 rounded-2xl bg-laterite-500/20 border border-laterite-500/30 text-laterite-400 shrink-0">
               <Database className="w-6 h-6" />
             </div>
             <div className="min-w-0">
@@ -530,7 +530,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 <h3 className="font-bold text-lg text-[var(--text)]">
                   Notebook, Drive & Colab Link Pipeline
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-laterite-500/20 text-laterite-300 border border-laterite-500/30">
                   2-Tier Anti-Duplicate Active
                 </span>
               </div>
@@ -552,13 +552,13 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
         {toastMessage && (
           <div className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b ${
             toastMessage.type === 'success'
-              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+              ? 'bg-laterite-500/20 text-laterite-300 border-laterite-500/30'
               : toastMessage.type === 'error'
               ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-              : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'
+              : 'bg-sal-500/20 text-sal-300 border-sal-500/30'
           }`}>
             {toastMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-laterite-400 shrink-0" />
             ) : (
               <AlertCircle className="w-4 h-4 shrink-0" />
             )}
@@ -572,8 +572,8 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
           <div className="flex items-center gap-2.5 flex-wrap">
             {workspaceConnected ? (
               <div className="flex items-center gap-2">
-                <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span className="px-3 py-1.5 rounded-xl bg-laterite-500/15 border border-laterite-500/35 text-laterite-300 text-xs font-bold flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-laterite-400" />
                   Google Drive / Docs / Sheets Connected
                 </span>
                 <button
@@ -591,7 +591,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 disabled={isConnectingWorkspace}
                 className={`px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border text-xs font-semibold flex items-center gap-2 shadow-sm transition-all cursor-pointer ${
                   needsWorkspacePrompt
-                    ? 'border-amber-400 ring-2 ring-amber-400/50 animate-pulse'
+                    ? 'border-mahua-400 ring-2 ring-mahua-400/50 animate-pulse'
                     : 'border-slate-300'
                 }`}
               >
@@ -612,7 +612,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 type="checkbox"
                 checked={blockDuplicateFiles}
                 onChange={(e) => setBlockDuplicateFiles(e.target.checked)}
-                className="accent-emerald-500 w-3.5 h-3.5 rounded cursor-pointer"
+                className="accent-laterite-500 w-3.5 h-3.5 rounded cursor-pointer"
               />
               <span className="font-semibold">डुप्लिकेट फ़ाइल/लिंक ब्लॉक करें</span>
             </label>
@@ -622,14 +622,14 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 type="checkbox"
                 checked={filterOverlapping}
                 onChange={(e) => setFilterOverlapping(e.target.checked)}
-                className="accent-emerald-500 w-3.5 h-3.5 rounded cursor-pointer"
+                className="accent-laterite-500 w-3.5 h-3.5 rounded cursor-pointer"
               />
               <span className="font-semibold">ओवरलैपिंग शब्द फ़िल्टर करें</span>
             </label>
 
             <button
               onClick={() => setShowRegistry(!showRegistry)}
-              className="px-2.5 py-1 rounded-lg bg-[var(--card-bg)] border border-[var(--border)] text-[11px] font-bold text-cyan-300 hover:border-cyan-500/40 flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[var(--card-bg)] border border-[var(--border)] text-[11px] font-bold text-sal-300 hover:border-sal-500/40 flex items-center gap-1.5 cursor-pointer"
             >
               <Filter className="w-3.5 h-3.5" />
               <span>फ़िल्टर लॉग ({importedSources.length})</span>
@@ -641,14 +641,14 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
         {showRegistry && (
           <div className="px-5 py-3 bg-[#09121a] border-b border-[var(--border)] space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+              <span className="text-xs font-bold text-sal-300 flex items-center gap-1.5">
                 <HardDrive className="w-3.5 h-3.5" />
                 ट्रैक की गई फ़ाइलें और नोटबुक लिंक (SHA-256 & Source Registry)
               </span>
               {importedSources.length > 0 && (
                 confirmClearRegistry ? (
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-amber-300">सभी रिकॉर्ड साफ़ करें?</span>
+                    <span className="text-[11px] text-mahua-300">सभी रिकॉर्ड साफ़ करें?</span>
                     <button
                       onClick={handleClearRegistry}
                       className="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
@@ -685,7 +685,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                     className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border)] text-[11px]"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold text-[10px] shrink-0">
+                      <span className="px-2 py-0.5 rounded bg-laterite-500/15 text-laterite-300 font-bold text-[10px] shrink-0">
                         {formatSourceTypeLabel(src.sourceType)}
                       </span>
                       <span className="font-semibold text-[var(--text)] truncate">
@@ -715,7 +715,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
             onClick={() => setActiveTab('url')}
             className={`px-4 py-2.5 rounded-t-xl text-xs font-bold flex items-center gap-2 transition-all border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'url'
-                ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
+                ? 'border-laterite-500 text-laterite-400 bg-laterite-500/10'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
@@ -727,7 +727,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
             onClick={() => setActiveTab('file')}
             className={`px-4 py-2.5 rounded-t-xl text-xs font-bold flex items-center gap-2 transition-all border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'file'
-                ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
+                ? 'border-laterite-500 text-laterite-400 bg-laterite-500/10'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
@@ -739,14 +739,14 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
             onClick={() => setActiveTab('colab')}
             className={`px-4 py-2.5 rounded-t-xl text-xs font-bold flex items-center gap-2 transition-all border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'colab'
-                ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
+                ? 'border-laterite-500 text-laterite-400 bg-laterite-500/10'
                 : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text)]'
             }`}
           >
             <Terminal className="w-4 h-4" />
             <span>3. Google Colab Python स्ट्रीम</span>
             {pendingBatches.length > 0 && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-laterite-400 animate-ping" />
             )}
           </button>
         </div>
@@ -756,9 +756,9 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
           {/* TAB 1: Direct URL / Workspace Link Sync */}
           {activeTab === 'url' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/20 to-teal-950/10 border border-emerald-500/20">
-                <h4 className="text-sm font-bold text-emerald-300 mb-1 flex items-center gap-2">
-                  <Link2 className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-laterite-950/20 to-sal-950/10 border border-laterite-500/20">
+                <h4 className="text-sm font-bold text-laterite-300 mb-1 flex items-center gap-2">
+                  <Link2 className="w-4 h-4 text-laterite-400" />
                   Google Colab (.ipynb), Drive, Docs, Sheets & GitHub Link Sync
                 </h4>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -780,12 +780,12 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                       if (pendingDuplicateSource) setPendingDuplicateSource(null);
                     }}
                     placeholder="https://colab.research.google.com/drive/... या docs.google.com/spreadsheets/d/..."
-                    className="flex-1 bg-[var(--input-bg)] border border-[var(--border)] focus:border-emerald-500 rounded-xl px-4 py-2.5 text-xs text-[var(--text)] outline-none"
+                    className="flex-1 bg-[var(--input-bg)] border border-[var(--border)] focus:border-laterite-500 rounded-xl px-4 py-2.5 text-xs text-[var(--text)] outline-none"
                   />
                   <button
                     onClick={handleUrlSync}
                     disabled={isUrlLoading || isIngesting || !syncUrl.trim()}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all cursor-pointer shadow-md shrink-0"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-laterite-600 to-sal-600 hover:from-laterite-500 hover:to-sal-500 text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all cursor-pointer shadow-md shrink-0"
                   >
                     {isUrlLoading ? (
                       <>
@@ -804,9 +804,9 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
 
               {/* Workspace Permission Needed Helper */}
               {needsWorkspacePrompt && (
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="p-4 rounded-2xl bg-mahua-500/10 border border-mahua-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
-                    <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-mahua-300 flex items-center gap-1.5">
                       <ShieldAlert className="w-4 h-4" />
                       यह Google लिंक प्राइवेट है या अनुमति आवश्यक है
                     </div>
@@ -831,11 +831,11 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
 
               {/* Tier-1 Duplicate Source Alert Card */}
               {pendingDuplicateSource && (
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-3">
+                <div className="p-4 rounded-2xl bg-mahua-500/10 border border-mahua-500/40 space-y-3">
                   <div className="flex items-start gap-2.5">
-                    <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <ShieldAlert className="w-5 h-5 text-mahua-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 text-xs">
-                      <div className="font-bold text-amber-300">
+                      <div className="font-bold text-mahua-300">
                         डुप्लिकेट फ़ाइल/लिंक ब्लॉक किया गया: "{pendingDuplicateSource.fetched.fileName}"
                       </div>
                       <p className="text-[var(--text-muted)]">
@@ -860,7 +860,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                     <button
                       onClick={handleForceDiffScanUrl}
                       disabled={isIngesting}
-                      className="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-1.5 rounded-xl bg-mahua-600 hover:bg-mahua-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Filter className="w-3.5 h-3.5" />
                       केवल नये शब्द स्कैन करें (Diff Only)
@@ -872,7 +872,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
               {/* Format Helper */}
               <div className="p-3.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)] text-xs text-[var(--text-muted)] space-y-1.5">
                 <div className="font-semibold text-[var(--text)]">समर्थित लिंक एवं फ़ॉर्मेट:</div>
-                <div className="font-mono text-[11px] text-emerald-400">
+                <div className="font-mono text-[11px] text-laterite-400">
                   • Google Colab (.ipynb) • Google Drive फ़ाइलें • Google Docs टेबल • Google Sheets • GitHub Raw URL
                 </div>
                 <div className="text-[11px] opacity-85">
@@ -893,7 +893,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 </div>
                 <button
                   onClick={handleExportVocabularyCsv}
-                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
+                  className="px-4 py-2 rounded-xl bg-neel-600 hover:bg-neel-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all shrink-0"
                 >
                   <Download className="w-4 h-4" />
                   <span>Export CSV</span>
@@ -925,14 +925,14 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-3xl p-8 text-center cursor-pointer transition-all ${
                   dragActive
-                    ? 'border-emerald-500 bg-emerald-500/10'
-                    : 'border-[var(--border)] hover:border-emerald-500/50 bg-[var(--surface-sunken)]/40'
+                    ? 'border-laterite-500 bg-laterite-500/10'
+                    : 'border-[var(--border)] hover:border-laterite-500/50 bg-[var(--surface-sunken)]/40'
                 }`}
               >
                 {isFileLoading ? (
-                  <Loader2 className="w-10 h-10 text-emerald-400 mx-auto mb-3 animate-spin" />
+                  <Loader2 className="w-10 h-10 text-laterite-400 mx-auto mb-3 animate-spin" />
                 ) : (
-                  <UploadCloud className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                  <UploadCloud className="w-10 h-10 text-laterite-400 mx-auto mb-3" />
                 )}
                 <h4 className="text-sm font-bold text-[var(--text)] mb-1">
                   {selectedFileName ? selectedFileName : 'Colab (.ipynb), CSV, JSON या Markdown फ़ाइल यहाँ ड्रॉप करें'}
@@ -944,10 +944,10 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
 
               {/* Duplicate File Alert for Upload */}
               {fileDuplicateCheck?.isDuplicate && blockDuplicateFiles && (
-                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/40 flex items-center gap-3 text-xs">
-                  <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0" />
+                <div className="p-3.5 rounded-2xl bg-mahua-500/10 border border-mahua-500/40 flex items-center gap-3 text-xs">
+                  <ShieldAlert className="w-5 h-5 text-mahua-400 shrink-0" />
                   <div className="flex-1">
-                    <span className="font-bold text-amber-300">डुप्लिकेट फ़ाइल चेतावनी:</span>{' '}
+                    <span className="font-bold text-mahua-300">डुप्लिकेट फ़ाइल चेतावनी:</span>{' '}
                     <span className="text-[var(--text-muted)]">
                       इस फ़ाइल का SHA-256 फ़िंगरप्रिंट पहले इम्पोर्ट की गई फ़ाइल "{fileDuplicateCheck.matchedSource?.fileName}" से मेल खाता है। नीचे केवल नये अनोखे शब्दों की संख्या दिखाई गई है।
                     </span>
@@ -963,24 +963,24 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                       <div className="text-base font-bold text-[var(--text)]">{fileDedupPreview.totalInput}</div>
                       <div className="text-[10px] text-[var(--text-muted)]">कुल पढ़े गए शब्द</div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-                      <div className="text-base font-bold text-emerald-400">{fileDedupPreview.uniqueEntries.length}</div>
-                      <div className="text-[10px] text-emerald-300 font-semibold">नये अनोखे शब्द</div>
+                    <div className="p-2.5 rounded-xl bg-laterite-500/10 border border-laterite-500/30">
+                      <div className="text-base font-bold text-laterite-400">{fileDedupPreview.uniqueEntries.length}</div>
+                      <div className="text-[10px] text-laterite-300 font-semibold">नये अनोखे शब्द</div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
-                      <div className="text-base font-bold text-amber-300">
+                    <div className="p-2.5 rounded-xl bg-mahua-500/10 border border-mahua-500/30">
+                      <div className="text-base font-bold text-mahua-300">
                         {fileDedupPreview.exactDuplicatesSkipped + fileDedupPreview.withinBatchDuplicatesSkipped}
                       </div>
-                      <div className="text-[10px] text-amber-200/80">सटीक डुप्लिकेट छोड़े गए</div>
+                      <div className="text-[10px] text-mahua-200/80">सटीक डुप्लिकेट छोड़े गए</div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30">
-                      <div className="text-base font-bold text-cyan-300">{fileDedupPreview.overlappingEntriesSkipped}</div>
-                      <div className="text-[10px] text-cyan-200/80">ओवरलैपिंग प्रविष्टि छोड़ी गई</div>
+                    <div className="p-2.5 rounded-xl bg-sal-500/10 border border-sal-500/30">
+                      <div className="text-base font-bold text-sal-300">{fileDedupPreview.overlappingEntriesSkipped}</div>
+                      <div className="text-[10px] text-sal-200/80">ओवरलैपिंग प्रविष्टि छोड़ी गई</div>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-laterite-400 flex items-center gap-1.5">
                       <FileCode2 className="w-4 h-4" />
                       {fileDedupPreview.uniqueEntries.length > 0
                         ? `✓ ${fileDedupPreview.uniqueEntries.length} नये शब्द जोड़ने के लिए तैयार (मेसी ओवरलैप से मुक्त)`
@@ -994,7 +994,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                         fileNormalizedEntries.length === 0 ||
                         (fileDuplicateCheck?.isDuplicate && blockDuplicateFiles && fileDedupPreview.uniqueEntries.length === 0)
                       }
-                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all"
+                      className="px-5 py-2.5 rounded-xl bg-laterite-600 hover:bg-laterite-500 disabled:opacity-45 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all"
                     >
                       {isIngesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
                       {fileDuplicateCheck?.isDuplicate && blockDuplicateFiles
@@ -1012,8 +1012,8 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                       <div className="p-3 bg-[var(--card-bg)] space-y-2">
                         {fileDedupPreview.uniqueEntries.slice(0, 4).map((r, i) => (
                           <div key={i} className="flex gap-4 font-mono text-[11px] border-b border-[var(--border)] pb-1.5 last:border-0">
-                            <span className="text-emerald-400 font-bold">{r.santali_deva}</span>
-                            <span className="text-amber-300">{r.hindi[0]}</span>
+                            <span className="text-laterite-400 font-bold">{r.santali_deva}</span>
+                            <span className="text-mahua-300">{r.hindi[0]}</span>
                             <span className="text-slate-400">{r.english[0]}</span>
                           </div>
                         ))}
@@ -1028,17 +1028,17 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
           {/* TAB 3: Colab Python Snippet (1-Click Run) */}
           {activeTab === 'colab' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-indigo-950/20 border border-indigo-500/20">
+              <div className="p-4 rounded-2xl bg-neel-950/20 border border-neel-500/20">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-bold text-indigo-300 flex items-center gap-2">
-                    <Terminal className="w-4 h-4 text-indigo-400" />
+                  <h4 className="text-sm font-bold text-neel-300 flex items-center gap-2">
+                    <Terminal className="w-4 h-4 text-neel-400" />
                     Google Colab 2-Way REST Pipeline (Auto-Dedup)
                   </h4>
                   <button
                     onClick={copySnippet}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 hover:text-white text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-neel-500/20 hover:bg-neel-500 hover:text-white text-neel-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
-                    {copiedCode ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copiedCode ? <Check className="w-4 h-4 text-laterite-400" /> : <Copy className="w-4 h-4" />}
                     <span>{copiedCode ? 'कॉपी हो गया!' : 'Python कोड कॉपी करें'}</span>
                   </button>
                 </div>
@@ -1047,16 +1047,16 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                 </p>
               </div>
 
-              <div className="relative rounded-2xl bg-[#0B151C] border border-indigo-500/30 p-4 font-mono text-[11px] text-indigo-200 overflow-x-auto">
+              <div className="relative rounded-2xl bg-[#0B151C] border border-neel-500/30 p-4 font-mono text-[11px] text-neel-200 overflow-x-auto">
                 <pre>{getColabPythonSnippet(window.location.origin)}</pre>
               </div>
 
               {pendingBatches.length > 0 && (
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
+                <div className="p-4 rounded-2xl bg-laterite-500/10 border border-laterite-500/30 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
-                      <span className="text-xs font-bold text-emerald-300">
+                      <Sparkles className="w-4 h-4 text-laterite-400 animate-pulse" />
+                      <span className="text-xs font-bold text-laterite-300">
                         Google Colab से नया बैच प्राप्त हुआ!
                       </span>
                     </div>
@@ -1070,7 +1070,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                   </div>
 
                   {pendingBatches.map((b) => (
-                    <div key={b.id} className="p-3 bg-[var(--card-bg)] rounded-xl border border-emerald-500/40 flex items-center justify-between">
+                    <div key={b.id} className="p-3 bg-[var(--card-bg)] rounded-xl border border-laterite-500/40 flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-[var(--text)]">
                           {b.count} संथाली शब्द (Colab DataFrame)
@@ -1082,7 +1082,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                       <button
                         onClick={() => handleIngestColabBatch(b.id)}
                         disabled={isIngesting}
-                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all"
+                        className="px-4 py-2 rounded-xl bg-laterite-600 hover:bg-laterite-500 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-md transition-all"
                       >
                         {isIngesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                         फ़िल्टर करके DB में लोड करें
@@ -1098,12 +1098,12 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
           {isIngesting && (
             <div className="p-4 rounded-2xl bg-[var(--surface-sunken)] border border-[var(--border)] space-y-2">
               <div className="flex justify-between text-xs font-bold">
-                <span className="text-emerald-400">ऑफ़लाइन डेटाबेस में सुरक्षित इंजेक्शन प्रगति:</span>
+                <span className="text-laterite-400">ऑफ़लाइन डेटाबेस में सुरक्षित इंजेक्शन प्रगति:</span>
                 <span className="text-[var(--text)]">{progress.current} / {progress.total} शब्द</span>
               </div>
               <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
                 <motion.div
-                  className="h-full bg-gradient-to-r from-emerald-500 to-teal-400"
+                  className="h-full bg-gradient-to-r from-laterite-500 to-sal-400"
                   initial={{ width: 0 }}
                   animate={{ width: `${progress.total > 0 ? (progress.current / progress.total) * 100 : 0}%` }}
                 />
@@ -1113,16 +1113,16 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
 
           {/* Results Summary with Dedup Breakdown */}
           {stats && (
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/30 to-teal-950/20 border border-emerald-500/30 space-y-3">
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-laterite-950/30 to-sal-950/20 border border-laterite-500/30 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                <div className="flex items-center gap-2 text-laterite-400 font-bold text-sm">
                   <CheckCircle2 className="w-5 h-5" />
                   <span>पाइपलाइन सफलतापूर्वक पूर्ण हुई (Anti-Duplicate Verified)!</span>
                 </div>
                 {stats.skippedSamples && stats.skippedSamples.length > 0 && (
                   <button
                     onClick={() => setShowSkippedSamples(!showSkippedSamples)}
-                    className="text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-mahua-300 hover:text-mahua-200 flex items-center gap-1 cursor-pointer"
                   >
                     <span>छोड़े गए डुप्लिकेट देखें ({stats.duplicatesSkipped})</span>
                     {showSkippedSamples ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -1132,15 +1132,15 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                 <div className="p-3 bg-[var(--card-bg)] rounded-xl border border-[var(--border)]">
-                  <div className="text-lg font-bold text-emerald-400">{stats.successfullyIngested}</div>
+                  <div className="text-lg font-bold text-laterite-400">{stats.successfullyIngested}</div>
                   <div className="text-[10px] text-[var(--text-muted)] font-semibold">नये अनोखे शब्द सहेजे गए</div>
                 </div>
                 <div className="p-3 bg-[var(--card-bg)] rounded-xl border border-[var(--border)]">
-                  <div className="text-lg font-bold text-amber-300">{stats.duplicatesSkipped}</div>
+                  <div className="text-lg font-bold text-mahua-300">{stats.duplicatesSkipped}</div>
                   <div className="text-[10px] text-[var(--text-muted)] font-semibold">डुप्लिकेट / ओवरलैप रोके गए</div>
                 </div>
                 <div className="p-3 bg-[var(--card-bg)] rounded-xl border border-[var(--border)]">
-                  <div className="text-lg font-bold text-cyan-300">{stats.olChikiConverted}</div>
+                  <div className="text-lg font-bold text-sal-300">{stats.olChikiConverted}</div>
                   <div className="text-[10px] text-[var(--text-muted)] font-semibold">ओल चिकी ➔ देवनागरी</div>
                 </div>
                 <div className="p-3 bg-[var(--card-bg)] rounded-xl border border-[var(--border)]">
@@ -1150,8 +1150,8 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
               </div>
 
               {showSkippedSamples && stats.skippedSamples && stats.skippedSamples.length > 0 && (
-                <div className="p-3 rounded-xl bg-[var(--card-bg)] border border-amber-500/25 space-y-1.5 max-h-40 overflow-y-auto">
-                  <div className="text-[11px] font-bold text-amber-300 mb-1">
+                <div className="p-3 rounded-xl bg-[var(--card-bg)] border border-mahua-500/25 space-y-1.5 max-h-40 overflow-y-auto">
+                  <div className="text-[11px] font-bold text-mahua-300 mb-1">
                     फ़िल्टर द्वारा रोके गए उदाहरण (Sample Skipped Entries):
                   </div>
                   {stats.skippedSamples.map((s, idx) => (
@@ -1159,7 +1159,7 @@ export const NotebookPipelineModal: React.FC<NotebookPipelineModalProps> = ({
                       <span className="font-mono text-[var(--text)] truncate">
                         <b>{s.santali}</b> — {s.hindi}
                       </span>
-                      <span className="text-[10px] text-amber-300/80 shrink-0">{s.reason}</span>
+                      <span className="text-[10px] text-mahua-300/80 shrink-0">{s.reason}</span>
                     </div>
                   ))}
                 </div>

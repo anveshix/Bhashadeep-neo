@@ -96,20 +96,20 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-      <div className="bg-slate-900 border border-cyan-500/30 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+      <div className="bg-slate-900 border border-sal-500/30 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         
         {/* Header */}
-        <div className="p-5 border-b border-cyan-500/20 bg-slate-950/50 flex items-center justify-between">
+        <div className="p-5 border-b border-sal-500/20 bg-slate-950/50 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+            <div className="p-2.5 rounded-xl bg-sal-500/10 border border-sal-500/30 text-sal-400">
               <BrainCircuit className="w-6 h-6 animate-pulse" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-indigo-300 bg-clip-text text-transparent">
+                <h2 className="text-xl font-bold bg-gradient-to-r from-sal-400 to-neel-300 bg-clip-text text-transparent">
                   Continual Linguistic Harness
                 </h2>
-                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-sal-500/20 text-sal-300 border border-sal-500/30">
                   Self-Correction Memory Engine
                 </span>
               </div>
@@ -128,12 +128,12 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
         </div>
 
         {/* Status Bar */}
-        <div className="bg-slate-950/80 px-6 py-3 border-b border-cyan-500/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-slate-950/80 px-6 py-3 border-b border-sal-500/10 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-4 text-slate-300">
-            <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+            <span className="flex items-center gap-1.5 text-laterite-400 font-medium">
               <ShieldCheck className="w-4 h-4" /> Script Guard: Devanagari Only
             </span>
-            <span className="flex items-center gap-1.5 text-cyan-400 font-medium">
+            <span className="flex items-center gap-1.5 text-sal-400 font-medium">
               <Sparkles className="w-4 h-4" /> Autonomous Learning: Active
             </span>
             <span className="text-slate-400">
@@ -152,7 +152,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
             </button>
             <button
               onClick={() => setIsAdding(!isAdding)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-medium shadow-lg shadow-cyan-950/50 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-sal-600 to-neel-600 hover:from-sal-500 hover:to-neel-500 text-white font-medium shadow-lg shadow-sal-950/50 transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Self-Correction Rule</span>
@@ -162,9 +162,9 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
 
         {/* Add Form Drawer */}
         {isAdding && (
-          <form onSubmit={handleAddSubmit} className="p-5 bg-slate-950/90 border-b border-cyan-500/20 space-y-4 animate-slideDown">
+          <form onSubmit={handleAddSubmit} className="p-5 bg-slate-950/90 border-b border-sal-500/20 space-y-4 animate-slideDown">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-cyan-300 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-sal-300 flex items-center gap-2">
                 <Sparkles className="w-4 h-4" /> Inject Custom Self-Correction Memory Rule
               </h3>
               <button
@@ -186,7 +186,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                   placeholder="e.g. आप कैसे हैं or phrase pattern..."
                   value={newSource}
                   onChange={e => setNewSource(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sal-500"
                   required
                 />
               </div>
@@ -200,7 +200,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                   placeholder="e.g. चेकालेका मेनामा..."
                   value={newTarget}
                   onChange={e => setNewTarget(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sal-500 font-mono"
                   required
                 />
               </div>
@@ -215,14 +215,14 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                 placeholder="e.g. Correcting formal address verb ending for administrative compliance..."
                 value={newReason}
                 onChange={e => setNewReason(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sal-500"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="submit"
-                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs rounded-lg transition-colors shadow-md"
+                className="px-4 py-2 bg-sal-600 hover:bg-sal-500 text-white font-medium text-xs rounded-lg transition-colors shadow-md"
               >
                 Save to Continual Harness
               </button>
@@ -239,32 +239,32 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
               placeholder="Search harness memories & self-corrections..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/50"
+              className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sal-500/50"
             />
           </div>
 
           <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
             <button
               onClick={() => setFilterType('all')}
-              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'all' ? 'bg-cyan-500/20 text-cyan-300 font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'all' ? 'bg-sal-500/20 text-sal-300 font-medium' : 'text-slate-400 hover:text-white'}`}
             >
               All ({rules.length})
             </button>
             <button
               onClick={() => setFilterType('active')}
-              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'active' ? 'bg-cyan-500/20 text-cyan-300 font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'active' ? 'bg-sal-500/20 text-sal-300 font-medium' : 'text-slate-400 hover:text-white'}`}
             >
               Active
             </button>
             <button
               onClick={() => setFilterType('learned')}
-              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'learned' ? 'bg-cyan-500/20 text-cyan-300 font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'learned' ? 'bg-sal-500/20 text-sal-300 font-medium' : 'text-slate-400 hover:text-white'}`}
             >
               Feedback Learned
             </button>
             <button
               onClick={() => setFilterType('override')}
-              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'override' ? 'bg-cyan-500/20 text-cyan-300 font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors ${filterType === 'override' ? 'bg-sal-500/20 text-sal-300 font-medium' : 'text-slate-400 hover:text-white'}`}
             >
               Admin Overrides
             </button>
@@ -275,7 +275,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
           {filteredRules.length === 0 ? (
             <div className="text-center py-12 text-slate-500">
-              <BrainCircuit className="w-12 h-12 mx-auto mb-3 opacity-30 text-cyan-400" />
+              <BrainCircuit className="w-12 h-12 mx-auto mb-3 opacity-30 text-sal-400" />
               <p className="text-sm font-medium">No harness rules matched your query.</p>
               <p className="text-xs text-slate-600 mt-1">Try adding a new self-correction rule or clear search filters.</p>
             </div>
@@ -285,7 +285,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                 key={rule.id}
                 className={`p-4 rounded-xl border transition-all ${
                   rule.isActive
-                    ? 'bg-slate-950/80 border-cyan-500/30 hover:border-cyan-500/60 shadow-lg shadow-cyan-950/20'
+                    ? 'bg-slate-950/80 border-sal-500/30 hover:border-sal-500/60 shadow-lg shadow-sal-950/20'
                     : 'bg-slate-950/30 border-slate-800 opacity-60'
                 }`}
               >
@@ -293,8 +293,8 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold rounded-md border ${
                       rule.feedbackType === 'admin_override'
-                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                        : 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+                        ? 'bg-mahua-500/10 text-mahua-300 border-mahua-500/30'
+                        : 'bg-sal-500/10 text-sal-300 border-sal-500/30'
                     }`}>
                       {rule.feedbackType || 'User Correction'}
                     </span>
@@ -312,7 +312,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                       title={rule.isActive ? 'Deactivate Rule' : 'Activate Rule'}
                       className={`p-1.5 rounded-lg border transition-colors ${
                         rule.isActive
-                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30'
+                          ? 'bg-laterite-500/20 text-laterite-400 border-laterite-500/40 hover:bg-laterite-500/30'
                           : 'bg-slate-800 text-slate-500 border-slate-700 hover:text-slate-300'
                       }`}
                     >
@@ -338,15 +338,15 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
                     </p>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-cyan-400 block mb-0.5">Correct Santali Output (Devanagari)</span>
-                    <p className="text-xs font-mono text-cyan-200 bg-slate-950 p-2 rounded border border-cyan-900/50">
+                    <span className="text-[10px] uppercase font-semibold text-sal-400 block mb-0.5">Correct Santali Output (Devanagari)</span>
+                    <p className="text-xs font-mono text-sal-200 bg-slate-950 p-2 rounded border border-sal-900/50">
                       {rule.targetCorrection}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-xs text-slate-400 flex items-start gap-1.5 mt-2">
-                  <BookOpen className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                  <BookOpen className="w-3.5 h-3.5 text-sal-400 shrink-0 mt-0.5" />
                   <span><strong>Linguistic Reason:</strong> {rule.explanationOrReason}</span>
                 </div>
               </div>
@@ -357,7 +357,7 @@ export const ContinualHarnessModal: React.FC<ContinualHarnessModalProps> = ({
         {/* Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between text-xs text-slate-400">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-laterite-400" />
             <span>Continual Harness automatically injects relevant self-correction memories into Gemini AI requests.</span>
           </div>
           <button

@@ -84,12 +84,12 @@ export const ThemeSelector: React.FC = () => {
   const getCurrentIcon = () => {
     switch (themeMode) {
       case 'dark':
-        return <Moon className="w-4 h-4 text-cyan-400 group-hover:rotate-12 transition-transform" />;
+        return <Moon className="w-4 h-4 text-sal-400 group-hover:rotate-12 transition-transform" />;
       case 'system':
-        return <Monitor className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />;
+        return <Monitor className="w-4 h-4 text-sal-400 group-hover:scale-110 transition-transform" />;
       case 'light':
       default:
-        return <Sun className="w-4 h-4 text-amber-500 group-hover:rotate-45 transition-transform" />;
+        return <Sun className="w-4 h-4 text-mahua-500 group-hover:rotate-45 transition-transform" />;
     }
   };
 
@@ -135,7 +135,7 @@ export const ThemeSelector: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-2">
-              <Sun className="w-3.5 h-3.5 text-amber-500" />
+              <Sun className="w-3.5 h-3.5 text-mahua-500" />
               <span>Day (Light)</span>
             </div>
             {themeMode === 'light' && <Check className="w-3.5 h-3.5 text-[var(--primary)]" />}
@@ -151,7 +151,7 @@ export const ThemeSelector: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-2">
-              <Moon className="w-3.5 h-3.5 text-cyan-400" />
+              <Moon className="w-3.5 h-3.5 text-sal-400" />
               <span>Night (Dark)</span>
             </div>
             {themeMode === 'dark' && <Check className="w-3.5 h-3.5 text-[var(--primary)]" />}
@@ -167,7 +167,7 @@ export const ThemeSelector: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-2">
-              <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+              <Monitor className="w-3.5 h-3.5 text-sal-400" />
               <span>System Auto</span>
             </div>
             {themeMode === 'system' && <Check className="w-3.5 h-3.5 text-[var(--primary)]" />}

@@ -128,8 +128,8 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
               <h4 className="font-outfit font-bold text-sm text-[var(--primary)] truncate">
                 मि़रु AI भाषाई अंतर्दृष्टि
               </h4>
-              <span className="text-[9.5px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1 shrink-0">
-                <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" />
+              <span className="text-[9.5px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-laterite-500/15 text-laterite-400 border border-laterite-500/30 flex items-center gap-1 shrink-0">
+                <CheckCircle2 className="w-2.5 h-2.5 text-laterite-400" />
                 95-98% शुद्धता
               </span>
             </div>
@@ -179,7 +179,7 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
                       : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-sunken)]'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <Sparkles className="w-3.5 h-3.5 text-mahua-300" />
                   <span>उच्चारण एवं हलंत (Phonetics)</span>
                 </button>
 
@@ -242,7 +242,7 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
                   <div className="space-y-2.5">
                     <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
                       <h5 className="font-bold text-[var(--primary)] mb-1 flex items-center gap-1.5 text-xs">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-mahua-400" />
                         शुद्ध संथाली देवनागरी उच्चारण नियम (95-98% Linguistic Fidelity):
                       </h5>
                       <p className="text-[var(--text)] leading-relaxed">
@@ -252,11 +252,11 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                       <div className="p-2.5 rounded-lg bg-[var(--card-bg)] border border-[var(--border)]">
-                        <span className="font-bold text-amber-500 block mb-0.5">हलंत (्) रोक व्यंजन:</span>
+                        <span className="font-bold text-mahua-500 block mb-0.5">हलंत (्) रोक व्यंजन:</span>
                         <p className="text-[var(--text-muted)]">चेत्, मित्, गोत्, दुब्, जोम्, माचेत्, बाड़िच्, आयुब् पर उच्चारण रोक अनिवार्य है।</p>
                       </div>
                       <div className="p-2.5 rounded-lg bg-[var(--card-bg)] border border-[var(--border)]">
-                        <span className="font-bold text-emerald-500 block mb-0.5">अनुनासिक (ँ, ं, ञ, ङ):</span>
+                        <span className="font-bold text-laterite-500 block mb-0.5">अनुनासिक (ँ, ं, ञ, ङ):</span>
                         <p className="text-[var(--text-muted)]">हेँ (हाँ), ञूँ (पीना), बाङ् (नहीं), माराङ् (बड़ा), ताहेँकाना (था) में नासिक्य ध्वनि।</p>
                       </div>
                     </div>
@@ -292,11 +292,11 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
                         <p className="font-bold text-[var(--text)]">{insight.dialectVariants.standard}</p>
                       </div>
                       <div className="p-2.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
-                        <span className="text-[10px] font-bold text-emerald-500 uppercase block mb-1">संताल परगना (दुमका)</span>
+                        <span className="text-[10px] font-bold text-laterite-500 uppercase block mb-1">संताल परगना (दुमका)</span>
                         <p className="font-bold text-[var(--text)]">{insight.dialectVariants.dumka}</p>
                       </div>
                       <div className="p-2.5 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
-                        <span className="text-[10px] font-bold text-amber-500 uppercase block mb-1">मयूरभंज / ओड़िशा</span>
+                        <span className="text-[10px] font-bold text-mahua-500 uppercase block mb-1">मयूरभंज / ओड़िशा</span>
                         <p className="font-bold text-[var(--text)]">{insight.dialectVariants.mayurbhanj}</p>
                       </div>
                     </div>
@@ -305,7 +305,7 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
 
                 {activeSubTab === 'culture' && (
                   <div className="p-3 rounded-xl bg-[var(--surface-sunken)] border border-[var(--border)]">
-                    <h5 className="font-bold text-amber-500 mb-1 flex items-center gap-1.5 text-xs">
+                    <h5 className="font-bold text-mahua-500 mb-1 flex items-center gap-1.5 text-xs">
                       <Flame className="w-3.5 h-3.5 text-orange-400" />
                       संथाली सामाजिक एवं सांस्कृतिक संदर्भ:
                     </h5>

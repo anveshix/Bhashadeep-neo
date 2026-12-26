@@ -292,14 +292,14 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in font-sans">
-      <div className="bg-slate-900 border border-cyan-500/40 rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl relative text-slate-100 overflow-hidden max-h-[92vh] overflow-y-auto">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-slate-900 border border-sal-500/40 rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl relative text-slate-100 overflow-hidden max-h-[92vh] overflow-y-auto">
+        <div className="absolute top-0 right-0 w-48 h-48 bg-sal-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Modal Top Header */}
-        <div className="flex items-center justify-between pb-4 mb-5 border-b border-cyan-500/20 relative z-10">
+        <div className="flex items-center justify-between pb-4 mb-5 border-b border-sal-500/20 relative z-10">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl text-cyan-400 border border-cyan-500/30 shadow-inner">
+            <div className="p-2.5 bg-gradient-to-br from-sal-500/20 to-blue-500/20 rounded-2xl text-sal-400 border border-sal-500/30 shadow-inner">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
@@ -330,12 +330,12 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
 
         {/* Lockout Indicator */}
         {lockoutTimer > 0 && (
-          <div className="mb-4 p-3 bg-amber-500/15 border border-amber-500/40 rounded-2xl text-amber-200 text-xs flex items-center justify-between">
+          <div className="mb-4 p-3 bg-mahua-500/15 border border-mahua-500/40 rounded-2xl text-mahua-200 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-400 animate-pulse" />
+              <Clock className="w-4 h-4 text-mahua-400 animate-pulse" />
               <span>3 गलत PIN प्रयासों के कारण सुरक्षा लॉक सक्रिय</span>
             </div>
-            <span className="font-mono font-bold text-amber-400 bg-amber-950/60 px-2 py-1 rounded-lg border border-amber-500/30">
+            <span className="font-mono font-bold text-mahua-400 bg-mahua-950/60 px-2 py-1 rounded-lg border border-mahua-500/30">
               {Math.floor(lockoutTimer / 60)}:{(lockoutTimer % 60).toString().padStart(2, '0')}
             </span>
           </div>
@@ -346,8 +346,8 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
           <div className="space-y-4 py-2 text-center relative z-10">
             <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto border shadow-lg ${
               generatedInfo.user.status === 'approved'
-                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-emerald-500/10'
-                : 'bg-amber-500/20 border-amber-500/40 text-amber-400 shadow-amber-500/10'
+                ? 'bg-laterite-500/20 border-laterite-500/40 text-laterite-400 shadow-laterite-500/10'
+                : 'bg-mahua-500/20 border-mahua-500/40 text-mahua-400 shadow-mahua-500/10'
             }`}>
               {generatedInfo.user.status === 'approved' ? (
                 <CheckCircle2 className="w-7 h-7" />
@@ -369,10 +369,10 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
               </p>
             </div>
 
-            <div className="bg-slate-950/80 p-4 rounded-2xl border border-cyan-500/30 text-left text-xs space-y-2.5">
+            <div className="bg-slate-950/80 p-4 rounded-2xl border border-sal-500/30 text-left text-xs space-y-2.5">
               <div className="flex justify-between items-center py-0.5 border-b border-slate-800/80">
                 <span className="text-slate-400 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                  <Mail className="w-3.5 h-3.5 text-sal-400" />
                   ईमेल ID:
                 </span>
                 <span className="font-mono font-bold text-white truncate max-w-[200px]">{generatedInfo.user.email}</span>
@@ -382,8 +382,8 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                 <span className="text-slate-400">अनुमोदन स्थिति:</span>
                 <span className={`font-bold uppercase px-2 py-0.5 rounded text-[11px] border ${
                   generatedInfo.user.status === 'approved'
-                    ? 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40'
-                    : 'text-amber-300 bg-amber-500/20 border-amber-500/40 animate-pulse'
+                    ? 'text-laterite-300 bg-laterite-500/20 border-laterite-500/40'
+                    : 'text-mahua-300 bg-mahua-500/20 border-mahua-500/40 animate-pulse'
                 }`}>
                   {generatedInfo.user.status}
                 </span>
@@ -397,7 +397,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                     onSuccess(generatedInfo.user);
                     onClose();
                   }}
-                  className="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-lg shadow-emerald-600/20"
+                  className="w-full py-3 bg-gradient-to-r from-laterite-600 to-sal-600 hover:from-laterite-500 hover:to-sal-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-lg shadow-laterite-600/20"
                 >
                   पोर्टल में प्रवेश करें (Enter App)
                 </button>
@@ -414,7 +414,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   </button>
                   <button
                     onClick={onClose}
-                    className="flex-1 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-md shadow-cyan-600/20"
+                    className="flex-1 py-2.5 bg-sal-600 hover:bg-sal-500 text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-md shadow-sal-600/20"
                   >
                     बंद करें (Close)
                   </button>
@@ -425,7 +425,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 text-xs relative z-10">
             {/* Mode Switcher */}
-            <div className="grid grid-cols-2 p-1 bg-slate-950/80 rounded-2xl border border-cyan-500/30">
+            <div className="grid grid-cols-2 p-1 bg-slate-950/80 rounded-2xl border border-sal-500/30">
               <button
                 type="button"
                 onClick={() => {
@@ -435,7 +435,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                 }}
                 className={`py-2 px-3 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   isLoginMode
-                    ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
+                    ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -451,7 +451,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                 }}
                 className={`py-2 px-3 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                   !isLoginMode
-                    ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
+                    ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -467,7 +467,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   onClick={() => { setLoginRole('user'); setErrorMessage(null); }}
                   className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border ${
                     loginRole === 'user'
-                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500 shadow-md'
+                      ? 'bg-sal-500/20 text-sal-300 border-sal-500 shadow-md'
                       : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-850'
                   }`}
                 >
@@ -479,7 +479,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   onClick={() => { setLoginRole('admin'); setErrorMessage(null); }}
                   className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border ${
                     loginRole === 'admin'
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500 shadow-md'
+                      ? 'bg-mahua-500/20 text-mahua-300 border-mahua-500 shadow-md'
                       : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-850'
                   }`}
                 >
@@ -490,15 +490,15 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
             )}
 
             {isLoginMode && loginRole === 'admin' && (
-              <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-2.5">
-                <div className="text-[11px] text-amber-200 leading-relaxed">
-                  सुपर एडमिन एक्सेस के लिए अधिकृत गूगल अकाउंट (<strong className="text-amber-100">pranav19.inteal5@gmail.com</strong>) से प्रमाणित करें।
+              <div className="p-3.5 bg-mahua-500/10 border border-mahua-500/30 rounded-2xl space-y-2.5">
+                <div className="text-[11px] text-mahua-200 leading-relaxed">
+                  सुपर एडमिन एक्सेस के लिए अधिकृत गूगल अकाउंट (<strong className="text-mahua-100">pranav19.inteal5@gmail.com</strong>) से प्रमाणित करें।
                 </div>
                 <button
                   type="button"
                   onClick={() => handleGoogleAdminLogin(true)}
                   disabled={isLoading}
-                  className="w-full py-2.5 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md text-xs"
+                  className="w-full py-2.5 px-3 bg-gradient-to-r from-mahua-500 to-orange-500 hover:from-mahua-400 hover:to-orange-400 text-slate-950 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md text-xs"
                 >
                   <Lock className="w-4 h-4" />
                   <span>Authenticate with Google Admin OAuth</span>
@@ -516,15 +516,15 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                     value={adminIdentifier}
                     onChange={(e) => setAdminIdentifier(e.target.value)}
                     placeholder="pranav19.inteal5@gmail.com"
-                    className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-slate-100 outline-none text-xs pl-9"
+                    className="w-full bg-slate-950 border border-slate-700 focus:border-sal-400 rounded-xl px-3.5 py-2.5 text-slate-100 outline-none text-xs pl-9"
                   />
-                  <Shield className="w-4 h-4 text-amber-400 absolute left-2.5 top-2.5" />
+                  <Shield className="w-4 h-4 text-mahua-400 absolute left-2.5 top-2.5" />
                 </div>
               </div>
             ) : (
               <div>
                 <label className="block text-slate-300 font-medium mb-1 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                  <Mail className="w-3.5 h-3.5 text-sal-400" />
                   <span>ईमेल ID (Email Address) *</span>
                 </label>
                 <input
@@ -538,7 +538,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   }}
                   placeholder="yourname@gmail.com"
                   className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-slate-100 text-xs outline-none ${
-                    wrongField === 'email' ? 'border-rose-500 ring-2 ring-rose-500/40' : 'border-slate-700 focus:border-cyan-400'
+                    wrongField === 'email' ? 'border-rose-500 ring-2 ring-rose-500/40' : 'border-slate-700 focus:border-sal-400'
                   }`}
                 />
               </div>
@@ -547,7 +547,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label className="text-slate-300 font-medium flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
+                  <KeyRound className="w-3.5 h-3.5 text-sal-400" />
                   {isLoginMode ? '4-अंक PIN *' : '4-अंक नया PIN सेट करें *'}
                 </label>
                 <div className="flex items-center gap-2.5">
@@ -555,7 +555,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                     <button
                       type="button"
                       onClick={openResetFlow}
-                      className="text-[11px] text-amber-300 hover:underline font-semibold cursor-pointer"
+                      className="text-[11px] text-mahua-300 hover:underline font-semibold cursor-pointer"
                     >
                       PIN रीसेट करें?
                     </button>
@@ -563,7 +563,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPin(!showPin)}
-                    className="text-slate-400 hover:text-cyan-300 transition-colors cursor-pointer"
+                    className="text-slate-400 hover:text-sal-300 transition-colors cursor-pointer"
                   >
                     {showPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -581,8 +581,8 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   if (wrongField === 'mpin') setWrongField(null);
                 }}
                 placeholder="••••"
-                className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-cyan-300 font-mono text-center tracking-widest text-lg outline-none ${
-                  wrongField === 'mpin' ? 'border-rose-500 ring-2 ring-rose-500/40' : 'border-slate-700 focus:border-cyan-400'
+                className={`w-full bg-slate-950 border rounded-xl px-3.5 py-2.5 text-sal-300 font-mono text-center tracking-widest text-lg outline-none ${
+                  wrongField === 'mpin' ? 'border-rose-500 ring-2 ring-rose-500/40' : 'border-slate-700 focus:border-sal-400'
                 }`}
               />
             </div>
@@ -598,7 +598,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   value={confirmPin}
                   onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
                   placeholder="••••"
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-cyan-300 font-mono text-center tracking-widest text-lg outline-none"
+                  className="w-full bg-slate-950 border border-slate-700 focus:border-sal-400 rounded-xl px-3.5 py-2.5 text-sal-300 font-mono text-center tracking-widest text-lg outline-none"
                 />
               </div>
             )}
@@ -612,8 +612,8 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   lockoutTimer > 0
                     ? 'bg-slate-800 text-slate-500 border border-slate-700'
                     : loginRole === 'admin' && isLoginMode
-                      ? 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-amber-600/20'
-                      : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow-cyan-600/20'
+                      ? 'bg-gradient-to-r from-mahua-600 to-orange-600 hover:from-mahua-500 hover:to-orange-500 shadow-mahua-600/20'
+                      : 'bg-gradient-to-r from-sal-600 to-blue-600 hover:from-sal-500 hover:to-blue-500 shadow-sal-600/20'
                 }`}
               >
                 {isLoading ? (
@@ -640,7 +640,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
                   setErrorMessage(null);
                   setWrongField(null);
                 }}
-                className="text-slate-400 hover:text-cyan-300 text-center py-1 transition-colors text-[11px] cursor-pointer"
+                className="text-slate-400 hover:text-sal-300 text-center py-1 transition-colors text-[11px] cursor-pointer"
               >
                 {isLoginMode
                   ? 'नया खाता बनाना है? ईमेल और PIN से रजिस्टर करें'
@@ -682,7 +682,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
               <button
                 type="button"
                 onClick={openResetFlow}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 bg-mahua-500 hover:bg-mahua-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>PIN रीसेट करें</span>
@@ -709,7 +709,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
       {/* PIN Reset Popup */}
       {showResetModal && (
         <div className="fixed inset-0 z-[135] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-6 shadow-2xl relative text-slate-100">
+          <div className="w-full max-w-md bg-slate-900 border border-mahua-500/40 rounded-3xl p-6 shadow-2xl relative text-slate-100">
             <button
               type="button"
               onClick={() => setShowResetModal(false)}
@@ -718,7 +718,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
               <X className="w-5 h-5" />
             </button>
             <h4 className="text-base font-extrabold text-white mb-1 flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-amber-400" />
+              <RotateCcw className="w-4 h-4 text-mahua-400" />
               <span>सुरक्षित 4-अंक PIN रीसेट</span>
             </h4>
             <p className="text-[11px] text-slate-400 mb-3">अपने पंजीकृत Gmail सत्यापन द्वारा नया PIN सेट करें</p>
@@ -727,7 +727,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
               <div className="mb-3 p-2.5 bg-rose-500/15 border border-rose-500/40 rounded-xl text-rose-200 text-xs">{resetError}</div>
             )}
             {resetSuccessMsg && (
-              <div className="mb-3 p-2.5 bg-emerald-500/15 border border-emerald-500/40 rounded-xl text-emerald-200 text-xs">{resetSuccessMsg}</div>
+              <div className="mb-3 p-2.5 bg-laterite-500/15 border border-laterite-500/40 rounded-xl text-laterite-200 text-xs">{resetSuccessMsg}</div>
             )}
 
             <form onSubmit={handleResetSubmit} className="space-y-3 text-xs">
@@ -764,7 +764,7 @@ export const UdiseSignupModal: React.FC<UdiseSignupModalProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl cursor-pointer"
+                className="w-full py-2.5 bg-mahua-500 hover:bg-mahua-400 text-slate-950 font-bold rounded-xl cursor-pointer"
               >
                 Gmail सत्यापित कर नया PIN सेट करें
               </button>

@@ -104,22 +104,22 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
     .slice(0, 12); // Limit to top 12 words to keep UI sleek
 
   return (
-    <div className={`mt-3 rounded-2xl border border-cyan-500/20 bg-slate-950/80 backdrop-blur-md overflow-hidden shadow-lg transition-all ${className}`}>
+    <div className={`mt-3 rounded-2xl border border-sal-500/20 bg-slate-950/80 backdrop-blur-md overflow-hidden shadow-lg transition-all ${className}`}>
       
       {/* Collapsible Header Toggle */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-4 py-2.5 flex items-center justify-between bg-gradient-to-r from-slate-900 via-cyan-950/40 to-slate-900 hover:from-slate-850 hover:to-slate-850 transition-all border-b border-cyan-500/15"
+        className="w-full px-4 py-2.5 flex items-center justify-between bg-gradient-to-r from-slate-900 via-sal-950/40 to-slate-900 hover:from-slate-850 hover:to-slate-850 transition-all border-b border-sal-500/15"
       >
-        <div className="flex items-center gap-2 text-xs font-bold text-cyan-200">
-          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="flex items-center gap-2 text-xs font-bold text-sal-200">
+          <Sparkles className="w-4 h-4 text-mahua-400 shrink-0" />
           <span>Phonetic Guide & Pronunciation Breakdown (ध्वन्यात्मक मार्गदर्शिका)</span>
-          <span className="text-[10px] bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 px-2 py-0.5 rounded-full font-mono">
+          <span className="text-[10px] bg-sal-500/10 border border-sal-500/30 text-sal-300 px-2 py-0.5 rounded-full font-mono">
             {wordBreakdowns.length} Words
           </span>
         </div>
-        <div className="flex items-center gap-2 text-cyan-400 text-xs">
+        <div className="flex items-center gap-2 text-sal-400 text-xs">
           <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">
             {isOpen ? 'Collapse' : 'Expand Guide'}
           </span>
@@ -133,8 +133,8 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
           
           {/* Word-by-Word Cards */}
           <div>
-            <div className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider mb-2 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-cyan-300" />
+            <div className="text-[10px] uppercase font-bold text-sal-400 tracking-wider mb-2 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-sal-300" />
               Interactive Word & Syllable Breakdown (शब्द एवं अक्षर विच्छेद)
             </div>
 
@@ -146,7 +146,7 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
                 return (
                   <div 
                     key={idx}
-                    className="p-2.5 rounded-xl bg-slate-900/90 border border-cyan-500/15 hover:border-cyan-400/40 transition-all flex flex-col justify-between gap-2 group"
+                    className="p-2.5 rounded-xl bg-slate-900/90 border border-sal-500/15 hover:border-sal-400/40 transition-all flex flex-col justify-between gap-2 group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -154,12 +154,12 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
                         <div 
                           onClick={() => speakText(wb.clean, audioId, 'hi-IN')}
                           title="Click word to hear Sarvam AI Santali Speech"
-                          className="font-bold text-base text-amber-300 font-hindi cursor-pointer hover:text-amber-100 flex items-center gap-1.5"
+                          className="font-bold text-base text-mahua-300 font-hindi cursor-pointer hover:text-mahua-100 flex items-center gap-1.5"
                         >
                           <span>{wb.clean}</span>
                         </div>
                         {/* Roman Phonetic */}
-                        <div className="text-[11px] font-mono text-cyan-300/90">
+                        <div className="text-[11px] font-mono text-sal-300/90">
                           /{wb.roman}/
                         </div>
                       </div>
@@ -171,7 +171,7 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
                         className={`p-1.5 rounded-lg border transition-all ${
                           isPlaying 
                             ? 'bg-rose-500/20 border-rose-400 text-rose-300 animate-pulse'
-                            : 'bg-cyan-500/10 border-cyan-500/20 hover:bg-cyan-500/20 text-cyan-300'
+                            : 'bg-sal-500/10 border-sal-500/20 hover:bg-sal-500/20 text-sal-300'
                         }`}
                         title="Listen to word"
                       >
@@ -180,16 +180,16 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
                     </div>
 
                     {/* Syllables & Features */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-cyan-500/10 text-[10px]">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-sal-500/10 text-[10px]">
                       <span 
                         onClick={() => speakText(wb.syllables.replace(/-/g, ' '), `${audioId}-syl`, 'hi-IN')}
-                        className="bg-slate-950 px-2 py-0.5 rounded border border-cyan-500/20 font-mono text-cyan-200 cursor-pointer hover:border-cyan-400"
+                        className="bg-slate-950 px-2 py-0.5 rounded border border-sal-500/20 font-mono text-sal-200 cursor-pointer hover:border-sal-400"
                         title="Click syllable sequence to pronounce"
                       >
                         {wb.syllables}
                       </span>
                       {wb.linguisticFeature && (
-                        <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-1.5 py-0.5 rounded font-semibold">
+                        <span className="bg-mahua-500/10 text-mahua-300 border border-mahua-500/20 px-1.5 py-0.5 rounded font-semibold">
                           {wb.linguisticFeature}
                         </span>
                       )}
@@ -201,15 +201,15 @@ export function PhoneticGuide({ text, speakText, speakingId, className = '', def
           </div>
 
           {/* Quick Santali Phonetic Rules Context Box */}
-          <div className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/20 text-[11px] leading-relaxed text-cyan-100/90 space-y-1.5">
-            <div className="font-bold text-cyan-300 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+          <div className="p-3 rounded-xl bg-sal-950/40 border border-sal-500/20 text-[11px] leading-relaxed text-sal-100/90 space-y-1.5">
+            <div className="font-bold text-sal-300 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-mahua-400" />
               Santali Phonetic Context Rules (संथाली उच्चारण नियम):
             </div>
             <ul className="list-disc list-inside space-y-0.5 text-slate-300">
-              <li><strong className="text-amber-200">Glottal Stop (अहत् ः)</strong>: Visarga symbol 'ः' represents a checked vowel with an unreleased abrupt breath cutoff.</li>
-              <li><strong className="text-amber-200">Palatal Nasal (ञ/n')</strong>: Pronounced with the tongue flat against the hard palate (as in <em>in' / इञ्</em> = I/me).</li>
-              <li><strong className="text-amber-200">Sarvam AI Neural TTS</strong>: Speech is rendered using Sarvam AI's Indic neural model with high acoustic fidelity.</li>
+              <li><strong className="text-mahua-200">Glottal Stop (अहत् ः)</strong>: Visarga symbol 'ः' represents a checked vowel with an unreleased abrupt breath cutoff.</li>
+              <li><strong className="text-mahua-200">Palatal Nasal (ञ/n')</strong>: Pronounced with the tongue flat against the hard palate (as in <em>in' / इञ्</em> = I/me).</li>
+              <li><strong className="text-mahua-200">Sarvam AI Neural TTS</strong>: Speech is rendered using Sarvam AI's Indic neural model with high acoustic fidelity.</li>
             </ul>
           </div>
 

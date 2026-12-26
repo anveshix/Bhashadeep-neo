@@ -6,18 +6,18 @@ interface LegalPageProps {
 }
 
 const LegalHeader: React.FC<LegalPageProps & { active: 'privacy' | 'terms' }> = ({ onNavigate, active }) => (
-  <header className="sticky top-0 z-30 border-b border-emerald-500/20 bg-slate-950/95 backdrop-blur-md">
+  <header className="sticky top-0 z-30 border-b border-laterite-500/20 bg-slate-950/95 backdrop-blur-md">
     <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <button
         type="button"
         onClick={() => onNavigate('/')}
         className="flex items-center gap-2.5 text-left group cursor-pointer"
       >
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-emerald-500 flex items-center justify-center font-black text-slate-950 text-lg shadow-md">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-mahua-400 to-laterite-500 flex items-center justify-center font-black text-slate-950 text-lg shadow-md">
           ᱫ
         </div>
         <div>
-          <div className="font-extrabold text-white text-base tracking-tight group-hover:text-emerald-300 transition-colors">
+          <div className="font-extrabold text-white text-base tracking-tight group-hover:text-laterite-300 transition-colors">
             BHASHA DEEP-Neo
           </div>
           <div className="text-[10px] text-slate-400 font-medium">भाषा दीप • Santali Language Intelligence</div>
@@ -28,7 +28,7 @@ const LegalHeader: React.FC<LegalPageProps & { active: 'privacy' | 'terms' }> = 
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="text-slate-300 hover:text-emerald-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
+          className="text-slate-300 hover:text-laterite-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Home</span>
@@ -36,14 +36,14 @@ const LegalHeader: React.FC<LegalPageProps & { active: 'privacy' | 'terms' }> = 
         <button
           type="button"
           onClick={() => onNavigate('/privacy-policy')}
-          className={`transition-colors cursor-pointer ${active === 'privacy' ? 'text-emerald-400 underline underline-offset-4' : 'text-slate-300 hover:text-emerald-300'}`}
+          className={`transition-colors cursor-pointer ${active === 'privacy' ? 'text-laterite-400 underline underline-offset-4' : 'text-slate-300 hover:text-laterite-300'}`}
         >
           Privacy Policy
         </button>
         <button
           type="button"
           onClick={() => onNavigate('/terms-of-service')}
-          className={`transition-colors cursor-pointer ${active === 'terms' ? 'text-emerald-400 underline underline-offset-4' : 'text-slate-300 hover:text-emerald-300'}`}
+          className={`transition-colors cursor-pointer ${active === 'terms' ? 'text-laterite-400 underline underline-offset-4' : 'text-slate-300 hover:text-laterite-300'}`}
         >
           Terms
         </button>
@@ -58,9 +58,9 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
       <LegalHeader onNavigate={onNavigate} active="privacy" />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <article className="bg-slate-900/90 border border-emerald-500/25 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
+        <article className="bg-slate-900/90 border border-laterite-500/25 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
           <div className="border-b border-slate-800 pb-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-laterite-500/10 border border-laterite-500/30 text-laterite-300 text-xs font-semibold mb-3">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Official Privacy Policy &amp; Google API Compliance</span>
             </div>
@@ -72,7 +72,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <strong className="text-slate-200">Operator:</strong> Dumka District Administration Educational Initiative (DEEP), Jharkhand, India<br />
               <strong className="text-slate-200">Effective Date:</strong> November 1, 2026 &nbsp;|&nbsp; <strong className="text-slate-200">Last Updated:</strong> November 19, 2026<br />
               <strong className="text-slate-200">Contact:</strong>{' '}
-              <a href="mailto:pranav19.inteal5@gmail.com" className="text-emerald-400 hover:underline">
+              <a href="mailto:pranav19.inteal5@gmail.com" className="text-laterite-400 hover:underline">
                 pranav19.inteal5@gmail.com
               </a>
             </p>
@@ -83,7 +83,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </p>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-bold text-emerald-400 border-b border-slate-800 pb-2">
+            <h2 className="text-lg font-bold text-laterite-400 border-b border-slate-800 pb-2">
               1. Information We Collect
             </h2>
             <ul className="list-disc pl-5 space-y-2 text-sm text-slate-300">
@@ -103,7 +103,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-bold text-emerald-400 border-b border-slate-800 pb-2">
+            <h2 className="text-lg font-bold text-laterite-400 border-b border-slate-800 pb-2">
               2. Google Workspace API Scopes &amp; Exact Usage
             </h2>
             <p className="text-sm text-slate-300">
@@ -119,15 +119,15 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
                 </thead>
                 <tbody className="divide-y divide-slate-800 text-slate-300">
                   <tr>
-                    <td className="p-3 font-mono text-amber-300 text-xs">https://www.googleapis.com/auth/spreadsheets</td>
+                    <td className="p-3 font-mono text-mahua-300 text-xs">https://www.googleapis.com/auth/spreadsheets</td>
                     <td className="p-3">Allows authorized administrators to read, add, update, and remove teacher registration/approval rows exclusively inside the app-managed spreadsheet <strong>"Bhasha Deep Teacher Registry &amp; Approvals"</strong>.</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-mono text-amber-300 text-xs">https://www.googleapis.com/auth/drive.file</td>
+                    <td className="p-3 font-mono text-mahua-300 text-xs">https://www.googleapis.com/auth/drive.file</td>
                     <td className="p-3">Creates and locates the app-created <strong>"Bhasha Deep Teacher Registry &amp; Approvals"</strong> spreadsheet file in Drive without accessing unrelated personal files.</td>
                   </tr>
                   <tr>
-                    <td className="p-3 font-mono text-amber-300 text-xs">
+                    <td className="p-3 font-mono text-mahua-300 text-xs">
                       https://www.googleapis.com/auth/drive.readonly<br />
                       https://www.googleapis.com/auth/documents.readonly<br />
                       https://www.googleapis.com/auth/spreadsheets.readonly
@@ -138,14 +138,14 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               </table>
             </div>
 
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-sm text-emerald-100 leading-relaxed">
-              <strong className="text-emerald-300 block mb-1">Google API Services User Data Policy — Limited Use Disclosure</strong>
+            <div className="p-4 rounded-2xl bg-laterite-500/10 border border-laterite-500/30 text-sm text-laterite-100 leading-relaxed">
+              <strong className="text-laterite-300 block mb-1">Google API Services User Data Policy — Limited Use Disclosure</strong>
               BHASHA DEEP-Neo&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{' '}
               <a
                 href="https://developers.google.com/terms/api-services-user-data-policy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-emerald-300 underline inline-flex items-center gap-1"
+                className="text-laterite-300 underline inline-flex items-center gap-1"
               >
                 Google API Services User Data Policy
                 <ExternalLink className="w-3 h-3" />
@@ -161,20 +161,20 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-bold text-emerald-400 border-b border-slate-800 pb-2">
+            <h2 className="text-lg font-bold text-laterite-400 border-b border-slate-800 pb-2">
               3. Data Security, Retention &amp; Deletion Rights
             </h2>
             <ul className="list-disc pl-5 space-y-2 text-sm text-slate-300">
               <li><strong className="text-white">Security Controls:</strong> HTTPS/TLS encryption in transit, salted <code>scrypt</code> credential hashing, HMAC-SHA256 signed admin session tokens, Firebase security rules, and server-side API rate limiting.</li>
               <li>
                 <strong className="text-white">Revoke Google Access Anytime:</strong> Manage or revoke permissions at{' '}
-                <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">
+                <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-laterite-400 hover:underline">
                   myaccount.google.com/permissions
                 </a>.
               </li>
               <li>
                 <strong className="text-white">Data Deletion Requests:</strong> Email{' '}
-                <a href="mailto:pranav19.inteal5@gmail.com" className="text-emerald-400 hover:underline">
+                <a href="mailto:pranav19.inteal5@gmail.com" className="text-laterite-400 hover:underline">
                   pranav19.inteal5@gmail.com
                 </a>{' '}
                 to request deletion of your teacher account and registry record (processed within 7 business days).
@@ -184,7 +184,7 @@ export const PrivacyPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
 
           <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-emerald-400" />
+              <Mail className="w-3.5 h-3.5 text-laterite-400" />
               <span>Contact: pranav19.inteal5@gmail.com</span>
             </span>
             <button
@@ -207,9 +207,9 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
       <LegalHeader onNavigate={onNavigate} active="terms" />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <article className="bg-slate-900/90 border border-emerald-500/25 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
+        <article className="bg-slate-900/90 border border-laterite-500/25 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
           <div className="border-b border-slate-800 pb-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mahua-500/10 border border-mahua-500/30 text-mahua-300 text-xs font-semibold mb-3">
               <FileText className="w-3.5 h-3.5" />
               <span>Terms of Service</span>
             </div>
@@ -226,7 +226,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
           </p>
 
           <section className="space-y-2 text-sm text-slate-300">
-            <h2 className="text-lg font-bold text-emerald-400">1. Educational &amp; Institutional Use</h2>
+            <h2 className="text-lg font-bold text-laterite-400">1. Educational &amp; Institutional Use</h2>
             <p>
               <strong>BHASHA DEEP-Neo</strong> supports multilingual instruction, Santali script preservation (Devanagari &amp; Ol Chiki adhering to Pandit Doman Sahu &apos;Sameer&apos; Utrahi grammar standards), semantic dictionary lookup, voice translation, and classroom OCR digitization.
             </p>
@@ -240,13 +240,13 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
           </section>
 
           <section className="space-y-2 text-sm text-slate-300">
-            <h2 className="text-lg font-bold text-emerald-400">3. Google Workspace Data &amp; Privacy</h2>
+            <h2 className="text-lg font-bold text-laterite-400">3. Google Workspace Data &amp; Privacy</h2>
             <p>
               Optional Google Sheets and Google Drive/Docs integrations operate strictly with explicit user consent and are governed by our{' '}
               <button
                 type="button"
                 onClick={() => onNavigate('/privacy-policy')}
-                className="text-emerald-400 hover:underline font-semibold cursor-pointer"
+                className="text-laterite-400 hover:underline font-semibold cursor-pointer"
               >
                 Privacy Policy
               </button>
@@ -255,7 +255,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
           </section>
 
           <section className="space-y-2 text-sm text-slate-300">
-            <h2 className="text-lg font-bold text-emerald-400">4. Acceptable Use &amp; Disclaimer</h2>
+            <h2 className="text-lg font-bold text-laterite-400">4. Acceptable Use &amp; Disclaimer</h2>
             <p>
               Automated translations, voice transcriptions, and OCR outputs are provided on an &quot;as-is&quot; educational basis. Users agree not to abuse API rate limits, inject malicious payloads, or attempt unauthorized access to administrative endpoints.
             </p>
@@ -263,7 +263,7 @@ export const TermsOfServicePage: React.FC<LegalPageProps> = ({ onNavigate }) => 
 
           <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-emerald-400" />
+              <Lock className="w-3.5 h-3.5 text-laterite-400" />
               <span>Support: pranav19.inteal5@gmail.com</span>
             </span>
             <button

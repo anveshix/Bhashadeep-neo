@@ -39,21 +39,21 @@ const PRESET_SCENARIOS: PresetScenario[] = [
   {
     title: "सरकारी योजना (Govt Schemes)",
     icon: Building2,
-    color: "from-blue-500/20 to-cyan-600/20 text-cyan-300 border-cyan-500/30",
+    color: "from-blue-500/20 to-sal-600/20 text-sal-300 border-sal-500/30",
     outsiderPhrase: "राशन कार्ड और आधार कार्ड जमा करने की अंतिम तारीख क्या है?",
     localPhrase: "आतो रे राशन बाङ ञामोः काना, ओकोयाः ठीेन चलाव हुयुःआ?"
   },
   {
     title: "शिक्षा & स्कूल (Education)",
     icon: School,
-    color: "from-emerald-500/20 to-teal-600/20 text-emerald-300 border-emerald-500/30",
+    color: "from-laterite-500/20 to-sal-600/20 text-laterite-300 border-laterite-500/30",
     outsiderPhrase: "बच्चों की पढ़ाई कैसी चल रही है? स्कूल में किताबें मिल गई?",
     localPhrase: "गिद्राः ओल-पढ़हाओ नापाय गे चलाः काना, पोथो को ञाम कादा।"
   },
   {
     title: "कृषि & बाजार (Agriculture)",
     icon: Sprout,
-    color: "from-amber-500/20 to-orange-600/20 text-amber-300 border-amber-500/30",
+    color: "from-mahua-500/20 to-orange-600/20 text-mahua-300 border-mahua-500/30",
     outsiderPhrase: "फसल का दाम कितना है? इस बार बारिश कैसी हुई?",
     localPhrase: "दाः नापाय गे हुय अकाना, चाेष काम नापाय गे हुयुःआ।"
   }
@@ -477,23 +477,23 @@ STRICT RULES:
   };
 
   return (
-    <div id="bhasha-setu-bridge-panel" className="w-full h-full flex flex-col bg-slate-950/80 rounded-3xl overflow-y-auto custom-scrollbar border border-cyan-500/20 shadow-2xl backdrop-blur-xl">
+    <div id="bhasha-setu-bridge-panel" className="w-full h-full flex flex-col bg-slate-950/80 rounded-3xl overflow-y-auto custom-scrollbar border border-sal-500/20 shadow-2xl backdrop-blur-xl">
       
       {/* HEADER SECTION */}
-      <div className="p-4 sm:px-6 bg-slate-900/90 border-b border-cyan-500/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="p-4 sm:px-6 bg-slate-900/90 border-b border-sal-500/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
         
         {/* Title & Badge */}
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-amber-500 to-cyan-500 text-slate-950 shadow-lg shadow-amber-500/20 border border-amber-300/40">
+          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-mahua-500 to-sal-500 text-slate-950 shadow-lg shadow-mahua-500/20 border border-mahua-300/40">
             <Globe className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                भाषा सेतु <span className="text-amber-400 font-normal text-sm">(Live Tribal-Outsider Bridge)</span>
+                भाषा सेतु <span className="text-mahua-400 font-normal text-sm">(Live Tribal-Outsider Bridge)</span>
               </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-laterite-500/10 text-laterite-300 border border-laterite-500/30 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-laterite-400 animate-ping" />
                 Live Dual Engine
               </span>
             </div>
@@ -507,7 +507,7 @@ STRICT RULES:
         <div className="flex items-center gap-2 ml-auto">
           <button 
             onClick={resetAll}
-            className="px-3.5 py-1.5 bg-slate-950/80 hover:bg-slate-800 text-cyan-300 text-xs font-semibold rounded-xl border border-cyan-500/30 flex items-center gap-1.5 transition-all shadow-md active:scale-95"
+            className="px-3.5 py-1.5 bg-slate-950/80 hover:bg-slate-800 text-sal-300 text-xs font-semibold rounded-xl border border-sal-500/30 flex items-center gap-1.5 transition-all shadow-md active:scale-95"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Reset Conversation</span>
@@ -516,9 +516,9 @@ STRICT RULES:
       </div>
 
       {/* QUICK FIELD SCENARIOS BAR */}
-      <div className="px-4 py-2 bg-slate-900/50 border-b border-cyan-500/10 flex items-center gap-2 overflow-x-auto custom-scrollbar shrink-0">
+      <div className="px-4 py-2 bg-slate-900/50 border-b border-sal-500/10 flex items-center gap-2 overflow-x-auto custom-scrollbar shrink-0">
         <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1">
-          <Sparkles className="w-3 h-3 text-cyan-400" /> Field Scenarios:
+          <Sparkles className="w-3 h-3 text-sal-400" /> Field Scenarios:
         </span>
         {PRESET_SCENARIOS.map((scenario, i) => {
           const Icon = scenario.icon;
@@ -539,17 +539,17 @@ STRICT RULES:
       <div className="flex-1 p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 overflow-y-auto custom-scrollbar relative min-h-0">
         
         {/* LEFT CHANNEL: OUTSIDE WORLD (HINDI / ENGLISH) */}
-        <div className="flex flex-col bg-slate-900/70 border border-cyan-500/25 rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-y-auto custom-scrollbar backdrop-blur-md min-h-[360px]">
+        <div className="flex flex-col bg-slate-900/70 border border-sal-500/25 rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-y-auto custom-scrollbar backdrop-blur-md min-h-[360px]">
           
           {/* Channel Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-cyan-500/15 mb-3">
+          <div className="flex items-center justify-between pb-3 border-b border-sal-500/15 mb-3">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.8)] animate-pulse" />
-              <h3 className="font-bold text-sm text-cyan-100 flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-sal-400 shadow-[0_0_8px_rgba(118, 148, 106,0.8)] animate-pulse" />
+              <h3 className="font-bold text-sm text-sal-100 flex items-center gap-1.5">
                 Official / Visitor Channel
               </h3>
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300 bg-cyan-500/10 px-2.5 py-1 rounded-full border border-cyan-500/20">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-sal-300 bg-sal-500/10 px-2.5 py-1 rounded-full border border-sal-500/20">
               Hindi & English
             </span>
           </div>
@@ -564,7 +564,7 @@ STRICT RULES:
                   setOutsiderInterimText('');
                 }}
                 placeholder="यहाँ हिंदी या अंग्रेजी में लिखें या नीचे माइक दबाकर बोलें... (Type Hindi/English or click mic)"
-                className="w-full h-full p-3.5 bg-slate-950/80 border border-cyan-500/20 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 rounded-2xl resize-none outline-none text-white placeholder:text-slate-500 text-sm leading-relaxed overflow-y-auto custom-scrollbar"
+                className="w-full h-full p-3.5 bg-slate-950/80 border border-sal-500/20 focus:border-sal-400 focus:ring-2 focus:ring-sal-500/20 rounded-2xl resize-none outline-none text-white placeholder:text-slate-500 text-sm leading-relaxed overflow-y-auto custom-scrollbar"
               />
               {(outsiderText || outsiderInterimText) && (
                 <button
@@ -597,8 +597,8 @@ STRICT RULES:
                     : micStateOutsider === 'denied'
                     ? 'bg-rose-950/80 border border-rose-500/50 text-rose-300 hover:bg-rose-900/60'
                     : micStateOutsider === 'unsupported'
-                    ? 'bg-amber-950/80 border border-amber-500/50 text-amber-300'
-                    : 'bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/20'
+                    ? 'bg-mahua-950/80 border border-mahua-500/50 text-mahua-300'
+                    : 'bg-sal-500/10 border border-sal-500/30 text-sal-300 hover:bg-sal-500/20'
                 }`}
               >
                 {isListeningOutsider || micStateOutsider === 'denied' || micStateOutsider === 'unsupported' ? (
@@ -618,7 +618,7 @@ STRICT RULES:
               <button 
                 type="submit"
                 disabled={isTranslatingOutsider || !outsiderText.trim()}
-                className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl text-xs transition-all disabled:opacity-40 shadow-md shadow-cyan-500/20 flex items-center gap-1.5"
+                className="px-4 py-2 bg-gradient-to-r from-sal-500 to-blue-600 hover:from-sal-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl text-xs transition-all disabled:opacity-40 shadow-md shadow-sal-500/20 flex items-center gap-1.5"
               >
                 {isTranslatingOutsider ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 <span>Translate to Santali</span>
@@ -627,26 +627,26 @@ STRICT RULES:
           </form>
 
           {/* Translation Output Box */}
-          <div className="mt-4 pt-3 border-t border-cyan-500/15 flex flex-col bg-slate-950/90 rounded-2xl p-4 border border-cyan-500/20 shadow-inner max-h-56 overflow-y-auto custom-scrollbar">
+          <div className="mt-4 pt-3 border-t border-sal-500/15 flex flex-col bg-slate-950/90 rounded-2xl p-4 border border-sal-500/20 shadow-inner max-h-56 overflow-y-auto custom-scrollbar">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-400">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-sal-400">
                 Santali Devanagari Output (संथाली देवनागरी)
               </span>
               {outsiderTranslation && (
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => speakText(outsiderTranslation, 'outsider-out', 'hi-IN')}
-                    className="p-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 transition-colors"
+                    className="p-1.5 rounded-lg bg-sal-500/10 hover:bg-sal-500/20 text-sal-300 transition-colors"
                     title="Speak Translation"
                   >
                     {speakingId === 'outsider-out' ? <Square className="w-3.5 h-3.5 fill-current text-rose-400" /> : <Volume2 className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     onClick={() => handleCopy(outsiderTranslation, 'outsider-copy')}
-                    className="p-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 transition-colors"
+                    className="p-1.5 rounded-lg bg-sal-500/10 hover:bg-sal-500/20 text-sal-300 transition-colors"
                     title="Copy Text"
                   >
-                    {copiedId === 'outsider-copy' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === 'outsider-copy' ? <Check className="w-3.5 h-3.5 text-laterite-400" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 </div>
               )}
@@ -654,15 +654,15 @@ STRICT RULES:
 
             {isTranslatingOutsider ? (
               <div className="animate-pulse space-y-2 py-3">
-                <div className="h-4 bg-cyan-500/20 rounded w-3/4" />
-                <div className="h-4 bg-cyan-500/10 rounded w-1/2" />
+                <div className="h-4 bg-sal-500/20 rounded w-3/4" />
+                <div className="h-4 bg-sal-500/10 rounded w-1/2" />
               </div>
             ) : outsiderTranslation ? (
               <div className="space-y-2">
                 <p 
                   onClick={() => speakText(outsiderTranslation, 'outsider-out', 'hi-IN')}
                   title="Click to pronounce with Sarvam AI (bulbul:v3 / Ritu voice)"
-                  className="text-lg sm:text-xl font-bold text-emerald-200 leading-relaxed font-hindi cursor-pointer hover:text-emerald-100 transition-colors"
+                  className="text-lg sm:text-xl font-bold text-laterite-200 leading-relaxed font-hindi cursor-pointer hover:text-laterite-100 transition-colors"
                 >
                   {outsiderTranslation}
                 </p>
@@ -676,17 +676,17 @@ STRICT RULES:
         </div>
 
         {/* RIGHT CHANNEL: SANTALI TRIBAL SPEAKER */}
-        <div className="flex flex-col bg-slate-900/70 border border-amber-500/25 rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-y-auto custom-scrollbar backdrop-blur-md min-h-[360px]">
+        <div className="flex flex-col bg-slate-900/70 border border-mahua-500/25 rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-y-auto custom-scrollbar backdrop-blur-md min-h-[360px]">
           
           {/* Channel Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-amber-500/15 mb-3">
+          <div className="flex items-center justify-between pb-3 border-b border-mahua-500/15 mb-3">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.8)] animate-pulse" />
-              <h3 className="font-bold text-sm text-amber-100 flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-mahua-400 shadow-[0_0_8px_rgba(217, 164, 65,0.8)] animate-pulse" />
+              <h3 className="font-bold text-sm text-mahua-100 flex items-center gap-1.5">
                 Tribal Speaker Channel
               </h3>
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-mahua-300 bg-mahua-500/10 px-2.5 py-1 rounded-full border border-mahua-500/20">
               Santali (Devanagari)
             </span>
           </div>
@@ -701,7 +701,7 @@ STRICT RULES:
                   setLocalInterimText('');
                 }}
                 placeholder="संथाली में बोलें या देवनागरी में लिखें (जैसे: जोहार! चेकालेका मेनामा?)..."
-                className="w-full h-full p-3.5 bg-slate-950/80 border border-amber-500/20 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20 rounded-2xl resize-none outline-none text-white placeholder:text-slate-500 text-sm leading-relaxed overflow-y-auto custom-scrollbar"
+                className="w-full h-full p-3.5 bg-slate-950/80 border border-mahua-500/20 focus:border-mahua-400 focus:ring-2 focus:ring-mahua-500/20 rounded-2xl resize-none outline-none text-white placeholder:text-slate-500 text-sm leading-relaxed overflow-y-auto custom-scrollbar"
               />
               {(localText || localInterimText) && (
                 <button
@@ -716,8 +716,8 @@ STRICT RULES:
 
             {/* Phonetic Validator Widget */}
             {phoneticValidation && (!phoneticValidation.isValid || phoneticValidation.suggestions.length > 0) && (
-              <div className="px-3 py-2 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-300 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="px-3 py-2 bg-mahua-500/10 border border-mahua-500/30 rounded-xl text-xs text-mahua-300 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-mahua-400 shrink-0" />
                 <span className="line-clamp-1">
                   Phonetic refinement active for Santali vocabulary
                 </span>
@@ -744,8 +744,8 @@ STRICT RULES:
                     : micStateLocal === 'denied'
                     ? 'bg-rose-950/80 border border-rose-500/50 text-rose-300 hover:bg-rose-900/60'
                     : micStateLocal === 'unsupported'
-                    ? 'bg-amber-950/80 border border-amber-500/50 text-amber-300'
-                    : 'bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                    ? 'bg-mahua-950/80 border border-mahua-500/50 text-mahua-300'
+                    : 'bg-mahua-500/10 border border-mahua-500/30 text-mahua-300 hover:bg-mahua-500/20'
                 }`}
               >
                 {isListeningLocal || micStateLocal === 'denied' || micStateLocal === 'unsupported' ? (
@@ -765,7 +765,7 @@ STRICT RULES:
               <button 
                 type="submit"
                 disabled={isTranslatingLocal || !localText.trim()}
-                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold rounded-xl text-xs transition-all disabled:opacity-40 shadow-md shadow-amber-500/20 flex items-center gap-1.5"
+                className="px-4 py-2 bg-gradient-to-r from-mahua-500 to-orange-600 hover:from-mahua-400 hover:to-orange-500 text-slate-950 font-bold rounded-xl text-xs transition-all disabled:opacity-40 shadow-md shadow-mahua-500/20 flex items-center gap-1.5"
               >
                 {isTranslatingLocal ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
                 <span>Translate to Hindi/Eng</span>
@@ -774,26 +774,26 @@ STRICT RULES:
           </form>
 
           {/* Translation Output Box */}
-          <div className="mt-4 pt-3 border-t border-amber-500/15 flex flex-col bg-slate-950/90 rounded-2xl p-4 border border-amber-500/20 shadow-inner max-h-56 overflow-y-auto custom-scrollbar">
+          <div className="mt-4 pt-3 border-t border-mahua-500/15 flex flex-col bg-slate-950/90 rounded-2xl p-4 border border-mahua-500/20 shadow-inner max-h-56 overflow-y-auto custom-scrollbar">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-mahua-400">
                 Hindi & English Output (अनुवादित हिंदी/अंग्रेजी)
               </span>
               {localTranslation && (
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => speakText(localTranslation, 'local-out', 'hi-IN')}
-                    className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition-colors"
+                    className="p-1.5 rounded-lg bg-mahua-500/10 hover:bg-mahua-500/20 text-mahua-300 transition-colors"
                     title="Speak Translation"
                   >
                     {speakingId === 'local-out' ? <Square className="w-3.5 h-3.5 fill-current text-rose-400" /> : <Volume2 className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     onClick={() => handleCopy(localTranslation, 'local-copy')}
-                    className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition-colors"
+                    className="p-1.5 rounded-lg bg-mahua-500/10 hover:bg-mahua-500/20 text-mahua-300 transition-colors"
                     title="Copy Text"
                   >
-                    {copiedId === 'local-copy' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === 'local-copy' ? <Check className="w-3.5 h-3.5 text-laterite-400" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                 </div>
               )}
@@ -801,11 +801,11 @@ STRICT RULES:
 
             {isTranslatingLocal ? (
               <div className="animate-pulse space-y-2 py-3">
-                <div className="h-4 bg-amber-500/20 rounded w-3/4" />
-                <div className="h-4 bg-amber-500/10 rounded w-1/2" />
+                <div className="h-4 bg-mahua-500/20 rounded w-3/4" />
+                <div className="h-4 bg-mahua-500/10 rounded w-1/2" />
               </div>
             ) : localTranslation ? (
-              <p className="text-lg sm:text-xl font-bold text-amber-200 leading-relaxed">
+              <p className="text-lg sm:text-xl font-bold text-mahua-200 leading-relaxed">
                 {localTranslation}
               </p>
             ) : (

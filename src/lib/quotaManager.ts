@@ -1159,7 +1159,11 @@ class QuotaManager {
                 createdAt: Date.now()
               }),
               status: data.status,
-              role: data.role,
+              // The server only returns `role` when the caller proved ownership with a
+              // verified Firebase ID token (see /api/auth/status-check); for an EVV/PIN
+              // session (no Firebase token) it is omitted on purpose, so keep the role
+              // already known locally instead of overwriting it with undefined.
+              role: data.role ?? (idx >= 0 ? this.users[idx].role : 'user'),
               fullName: data.fullName || (idx >= 0 ? this.users[idx].fullName : 'Teacher'),
               monthlyLimitRs: data.monthlyLimitRs ?? (idx >= 0 ? this.users[idx].monthlyLimitRs : 100),
               tokensUsed: data.tokensUsed ?? (idx >= 0 ? this.users[idx].tokensUsed : 0),

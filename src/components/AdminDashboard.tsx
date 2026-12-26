@@ -64,7 +64,7 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-cyan-400">
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-sal-400">
         <RefreshCw className="w-8 h-8 animate-spin mr-3" />
         <span className="text-lg font-semibold">Verifying Secure Admin Gatekeeper Credentials...</span>
       </div>
@@ -73,18 +73,18 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
 
   if (!currentUser || !isAdmin) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 flex items-center justify-center p-6 text-white font-sans">
-        <div className="max-w-md w-full bg-slate-900/80 border border-cyan-500/30 rounded-3xl p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-rose-500 to-cyan-500" />
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-sal-950 flex items-center justify-center p-6 text-white font-sans">
+        <div className="max-w-md w-full bg-slate-900/80 border border-sal-500/30 rounded-3xl p-8 shadow-2xl backdrop-blur-xl relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-mahua-500 via-rose-500 to-sal-500" />
           
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/40 flex items-center justify-center shadow-inner">
-              <Shield className="w-8 h-8 text-cyan-400" />
+            <div className="w-16 h-16 rounded-2xl bg-sal-500/10 border border-sal-500/40 flex items-center justify-center shadow-inner">
+              <Shield className="w-8 h-8 text-sal-400" />
             </div>
           </div>
 
           <h1 className="text-2xl font-bold text-center mb-2 tracking-tight">Master Admin Gateway</h1>
-          <p className="text-xs text-center text-cyan-200/60 mb-6">Bhasha Deep Enterprise Superadmin Security Portal</p>
+          <p className="text-xs text-center text-sal-200/60 mb-6">Bhasha Deep Enterprise Superadmin Security Portal</p>
 
           {authError && (
             <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-xs flex items-center gap-2">
@@ -94,7 +94,7 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
           )}
 
           {currentUser && !isAdmin && (
-            <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs">
+            <div className="mb-4 p-3 bg-mahua-500/10 border border-mahua-500/30 rounded-xl text-mahua-300 text-xs">
               Signed in as <strong className="text-white">{currentUser.email}</strong> without admin clearance.
             </div>
           )}
@@ -102,7 +102,7 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
           <div className="space-y-4">
             <button
               onClick={handleAdminGoogleLogin}
-              className="w-full py-3.5 px-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl transition-all shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 cursor-pointer text-sm"
+              className="w-full py-3.5 px-4 bg-sal-500 hover:bg-sal-400 text-slate-950 font-bold rounded-xl transition-all shadow-lg shadow-sal-500/20 flex items-center justify-center gap-2 cursor-pointer text-sm"
             >
               <Lock className="w-4 h-4" />
               <span>Authenticate with Google Admin</span>
@@ -110,7 +110,7 @@ export function AdminProtectedRoute({ children }: { children: React.ReactNode })
 
             <a
               href="/"
-              className="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-cyan-200 font-medium rounded-xl transition-all flex items-center justify-center gap-2 text-xs border border-cyan-500/20"
+              className="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-sal-200 font-medium rounded-xl transition-all flex items-center justify-center gap-2 text-xs border border-sal-500/20"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Return to Bhasha Deep App</span>
@@ -388,17 +388,17 @@ export function AdminDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row font-sans selection:bg-cyan-500 selection:text-slate-950 overflow-x-hidden">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row font-sans selection:bg-sal-500 selection:text-slate-950 overflow-x-hidden">
       {/* Admin Sidebar */}
-      <aside className="w-full md:w-72 bg-slate-900 border-b md:border-b-0 md:border-r border-cyan-500/20 flex flex-col justify-between shrink-0">
+      <aside className="w-full md:w-72 bg-slate-900 border-b md:border-b-0 md:border-r border-sal-500/20 flex flex-col justify-between shrink-0">
         <div>
-          <div className="p-6 border-b border-cyan-500/20 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-300">
+          <div className="p-6 border-b border-sal-500/20 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-sal-500/20 border border-sal-500/40 flex items-center justify-center text-sal-300">
               <Shield className="w-6 h-6" />
             </div>
             <div>
               <h2 className="font-bold text-base text-white tracking-tight">Admin Nerve Center</h2>
-              <p className="text-[11px] text-cyan-400/70 font-mono">Bhasha Deep v3.5</p>
+              <p className="text-[11px] text-sal-400/70 font-mono">Bhasha Deep v3.5</p>
             </div>
           </div>
 
@@ -406,7 +406,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('users')}
               className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'users' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
+                activeTab === 'users' ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-sal-300'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -414,7 +414,7 @@ export function AdminDashboard() {
                 <span>User Approvals &amp; Access</span>
               </div>
               {pendingUsers.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950 shadow-sm animate-pulse">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-mahua-400 text-slate-950 shadow-sm animate-pulse">
                   {pendingUsers.length}
                 </span>
               )}
@@ -433,7 +433,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('telemetry')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'telemetry' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
+                activeTab === 'telemetry' ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-sal-300'
               }`}
             >
               <Activity className="w-5 h-5" />
@@ -443,7 +443,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('harness')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'harness' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
+                activeTab === 'harness' ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-sal-300'
               }`}
             >
               <BarChart2 className="w-5 h-5" />
@@ -463,7 +463,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('settings')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'settings' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
+                activeTab === 'settings' ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-sal-300'
               }`}
             >
               <Settings className="w-5 h-5" />
@@ -472,10 +472,10 @@ export function AdminDashboard() {
           </nav>
         </div>
 
-        <div className="p-4 border-t border-cyan-500/20 space-y-3">
+        <div className="p-4 border-t border-sal-500/20 space-y-3">
           <a
             href="/"
-            className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-cyan-200 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 border border-cyan-500/30"
+            className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-sal-200 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 border border-sal-500/30"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Exit Admin Panel</span>
@@ -496,7 +496,7 @@ export function AdminDashboard() {
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <header className="h-20 bg-slate-900/60 border-b border-cyan-500/20 px-8 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md">
+        <header className="h-20 bg-slate-900/60 border-b border-sal-500/20 px-8 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md">
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold text-white">
               {activeTab === 'users' && 'User Approvals & Quota Enforcer'}
@@ -508,8 +508,8 @@ export function AdminDashboard() {
             </h1>
           </div>
           <div className="flex items-center gap-4 text-xs">
-            <span className="px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-full font-mono flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="px-3 py-1.5 bg-laterite-500/10 border border-laterite-500/30 text-laterite-300 rounded-full font-mono flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-laterite-400 animate-pulse" />
               Secure Gateway Active
             </span>
           </div>
@@ -521,31 +521,31 @@ export function AdminDashboard() {
           {activeTab === 'users' && (
             <div className="space-y-6">
               {/* Google Sheets TRUE/FALSE Approval Registry Control Panel */}
-              <div className="bg-slate-900/80 border border-emerald-500/30 rounded-3xl p-5 shadow-xl space-y-3">
+              <div className="bg-slate-900/80 border border-laterite-500/30 rounded-3xl p-5 shadow-xl space-y-3">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-laterite-500/15 border border-laterite-500/40 flex items-center justify-center text-laterite-400 shrink-0">
                       <FileSpreadsheet className="w-6 h-6" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-base font-bold text-white">Google Sheets User Approval Registry (TRUE / FALSE)</h3>
                         {webhookUrl ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-laterite-500/20 text-laterite-300 border border-laterite-500/40">
                             {webhookReady ? 'AUTO-PUSH WEBHOOK ACTIVE' : 'WEBHOOK SAVED'}
                           </span>
                         ) : sheetUrl ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-laterite-500/20 text-laterite-300 border border-laterite-500/40">
                             {liveCsvReady ? 'CONNECTED • LIVE AUTO-READ' : 'CONNECTED (OAUTH)'}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-mahua-500/20 text-mahua-300 border border-mahua-500/40">
                             NOT LINKED YET
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        New users register directly with Email + 4-digit PIN (zero Firebase). Rows populate in the <code className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono text-[11px]">{sheetTitle}</code> tab of your Google Sheet (not Sheet1). Click <strong className="text-cyan-300">Sync Sheet</strong> anytime to force-push unsynced users.
+                        New users register directly with Email + 4-digit PIN (zero Firebase). Rows populate in the <code className="px-1.5 py-0.5 rounded bg-slate-800 text-sal-300 font-mono text-[11px]">{sheetTitle}</code> tab of your Google Sheet (not Sheet1). Click <strong className="text-sal-300">Sync Sheet</strong> anytime to force-push unsynced users.
                       </p>
                     </div>
                   </div>
@@ -556,7 +556,7 @@ export function AdminDashboard() {
                         href={sheetUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
+                        className="px-3.5 py-2 bg-laterite-500 hover:bg-laterite-400 text-slate-950 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open Google Sheet</span>
@@ -567,8 +567,8 @@ export function AdminDashboard() {
                       onClick={() => setShowWebhookBox(v => !v)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer border ${
                         webhookUrl
-                          ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/40 text-emerald-300'
-                          : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-300'
+                          ? 'bg-laterite-500/20 hover:bg-laterite-500/30 border-laterite-500/40 text-laterite-300'
+                          : 'bg-mahua-500/20 hover:bg-mahua-500/30 border-mahua-500/40 text-mahua-300'
                       }`}
                     >
                       <Webhook className="w-3.5 h-3.5" />
@@ -578,7 +578,7 @@ export function AdminDashboard() {
                       type="button"
                       disabled={sheetBusy}
                       onClick={handleSyncSheet}
-                      className="px-3.5 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-2 bg-sal-500/20 hover:bg-sal-500/30 border border-sal-500/40 text-sal-300 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${sheetBusy ? 'animate-spin' : ''}`} />
                       <span>Sync Sheet (TRUE/FALSE)</span>
@@ -589,7 +589,7 @@ export function AdminDashboard() {
                       onClick={() => handleConnectSheet()}
                       className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-laterite-400" />
                       <span>{sheetUrl ? 'Reconnect OAuth' : 'Create Google Sheet'}</span>
                     </button>
                     <button
@@ -597,7 +597,7 @@ export function AdminDashboard() {
                       onClick={() => setShowSheetLinkBox(v => !v)}
                       className="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Link2 className="w-3.5 h-3.5 text-cyan-400" />
+                      <Link2 className="w-3.5 h-3.5 text-sal-400" />
                       <span>Link Sheet URL</span>
                     </button>
                   </div>
@@ -620,16 +620,16 @@ export function AdminDashboard() {
                 )}
 
                 {webhookError && (
-                  <div className="p-3 bg-amber-500/15 border border-amber-500/40 rounded-xl text-xs text-amber-200 flex items-center justify-between gap-2">
+                  <div className="p-3 bg-mahua-500/15 border border-mahua-500/40 rounded-xl text-xs text-mahua-200 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                      <AlertTriangle className="w-4 h-4 text-mahua-400 shrink-0" />
                       <span><strong>Google Sheet Webhook Error:</strong> {webhookError}</span>
                     </div>
                     <button
                       type="button"
                       disabled={sheetBusy}
                       onClick={handleSyncSheet}
-                      className="px-3 py-1 bg-amber-500/30 hover:bg-amber-500/40 text-white rounded-lg text-xs font-bold cursor-pointer shrink-0"
+                      className="px-3 py-1 bg-mahua-500/30 hover:bg-mahua-500/40 text-white rounded-lg text-xs font-bold cursor-pointer shrink-0"
                     >
                       Force Push Now
                     </button>
@@ -637,15 +637,15 @@ export function AdminDashboard() {
                 )}
 
                 {showWebhookBox && (
-                  <div className="p-4 bg-slate-950/90 border border-emerald-500/30 rounded-2xl space-y-3 text-xs">
+                  <div className="p-4 bg-slate-950/90 border border-laterite-500/30 rounded-2xl space-y-3 text-xs">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-bold text-emerald-300">
+                      <span className="font-bold text-laterite-300">
                         Instant Google Sheets Auto-Push (Apps Script Web App) — delivers every new registration to your private Sheet immediately:
                       </span>
                       <button
                         type="button"
                         onClick={handleCopyScript}
-                        className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 bg-laterite-500 hover:bg-laterite-400 text-slate-950 font-bold rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
                       >
                         <Copy className="w-3.5 h-3.5" />
                         <span>{copiedScript ? 'Copied Apps Script!' : 'Copy Apps Script Code'}</span>
@@ -654,7 +654,7 @@ export function AdminDashboard() {
                     <ol className="list-decimal list-inside text-[11px] text-slate-300 space-y-1">
                       <li>Open your Google Sheet &rarr; <strong>Extensions &rarr; Apps Script</strong>.</li>
                       <li>Paste the copied code, click <strong>Save</strong>, then <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</li>
-                      <li>Paste the Web App URL (<code className="text-cyan-300">https://script.google.com/macros/s/.../exec</code>) below and click <strong>Save &amp; Sync Now</strong>:</li>
+                      <li>Paste the Web App URL (<code className="text-sal-300">https://script.google.com/macros/s/.../exec</code>) below and click <strong>Save &amp; Sync Now</strong>:</li>
                     </ol>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <input
@@ -662,13 +662,13 @@ export function AdminDashboard() {
                         value={webhookInput}
                         onChange={e => setWebhookInput(e.target.value)}
                         placeholder="https://script.google.com/macros/s/.../exec"
-                        className="flex-1 bg-slate-900 border border-emerald-500/40 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-400 font-mono"
+                        className="flex-1 bg-slate-900 border border-laterite-500/40 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-laterite-400 font-mono"
                       />
                       <button
                         type="button"
                         disabled={sheetBusy}
                         onClick={handleSaveWebhook}
-                        className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 bg-laterite-500 hover:bg-laterite-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
                       >
                         Save &amp; Sync Now
                       </button>
@@ -683,13 +683,13 @@ export function AdminDashboard() {
                       value={sheetInput}
                       onChange={e => setSheetInput(e.target.value)}
                       placeholder="Paste existing Google Sheets URL or Spreadsheet ID..."
-                      className="flex-1 bg-slate-950 border border-cyan-500/40 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                      className="flex-1 bg-slate-950 border border-sal-500/40 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-sal-400"
                     />
                     <button
                       type="button"
                       disabled={sheetBusy || !sheetInput.trim()}
                       onClick={() => handleConnectSheet(sheetInput)}
-                      className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
+                      className="px-4 py-2 bg-sal-500 hover:bg-sal-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
                     >
                       Link &amp; Sync
                     </button>
@@ -697,7 +697,7 @@ export function AdminDashboard() {
                 )}
 
                 {sheetStatusMsg && (
-                  <div className="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3 py-2">
+                  <div className="text-xs text-laterite-300 bg-laterite-950/40 border border-laterite-500/30 rounded-xl px-3 py-2">
                     {sheetStatusMsg}
                   </div>
                 )}
@@ -705,12 +705,12 @@ export function AdminDashboard() {
 
               {/* Dedicated Pending Approvals Queue Banner */}
               {pendingUsers.length > 0 && (
-                <div className="bg-gradient-to-r from-amber-950/60 via-slate-900 to-amber-950/40 border-2 border-amber-500/50 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="bg-gradient-to-r from-mahua-950/60 via-slate-900 to-mahua-950/40 border-2 border-mahua-500/50 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-mahua-500/10 rounded-full blur-3xl pointer-events-none" />
                   
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 border-b border-amber-500/30 pb-4">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5 border-b border-mahua-500/30 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-amber-500/20 text-amber-400 rounded-2xl border border-amber-500/40 shadow-inner">
+                      <div className="p-3 bg-mahua-500/20 text-mahua-400 rounded-2xl border border-mahua-500/40 shadow-inner">
                         <Clock className="w-6 h-6 animate-pulse" />
                       </div>
                       <div>
@@ -718,11 +718,11 @@ export function AdminDashboard() {
                           <h3 className="text-lg font-bold text-white tracking-tight">
                             लंबित उपयोगकर्ता अनुमोदन (Pending User Approvals)
                           </h3>
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-mahua-400 text-slate-950">
                             {pendingUsers.length} नए अनुरोध
                           </span>
                         </div>
-                        <p className="text-xs text-amber-200/70">
+                        <p className="text-xs text-mahua-200/70">
                           नए पंजीकृत उपयोगकर्ताओं के ईमेल सत्यापित कर TRUE/FALSE स्वीकृति दें।
                         </p>
                       </div>
@@ -730,7 +730,7 @@ export function AdminDashboard() {
 
                     <button
                       onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
-                      className="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
+                      className="px-3.5 py-2 bg-mahua-500/20 hover:bg-mahua-500/30 border border-mahua-500/40 text-mahua-300 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
                     >
                       <Filter className="w-3.5 h-3.5" />
                       <span>{statusFilter === 'pending' ? 'Show All Users' : 'Filter Pending Only'}</span>
@@ -742,22 +742,22 @@ export function AdminDashboard() {
                     {pendingUsers.map((pu, idx) => (
                       <div 
                         key={`${pu.uid}-${idx}`} 
-                        className="bg-slate-950/80 border border-amber-500/30 rounded-2xl p-4 shadow-lg flex flex-col justify-between gap-3 hover:border-amber-400/60 transition-all"
+                        className="bg-slate-950/80 border border-mahua-500/30 rounded-2xl p-4 shadow-lg flex flex-col justify-between gap-3 hover:border-mahua-400/60 transition-all"
                       >
                         <div className="space-y-2">
                           <div className="flex justify-between items-start gap-2">
                             <div className="min-w-0">
-                              <div className="font-mono font-bold text-cyan-200 text-xs truncate">{pu.email}</div>
+                              <div className="font-mono font-bold text-sal-200 text-xs truncate">{pu.email}</div>
                               <div className="text-xs text-slate-300 mt-0.5 truncate">{pu.fullName}</div>
                             </div>
                             <div className="flex flex-col items-end gap-1 shrink-0">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-mahua-500/20 text-mahua-300 border border-mahua-500/30">
                                 Pending
                               </span>
                               <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${
                                 pu.sheetSynced
-                                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-                                  : 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+                                  ? 'bg-laterite-950/60 text-laterite-300 border-laterite-500/30'
+                                  : 'bg-mahua-950/60 text-mahua-300 border-mahua-500/30'
                               }`}>
                                 {pu.sheetSynced ? '✓ In Sheet' : 'Not in Sheet yet'}
                               </span>
@@ -771,7 +771,7 @@ export function AdminDashboard() {
                         <div className="flex gap-2 pt-2 border-t border-slate-800/80">
                           <button
                             onClick={() => setPendingSheetMutation({ type: 'checkbox', user: pu, nextApproved: true })}
-                            className="flex-1 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="flex-1 py-2 bg-gradient-to-r from-laterite-600 to-sal-600 hover:from-laterite-500 hover:to-sal-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Check className="w-4 h-4" />
                             <span>Approve (TRUE)</span>
@@ -790,16 +790,16 @@ export function AdminDashboard() {
               )}
 
               {/* Search & Status Filter Controls */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-4 rounded-2xl border border-cyan-500/20">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/50 p-4 rounded-2xl border border-sal-500/20">
                 <div className="relative w-full sm:w-96">
                   <input
                     type="text"
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
                     placeholder="Search by Email or Name..."
-                    className="w-full bg-slate-950 border border-cyan-500/30 rounded-xl px-4 py-2.5 pl-10 text-xs outline-none focus:border-cyan-400 text-white placeholder:text-slate-500"
+                    className="w-full bg-slate-950 border border-sal-500/30 rounded-xl px-4 py-2.5 pl-10 text-xs outline-none focus:border-sal-400 text-white placeholder:text-slate-500"
                   />
-                  <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-sal-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -807,7 +807,7 @@ export function AdminDashboard() {
                     onClick={() => setStatusFilter('all')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                       statusFilter === 'all'
-                        ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
+                        ? 'bg-sal-500 text-slate-950 border-sal-400 font-bold'
                         : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'
                     }`}
                   >
@@ -817,12 +817,12 @@ export function AdminDashboard() {
                     onClick={() => setStatusFilter('pending')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
                       statusFilter === 'pending'
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
-                        : 'bg-slate-950 text-amber-300 border-slate-800 hover:bg-slate-800'
+                        ? 'bg-mahua-500 text-slate-950 border-mahua-400 font-bold'
+                        : 'bg-slate-950 text-mahua-300 border-slate-800 hover:bg-slate-800'
                     }`}
                   >
                     <span>Pending</span>
-                    <span className="px-1.5 py-0.2 bg-amber-950/80 text-amber-300 rounded-full text-[10px]">
+                    <span className="px-1.5 py-0.2 bg-mahua-950/80 text-mahua-300 rounded-full text-[10px]">
                       {pendingUsers.length}
                     </span>
                   </button>
@@ -830,7 +830,7 @@ export function AdminDashboard() {
                     onClick={() => setStatusFilter('approved')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
                       statusFilter === 'approved'
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
+                        ? 'bg-laterite-500 text-slate-950 border-laterite-400 font-bold'
                         : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'
                     }`}
                   >
@@ -840,10 +840,10 @@ export function AdminDashboard() {
               </div>
 
               {/* Master Teacher Table */}
-              <div className="bg-slate-900/50 border border-cyan-500/20 rounded-2xl overflow-hidden shadow-xl">
+              <div className="bg-slate-900/50 border border-sal-500/20 rounded-2xl overflow-hidden shadow-xl">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-900 text-cyan-300 uppercase text-[11px] tracking-wider border-b border-cyan-500/20">
+                    <thead className="bg-slate-900 text-sal-300 uppercase text-[11px] tracking-wider border-b border-sal-500/20">
                       <tr>
                         <th className="p-4">Approved (TRUE/FALSE)</th>
                         <th className="p-4">Email ID &amp; Name</th>
@@ -865,7 +865,7 @@ export function AdminDashboard() {
                           const isSuper = SUPER_ADMIN_EMAILS.includes((u.email || '').toLowerCase());
                           const isApproved = u.status === 'approved' || isSuper;
                           return (
-                          <tr key={`${u.uid}-${idx}`} className={`hover:bg-slate-800/40 transition-colors ${u.status === 'pending' ? 'bg-amber-500/5' : ''}`}>
+                          <tr key={`${u.uid}-${idx}`} className={`hover:bg-slate-800/40 transition-colors ${u.status === 'pending' ? 'bg-mahua-500/5' : ''}`}>
                             {/* Native TRUE / FALSE Checkbox Toggle */}
                             <td className="p-4">
                               <button
@@ -874,10 +874,10 @@ export function AdminDashboard() {
                                 onClick={() => setPendingSheetMutation({ type: 'checkbox', user: u, nextApproved: !isApproved })}
                                 className={`px-2.5 py-1.5 rounded-xl border inline-flex items-center gap-1.5 font-mono text-xs font-bold transition-all ${
                                   isSuper
-                                    ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300 cursor-not-allowed'
+                                    ? 'bg-sal-500/15 border-sal-500/40 text-sal-300 cursor-not-allowed'
                                     : isApproved
-                                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30 cursor-pointer'
-                                    : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25 cursor-pointer'
+                                    ? 'bg-laterite-500/20 border-laterite-500/50 text-laterite-300 hover:bg-laterite-500/30 cursor-pointer'
+                                    : 'bg-mahua-500/15 border-mahua-500/40 text-mahua-300 hover:bg-mahua-500/25 cursor-pointer'
                                 }`}
                               >
                                 {isApproved ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
@@ -887,14 +887,14 @@ export function AdminDashboard() {
 
                             {/* Email ID & Name */}
                             <td className="p-4">
-                              <div className="text-xs text-cyan-200 font-mono font-bold">{u.email}</div>
+                              <div className="text-xs text-sal-200 font-mono font-bold">{u.email}</div>
                               <div className="font-medium text-white text-xs mt-0.5">{u.fullName}</div>
                             </td>
 
                             {/* Role */}
                             <td className="p-4">
                               <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                u.role === 'admin' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                                u.role === 'admin' ? 'bg-mahua-500/20 text-mahua-300 border border-mahua-500/30' : 'bg-sal-500/20 text-sal-300 border border-sal-500/30'
                               }`}>
                                 {u.role}
                               </span>
@@ -904,10 +904,10 @@ export function AdminDashboard() {
                             <td className="p-4">
                               <div className="flex flex-col items-start gap-1">
                                 <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                  u.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                                  u.status === 'suspended' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                                  u.status === 'approved' ? 'bg-laterite-500/20 text-laterite-300 border border-laterite-500/30' :
+                                  u.status === 'suspended' ? 'bg-mahua-500/20 text-mahua-300 border border-mahua-500/30' :
                                   u.status === 'rejected' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' :
-                                  'bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse'
+                                  'bg-mahua-500/20 text-mahua-300 border border-mahua-500/40 animate-pulse'
                                 }`}>
                                   {u.status}
                                 </span>
@@ -915,8 +915,8 @@ export function AdminDashboard() {
                                   title={u.sheetSynced ? `Present in Google Sheet (${sheetTitle} tab)` : 'Click Sync Sheet to push this user to Google Sheets'}
                                   className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                                     u.sheetSynced
-                                      ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30'
-                                      : 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+                                      ? 'bg-laterite-950/60 text-laterite-300 border-laterite-500/30'
+                                      : 'bg-mahua-950/60 text-mahua-300 border-mahua-500/30'
                                   }`}
                                 >
                                   {u.sheetSynced ? '✓ In Sheet' : 'Not in Sheet yet'}
@@ -927,11 +927,11 @@ export function AdminDashboard() {
                             {/* Quota */}
                             <td className="p-4">
                               <div className="text-xs font-mono">
-                                <span className="text-cyan-300 font-bold">{u.tokensUsed.toLocaleString()}</span> / {u.tokenQuota.toLocaleString()}
+                                <span className="text-sal-300 font-bold">{u.tokensUsed.toLocaleString()}</span> / {u.tokenQuota.toLocaleString()}
                               </div>
                               <div className="w-28 h-1.5 bg-slate-800 rounded-full mt-1 overflow-hidden">
                                 <div 
-                                  className={`h-full rounded-full ${u.tokensUsed >= u.tokenQuota ? 'bg-rose-500' : 'bg-cyan-400'}`}
+                                  className={`h-full rounded-full ${u.tokensUsed >= u.tokenQuota ? 'bg-rose-500' : 'bg-sal-400'}`}
                                   style={{ width: `${Math.min(100, (u.tokensUsed / u.tokenQuota) * 100)}%` }} 
                                 />
                               </div>
@@ -942,7 +942,7 @@ export function AdminDashboard() {
                               {!isApproved && !isSuper && (
                                 <button
                                   onClick={() => setPendingSheetMutation({ type: 'checkbox', user: u, nextApproved: true })}
-                                  className="px-3 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center gap-1"
+                                  className="px-3 py-1 bg-gradient-to-r from-laterite-600 to-sal-600 hover:from-laterite-500 hover:to-sal-500 text-white rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center gap-1"
                                 >
                                   <Check className="w-3.5 h-3.5" />
                                   <span>Approve</span>
@@ -951,7 +951,7 @@ export function AdminDashboard() {
                               {u.status !== 'suspended' && !isSuper && (
                                 <button
                                   onClick={() => setPendingSheetMutation({ type: 'suspend', user: u })}
-                                  className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                  className="px-2.5 py-1 bg-mahua-500/20 hover:bg-mahua-500/30 border border-mahua-500/40 text-mahua-300 rounded-lg text-xs font-bold transition-all cursor-pointer"
                                 >
                                   Suspend
                                 </button>
@@ -981,7 +981,7 @@ export function AdminDashboard() {
                                     min={10}
                                     value={editingQuotaValue}
                                     onChange={(e) => setEditingQuotaValue(e.target.value)}
-                                    className="w-16 px-2 py-1 bg-slate-950 border border-cyan-400 rounded-lg text-xs text-white font-mono outline-none"
+                                    className="w-16 px-2 py-1 bg-slate-950 border border-sal-400 rounded-lg text-xs text-white font-mono outline-none"
                                   />
                                   <button
                                     onClick={() => {
@@ -991,7 +991,7 @@ export function AdminDashboard() {
                                       }
                                       setEditingQuotaUid(null);
                                     }}
-                                    className="px-2 py-1 bg-emerald-500 text-slate-950 rounded-lg text-xs font-bold cursor-pointer"
+                                    className="px-2 py-1 bg-laterite-500 text-slate-950 rounded-lg text-xs font-bold cursor-pointer"
                                   >
                                     Save
                                   </button>
@@ -1008,7 +1008,7 @@ export function AdminDashboard() {
                                     setEditingQuotaUid(u.uid);
                                     setEditingQuotaValue(String(u.monthlyLimitRs || 100));
                                   }}
-                                  className="px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                                  className="px-2.5 py-1 bg-sal-500/20 hover:bg-sal-500/30 border border-sal-500/40 text-sal-300 rounded-lg text-xs font-bold transition-all cursor-pointer"
                                 >
                                   Quota
                                 </button>
@@ -1026,14 +1026,14 @@ export function AdminDashboard() {
               {/* Explicit Confirmation Dialog before modifying Google Sheets / Registry */}
               {pendingSheetMutation && (
                 <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-                  <div className="w-full max-w-md bg-slate-900 border border-cyan-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
+                  <div className="w-full max-w-md bg-slate-900 border border-sal-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
                     <div className="flex items-start gap-3">
                       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                         pendingSheetMutation.type === 'delete'
                           ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
                           : pendingSheetMutation.type === 'checkbox' && pendingSheetMutation.nextApproved
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                          : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                          ? 'bg-laterite-500/20 text-laterite-400 border border-laterite-500/40'
+                          : 'bg-mahua-500/20 text-mahua-400 border border-mahua-500/40'
                       }`}>
                         <AlertTriangle className="w-5 h-5" />
                       </div>
@@ -1049,9 +1049,9 @@ export function AdminDashboard() {
                           {pendingSheetMutation.type === 'delete' ? (
                             <>Permanently delete <strong className="text-white font-mono">{pendingSheetMutation.user.email}</strong> from the user registry and Google Sheets?</>
                           ) : pendingSheetMutation.type === 'checkbox' ? (
-                            <>Update <strong className="text-white font-mono">{pendingSheetMutation.user.email}</strong> in Google Sheets to <strong className={pendingSheetMutation.nextApproved ? 'text-emerald-300' : 'text-amber-300'}>Approved = {pendingSheetMutation.nextApproved ? 'TRUE' : 'FALSE'}</strong>?</>
+                            <>Update <strong className="text-white font-mono">{pendingSheetMutation.user.email}</strong> in Google Sheets to <strong className={pendingSheetMutation.nextApproved ? 'text-laterite-300' : 'text-mahua-300'}>Approved = {pendingSheetMutation.nextApproved ? 'TRUE' : 'FALSE'}</strong>?</>
                           ) : (
-                            <>Mark <strong className="text-white font-mono">{pendingSheetMutation.user.email}</strong> as <strong>{pendingSheetMutation.type}</strong> (Google Sheet Approved = <strong className="text-amber-300">FALSE</strong>)?</>
+                            <>Mark <strong className="text-white font-mono">{pendingSheetMutation.user.email}</strong> as <strong>{pendingSheetMutation.type}</strong> (Google Sheet Approved = <strong className="text-mahua-300">FALSE</strong>)?</>
                           )}
                         </p>
                       </div>
@@ -1071,8 +1071,8 @@ export function AdminDashboard() {
                           pendingSheetMutation.type === 'delete'
                             ? 'bg-rose-600 hover:bg-rose-500 text-white'
                             : pendingSheetMutation.type === 'checkbox' && pendingSheetMutation.nextApproved
-                            ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                            ? 'bg-laterite-500 hover:bg-laterite-400 text-slate-950'
+                            : 'bg-mahua-500 hover:bg-mahua-400 text-slate-950'
                         }`}
                       >
                         Confirm Update
@@ -1086,7 +1086,7 @@ export function AdminDashboard() {
 
           {activeTab === 'telemetry' && (
             <div className="space-y-6">
-              <div className="bg-slate-900/50 border border-cyan-500/20 rounded-3xl p-6">
+              <div className="bg-slate-900/50 border border-sal-500/20 rounded-3xl p-6">
                 <CostDashboardModal isOpen={true} onClose={() => {}} getAI={() => ({} as any)} />
               </div>
             </div>
@@ -1094,16 +1094,16 @@ export function AdminDashboard() {
 
           {activeTab === 'harness' && (
             <div className="space-y-6">
-              <div className="bg-slate-900/50 border border-amber-500/30 rounded-3xl p-6">
-                <h3 className="text-base font-bold text-amber-300 flex items-center gap-2 mb-2">
-                  <Shield className="w-5 h-5 text-amber-400" />
+              <div className="bg-slate-900/50 border border-mahua-500/30 rounded-3xl p-6">
+                <h3 className="text-base font-bold text-mahua-300 flex items-center gap-2 mb-2">
+                  <Shield className="w-5 h-5 text-mahua-400" />
                   Read-Only Corpus & Database Policy Active
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Frontend dictionary editing, word addition, file ingestion, and database mutations are disabled. All Santali vocabulary, translation corpus rules, and linguistic updates are managed exclusively from the backend.
                 </p>
               </div>
-              <div className="bg-slate-900/50 border border-cyan-500/20 rounded-3xl p-6 mt-6">
+              <div className="bg-slate-900/50 border border-sal-500/20 rounded-3xl p-6 mt-6">
                 <BenchmarkModal isOpen={true} onClose={() => {}} />
               </div>
             </div>
@@ -1113,9 +1113,9 @@ export function AdminDashboard() {
             <div className="space-y-6 max-w-5xl">
               {/* Security Alert Toast */}
               {securityNotice && (
-                <div className="p-4 bg-cyan-950/80 border border-cyan-500/40 rounded-2xl text-cyan-200 text-sm flex items-center justify-between shadow-xl">
+                <div className="p-4 bg-sal-950/80 border border-sal-500/40 rounded-2xl text-sal-200 text-sm flex items-center justify-between shadow-xl">
                   <span>{securityNotice}</span>
-                  <button onClick={() => setSecurityNotice(null)} className="text-cyan-400 hover:text-white text-xs font-bold px-2 py-1">Dismiss</button>
+                  <button onClick={() => setSecurityNotice(null)} className="text-sal-400 hover:text-white text-xs font-bold px-2 py-1">Dismiss</button>
                 </div>
               )}
 
@@ -1123,14 +1123,14 @@ export function AdminDashboard() {
               <div className={`p-6 rounded-3xl border transition-all ${
                 securityState.isReadOnly 
                   ? 'bg-rose-950/40 border-rose-500/50 shadow-2xl shadow-rose-900/30' 
-                  : 'bg-slate-900/50 border-cyan-500/30 shadow-xl'
+                  : 'bg-slate-900/50 border-sal-500/30 shadow-xl'
               }`}>
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="flex items-start gap-4">
                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border ${
                       securityState.isReadOnly 
                         ? 'bg-rose-500/20 border-rose-500/50 text-rose-400 animate-pulse' 
-                        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                        : 'bg-laterite-500/10 border-laterite-500/30 text-laterite-400'
                     }`}>
                       <Shield className="w-8 h-8" />
                     </div>
@@ -1140,7 +1140,7 @@ export function AdminDashboard() {
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           securityState.isReadOnly 
                             ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse' 
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            : 'bg-laterite-500/20 text-laterite-300 border border-laterite-500/40'
                         }`}>
                           {securityState.isReadOnly ? 'FAIL-SAFE READ-ONLY LOCKDOWN ACTIVE' : 'ZERO-TRUST DEFENSE SECURED'}
                         </span>
@@ -1163,7 +1163,7 @@ export function AdminDashboard() {
                     {securityState.isReadOnly ? (
                       <button
                         onClick={handleDisarmLockdown}
-                        className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer"
+                        className="px-5 py-2.5 bg-laterite-500 hover:bg-laterite-400 text-slate-950 text-xs font-bold rounded-xl shadow-lg shadow-laterite-500/20 transition-all flex items-center gap-2 cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>Disarm Lockdown (Restore Writes)</span>
@@ -1183,34 +1183,34 @@ export function AdminDashboard() {
 
               {/* Defense Pillars Metrics */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-slate-900/50 border border-cyan-500/20 rounded-2xl p-4">
+                <div className="bg-slate-900/50 border border-sal-500/20 rounded-2xl p-4">
                   <div className="text-xs text-slate-400 font-medium">RBAC Gatekeeper</div>
                   <div className="text-sm font-bold text-white mt-1">Super Admin Enforced</div>
-                  <div className="text-[10px] text-cyan-400/80 font-mono mt-2">pranav19.inteal5@gmail.com</div>
+                  <div className="text-[10px] text-sal-400/80 font-mono mt-2">pranav19.inteal5@gmail.com</div>
                 </div>
-                <div className="bg-slate-900/50 border border-cyan-500/20 rounded-2xl p-4">
+                <div className="bg-slate-900/50 border border-sal-500/20 rounded-2xl p-4">
                   <div className="text-xs text-slate-400 font-medium">Database Immutability</div>
-                  <div className="text-sm font-bold text-emerald-400 mt-1">Tamper-Proof Logs</div>
+                  <div className="text-sm font-bold text-laterite-400 mt-1">Tamper-Proof Logs</div>
                   <div className="text-[10px] text-slate-400 mt-2">Audit & translations non-updatable</div>
                 </div>
-                <div className="bg-slate-900/50 border border-cyan-500/20 rounded-2xl p-4">
+                <div className="bg-slate-900/50 border border-sal-500/20 rounded-2xl p-4">
                   <div className="text-xs text-slate-400 font-medium">Fail-Safe Sandboxing</div>
-                  <div className="text-sm font-bold text-cyan-400 mt-1">Circuit Breaker Active</div>
+                  <div className="text-sm font-bold text-sal-400 mt-1">Circuit Breaker Active</div>
                   <div className="text-[10px] text-slate-400 mt-2">Instant mutation freeze on breach</div>
                 </div>
-                <div className="bg-slate-900/50 border border-cyan-500/20 rounded-2xl p-4">
+                <div className="bg-slate-900/50 border border-sal-500/20 rounded-2xl p-4">
                   <div className="text-xs text-slate-400 font-medium">Threat Interceptions</div>
                   <div className="text-lg font-bold text-white mt-1">{incidents.length} Events</div>
-                  <div className="text-[10px] text-emerald-400 font-mono mt-2">100% neutralized</div>
+                  <div className="text-[10px] text-laterite-400 font-mono mt-2">100% neutralized</div>
                 </div>
               </div>
 
               {/* Security Incident Audit Log Table */}
-              <div className="bg-slate-900/50 border border-cyan-500/20 rounded-2xl overflow-hidden shadow-xl">
-                <div className="p-4 bg-slate-900/80 border-b border-cyan-500/20 flex items-center justify-between">
+              <div className="bg-slate-900/50 border border-sal-500/20 rounded-2xl overflow-hidden shadow-xl">
+                <div className="p-4 bg-slate-900/80 border-b border-sal-500/20 flex items-center justify-between">
                   <div>
                     <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-cyan-400" />
+                      <Activity className="w-4 h-4 text-sal-400" />
                       Live Security Incident Audit Log
                     </h3>
                     <p className="text-[11px] text-slate-400">Chronological telemetry of intercepted threats, injections, and sandbox trips.</p>
@@ -1225,7 +1225,7 @@ export function AdminDashboard() {
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-cyan-300 uppercase text-[10px] tracking-wider border-b border-cyan-500/20">
+                    <thead className="bg-slate-950 text-sal-300 uppercase text-[10px] tracking-wider border-b border-sal-500/20">
                       <tr>
                         <th className="p-3">Timestamp</th>
                         <th className="p-3">Severity</th>
@@ -1251,14 +1251,14 @@ export function AdminDashboard() {
                             <td className="p-3">
                               <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
                                 inc.severity === 'CRITICAL' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' :
-                                inc.severity === 'HIGH' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                                'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                                inc.severity === 'HIGH' ? 'bg-mahua-500/20 text-mahua-300 border border-mahua-500/30' :
+                                'bg-sal-500/20 text-sal-300 border border-sal-500/30'
                               }`}>
                                 {inc.severity}
                               </span>
                             </td>
                             <td className="p-3 text-slate-300 text-[11px] font-sans font-medium">{inc.category}</td>
-                            <td className="p-3 text-cyan-400 text-[11px]">{inc.source}</td>
+                            <td className="p-3 text-sal-400 text-[11px]">{inc.source}</td>
                             <td className="p-3 text-slate-300 text-[11px] font-sans">
                               {inc.description}
                               {inc.payloadSnippet && (
@@ -1268,7 +1268,7 @@ export function AdminDashboard() {
                               )}
                             </td>
                             <td className="p-3 text-right">
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-sans">
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-laterite-500/20 text-laterite-300 border border-laterite-500/30 font-sans">
                                 Contained
                               </span>
                             </td>
@@ -1284,9 +1284,9 @@ export function AdminDashboard() {
 
           {activeTab === 'settings' && (
             <div className="max-w-2xl space-y-6">
-              <div className="bg-slate-900/50 border border-cyan-500/20 rounded-3xl p-6 space-y-6">
+              <div className="bg-slate-900/50 border border-sal-500/20 rounded-3xl p-6 space-y-6">
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-cyan-400" />
+                  <Zap className="w-5 h-5 text-sal-400" />
                   Global Weekly Limit & Cost Enforcer
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -1294,27 +1294,27 @@ export function AdminDashboard() {
                 </p>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-cyan-300">Default Weekly Token Limit per User</label>
+                  <label className="text-xs font-bold text-sal-300">Default Weekly Token Limit per User</label>
                   <div className="flex items-center gap-4">
                     <input
                       type="number"
                       value={globalWeeklyLimit}
                       onChange={(e) => handleUpdateGlobalWeeklyLimit(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-cyan-500/30 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-cyan-400 text-white font-mono"
+                      className="w-full bg-slate-950 border border-sal-500/30 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-sal-400 text-white font-mono"
                     />
-                    <span className="text-xs font-mono text-cyan-400 whitespace-nowrap">tokens / week</span>
+                    <span className="text-xs font-mono text-sal-400 whitespace-nowrap">tokens / week</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-cyan-500/20">
+                <div className="flex items-center justify-between p-4 bg-slate-950 rounded-2xl border border-sal-500/20">
                   <div>
                     <div className="font-bold text-sm text-white">Global AI Translation Kill-Switch</div>
-                    <div className="text-xs text-cyan-200/60">Current status: {globalKillSwitch ? 'ACTIVE (Offline Mode Forced)' : 'NORMAL (Cloud AI Active)'}</div>
+                    <div className="text-xs text-sal-200/60">Current status: {globalKillSwitch ? 'ACTIVE (Offline Mode Forced)' : 'NORMAL (Cloud AI Active)'}</div>
                   </div>
                   <button
                     onClick={() => handleToggleKillSwitch(!globalKillSwitch)}
                     className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                      globalKillSwitch ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30'
+                      globalKillSwitch ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/30' : 'bg-laterite-500 text-slate-950 shadow-lg shadow-laterite-500/30'
                     }`}
                   >
                     {globalKillSwitch ? 'DISABLE KILL-SWITCH' : 'ACTIVATE KILL-SWITCH'}
@@ -1322,15 +1322,15 @@ export function AdminDashboard() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-cyan-300">Daily API Cost Threshold Limit ($ USD)</label>
+                  <label className="text-xs font-bold text-sal-300">Daily API Cost Threshold Limit ($ USD)</label>
                   <div className="flex items-center gap-4">
                     <input
                       type="number"
                       value={costThreshold}
                       onChange={(e) => handleUpdateThreshold(Number(e.target.value))}
-                      className="w-full bg-slate-950 border border-cyan-500/30 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-cyan-400 text-white"
+                      className="w-full bg-slate-950 border border-sal-500/30 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-sal-400 text-white"
                     />
-                    <span className="text-xs font-mono text-cyan-400 whitespace-nowrap">USD / day</span>
+                    <span className="text-xs font-mono text-sal-400 whitespace-nowrap">USD / day</span>
                   </div>
                 </div>
               </div>

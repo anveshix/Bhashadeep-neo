@@ -501,7 +501,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
   return (
     <>
       {/* Floating Corner Avatar Button & Chat Modal */}
-      <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-[75] flex flex-col items-end pointer-events-none max-w-[calc(100vw-1.5rem)]">
+      <div className="fixed bottom-36 right-3 sm:bottom-24 sm:right-5 z-[75] flex flex-col items-end pointer-events-none max-w-[calc(100vw-1.5rem)]">
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -525,7 +525,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
                       <h3 className="font-outfit font-bold text-[var(--primary)] text-sm tracking-wide truncate">
                         मि़रु AI
                       </h3>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="सक्रिय" />
+                      <span className="w-2 h-2 rounded-full bg-laterite-500 animate-pulse shrink-0" title="सक्रिय" />
                     </div>
                     <p className="text-[10px] text-[var(--text-muted)] truncate">संथाली व सामान्य ज्ञान AI साथी</p>
                   </div>
@@ -539,7 +539,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
                     title={`Google Search Grounding: ${useSearchGrounding ? 'चालू' : 'बंद'}`}
                     className={`p-1.5 rounded-lg transition-all cursor-pointer border ${
                       useSearchGrounding
-                        ? 'bg-cyan-500/15 text-cyan-400 border-cyan-400/40 shadow-xs'
+                        ? 'bg-sal-500/15 text-sal-400 border-sal-400/40 shadow-xs'
                         : 'text-[var(--text-muted)] border-transparent hover:bg-[var(--surface-elevated)]'
                     }`}
                   >
@@ -556,7 +556,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
                     title={autoSpeakResponse ? "ऑटो-वॉइस चालू है" : "ऑटो-वॉइस बंद है"}
                     className={`p-1.5 rounded-lg transition-all cursor-pointer border ${
                       autoSpeakResponse
-                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                        ? 'bg-laterite-500/20 text-laterite-400 border-laterite-500/40'
                         : 'text-[var(--text-muted)] border-transparent hover:bg-[var(--surface-elevated)]'
                     }`}
                   >
@@ -624,8 +624,8 @@ export const MiruBot: React.FC<MiruBotProps> = ({
                       {/* Google Search Citations if grounded */}
                       {msg.sources && msg.sources.length > 0 && (
                         <div className="mt-2.5 pt-2 border-t border-[var(--border)]">
-                          <p className="text-[10px] font-bold text-cyan-400 flex items-center gap-1 mb-1">
-                            <Globe className="w-3 h-3 text-cyan-400" />
+                          <p className="text-[10px] font-bold text-sal-400 flex items-center gap-1 mb-1">
+                            <Globe className="w-3 h-3 text-sal-400" />
                             <span>सत्यापित वेब स्रोत (Google Search Grounding):</span>
                           </p>
                           <div className="flex flex-wrap gap-1.5">
@@ -635,7 +635,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
                                 href={src.uri}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[10px] px-2 py-0.5 rounded-md bg-cyan-950/60 hover:bg-cyan-900 text-cyan-300 border border-cyan-500/30 flex items-center gap-1 transition-colors"
+                                className="text-[10px] px-2 py-0.5 rounded-md bg-sal-950/60 hover:bg-sal-900 text-sal-300 border border-sal-500/30 flex items-center gap-1 transition-colors"
                               >
                                 <span className="truncate max-w-[180px]">{src.title}</span>
                                 <ExternalLink className="w-2.5 h-2.5 shrink-0" />
@@ -691,8 +691,8 @@ export const MiruBot: React.FC<MiruBotProps> = ({
                           >
                             {copiedId === msg.id ? (
                               <>
-                                <Check className="w-3 h-3 text-emerald-600" />
-                                <span className="text-emerald-700 font-semibold">कॉपी हो गया</span>
+                                <Check className="w-3 h-3 text-laterite-600" />
+                                <span className="text-laterite-700 font-semibold">कॉपी हो गया</span>
                               </>
                             ) : (
                               <>
@@ -789,8 +789,8 @@ export const MiruBot: React.FC<MiruBotProps> = ({
         >
           <div onClick={onToggle} className="relative flex items-center justify-center p-1 sm:p-1.5">
             {!isOpen && (
-              <div className="absolute -top-7 -left-12 bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-600 border border-emerald-300/40 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shadow-[0_4px_14px_rgba(16,185,129,0.35)] whitespace-nowrap animate-bounce flex items-center gap-1.5 z-30 pointer-events-none">
-                <Sparkles className="w-3 h-3 text-amber-300 animate-spin" style={{ animationDuration: '6s' }} />
+              <div className="absolute -top-7 -left-12 bg-gradient-to-r from-laterite-600 via-sal-600 to-mahua-600 border border-laterite-300/40 text-white text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shadow-[0_4px_14px_rgba(203, 90, 52,0.35)] whitespace-nowrap animate-bounce flex items-center gap-1.5 z-30 pointer-events-none">
+                <Sparkles className="w-3 h-3 text-mahua-300 animate-spin" style={{ animationDuration: '6s' }} />
                 <span>मि़रु AI</span>
               </div>
             )}
