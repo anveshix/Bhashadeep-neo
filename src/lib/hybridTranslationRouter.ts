@@ -18,6 +18,7 @@ import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
 import { lookupTeacherVerified, lookupTeacherVerifiedWord } from './teacherVerified';
 import { withWordForms } from './wordForms';
+import { lookupCorrection, lookupCommunityWord } from './communityCorrections';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
 import { quotaManager } from './quotaManager';
 import { localVectorCache } from './localVectorCache';
@@ -294,6 +295,29 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
   // ============================================================================
   // STAGE 1: ZERO-LATENCY LOCAL MEMORY + SEMANTIC VECTOR CACHE (0 API CALLS)
   // ============================================================================
+  // 1A0 (U12). A correction given with 👎: this person's own on this device, then one shared with everyone.
+  // Before every cache, so a corrected answer never comes back.
+  if (!effectiveSourceLang.toLowerCase().includes('english')) {
+    const corr = lookupCorrection(trimmed, direction);
+    if (corr && corr.text !== trimmed) {
+      const dual = isTargetSantali ? getDualScriptSantali(corr.text) : getDualScriptSantali(trimmed);
+      const finalCorr = isTargetSantali && wantsOlChikiPrimary ? dual.olChiki : corr.text;
+      if (effectiveStreamCallback) effectiveStreamCallback(finalCorr);
+      const latencyMs = Math.max(1, Math.round(performance.now() - startTime));
+      const model = corr.kind === 'mine' ? 'my-correction' : 'community-corrected';
+      tokenTelemetry.record({
+        sourceText: trimmed, translatedText: finalCorr, sourceLang: effectiveSourceLang, targetLang: effectiveTargetLang,
+        translationSource: 'local_tm', cacheHit: true, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, latencyMs, model
+      });
+      return {
+        translatedText: finalCorr, santaliDevanagari: dual.deva, santaliOlChiki: dual.olChiki,
+        detectedSourceLang: effectiveSourceLang, effectiveTargetLang, source: 'local_tm', model,
+        inputTokens: 0, outputTokens: 0, thinkingTokens: 0, bhashiniDraftUsed: false, glossaryCount: 1, latencyMs,
+        costSavedInr: 0.05, fromCache: true, vectorCacheHit: false
+      };
+    }
+  }
+
   // 1A. In-memory session verified cache
   const cachedVerified = verifiedSessionCache.get(cacheKey);
   if (cachedVerified && Date.now() - cachedVerified.timestamp < 30 * 60 * 1000) {
@@ -778,6 +802,7 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
         // U11: words no list has are read through their ending to the root
         const extLookup = withWordForms((w: string) =>
           lookupTeacherVerifiedWord(w, 'hi_to_sa') ||
+          lookupCommunityWord(w, 'hi_to_sa') ||
           lookupSanthalParganaExact(w, 'hi_to_sa') ||
           fastTM.lookup(w, 'hi_to_sa') ||
           santaliMind.lookupExact(w, 'hi_to_sa'), 'hi_to_sa');
@@ -798,6 +823,7 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
         const srcDeva = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
         const revLookup = withWordForms((w: string) =>
           lookupTeacherVerifiedWord(w, 'sa_to_hi') ||
+          lookupCommunityWord(w, 'sa_to_hi') ||
           lookupSanthalParganaExact(w, 'sa_to_hi') ||
           fastTM.lookup(w, 'sa_to_hi') ||
           santaliMind.lookupExact(w, 'sa_to_hi'), 'sa_to_hi');

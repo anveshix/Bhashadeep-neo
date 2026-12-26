@@ -26,6 +26,7 @@ import { lookupTeacherVerified, lookupTeacherVerifiedWord } from '../src/lib/tea
 import { lookupReference, lookupReferenceWord, setReferenceEntries } from '../src/lib/referenceBook';
 import { kindOfSource, knownWordShare, scoreConfidence } from '../src/lib/confidence';
 import { withWordForms } from '../src/lib/wordForms';
+import { lookupCommunityCorrection, lookupCommunityWord } from '../src/lib/communityCorrections';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
@@ -75,8 +76,8 @@ for (const r of rows) {
   if (e) for (const ev of variants(e)) { fwd[ev.toLowerCase()] ??= cs; fwd[norm(ev)] ??= cs; }
 }
 
-const baseExt = (w: string) => lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || fwd[w.toLowerCase()] || fwd[w] || lookupReferenceWord(w, 'hi_to_sa');
-const baseRev = (w: string) => lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w] || rev[`~f:${foldSantaliSpelling(w)}`] || lookupReferenceWord(w, 'sa_to_hi');
+const baseExt = (w: string) => lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupCommunityWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || fwd[w.toLowerCase()] || fwd[w] || lookupReferenceWord(w, 'hi_to_sa');
+const baseRev = (w: string) => lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupCommunityWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w] || rev[`~f:${foldSantaliSpelling(w)}`] || lookupReferenceWord(w, 'sa_to_hi');
 // U11: words no list has are read through their ending to the root (--no-forms measures without it)
 const NO_FORMS = process.argv.includes('--no-forms');
 const extLookup = NO_FORMS ? baseExt : withWordForms(baseExt, 'hi_to_sa');
@@ -86,6 +87,8 @@ function translate(text: string, dir: Dir): { hyp: string; layer: string } {
   const t = NO_U4 ? text.trim() : text.normalize('NFC').trim();
   const tv = lookupTeacherVerified(t, dir); // U7b: same order as server.ts
   if (tv && tv.text !== t) return { hyp: tv.text, layer: 'teacher_verified' };
+  const cc = lookupCommunityCorrection(t, dir); // U12: corrections people agreed on, same order as server.ts
+  if (cc && cc.text !== t) return { hyp: cc.text, layer: 'community_corrected' };
   const rb = lookupReference(t, dir); // U10: a published reference book, after teachers
   if (rb && rb.text !== t) return { hyp: rb.text, layer: 'reference_book' };
   const sp = lookupSanthalParganaExact(t, dir);

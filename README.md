@@ -17,3 +17,6 @@ A real-time bidirectional translation and education platform for Santali and Hin
 
 ## Word forms (U11)
 - When no word list has a word, `src/lib/wordForms.ts` reads it as root + ending and builds the form in the other language. Server, in-app router and eval use the same `withWordForms` lookup. Built answers are rule answers: their confidence level is never high. See `docs/specs/word-forms-runtime.md`.
+
+## 👍/👎 corrections (U12)
+- Each translation has 👍/👎. A 👎 correction is used on that phone at once and shared once two people agree, or from a teacher's file added with `bun run eval/import_feedback.ts [files]` (writes `data/verified/community_corrections.json`). A server also takes `POST /api/feedback`. See `docs/specs/translation-feedback.md`.
