@@ -58,6 +58,7 @@ import { pilotRateLimiter } from './server/pilotRateLimiter';
 import { assertPublicUrl, safePublicFetch } from './server/ssrfGuard';
 import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { isServablePair } from './src/lib/corpusQuality';
+import { recordUnverifiedTranslation } from './src/lib/unverifiedStore';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
 dotenv.config();
@@ -964,8 +965,8 @@ async function startServer() {
         localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
       const holistic = enforceHolisticSantaliGrammar(sourceHindi, lookupWord);
       const repaired = SantaliZeroErrorEngine.repairTranslation(holistic, 'Santali (Devanagari)', sourceHindi);
-      registerBidirectionalRuntimePair(sourceHindi, repaired);
-      localVocabReverseCache[repaired] = sourceHindi;
+      // U3: rule-engine output is unverified; it goes to the review queue, never back into lookups
+      recordUnverifiedTranslation({ source: sourceHindi, output: repaired, direction: 'hi_to_sa', engine: 'holistic_grammar' });
       return repaired;
     };
 
@@ -1720,11 +1721,11 @@ TRANSLATION: <direct final translation in target language; leave empty if silenc
         );
         santaliDevanagari = finalTranslation;
         santaliOlChiki = devanagariToOlChiki(finalTranslation);
-        registerBidirectionalRuntimePair(finalTranscript, finalTranslation);
+        recordUnverifiedTranslation({ source: finalTranscript, output: finalTranslation, direction: 'hi_to_sa', engine: 'live_voice' });
       } else {
         santaliDevanagari = finalTranscript;
         santaliOlChiki = devanagariToOlChiki(finalTranscript);
-        registerBidirectionalRuntimePair(finalTranslation, finalTranscript);
+        recordUnverifiedTranslation({ source: finalTranscript, output: finalTranslation, direction: 'sa_to_hi', engine: 'live_voice' });
       }
 
       const totalLatencyMs = Date.now() - startedAt;
@@ -1845,8 +1846,7 @@ TRANSLATION: <direct final translation in target language; leave empty if silenc
             localVocabCache[normWord.toLowerCase()] || localVocabCache[normWord];
           const holistic = enforceHolisticSantaliGrammar(src, lookupWord);
           const repaired = SantaliZeroErrorEngine.repairTranslation(holistic, 'Santali (Devanagari)', src);
-          registerBidirectionalRuntimePair(src, repaired);
-          localVocabReverseCache[repaired] = src;
+          recordUnverifiedTranslation({ source: src, output: repaired, direction: 'hi_to_sa', engine: 'holistic_grammar' });
           return repaired;
         };
 
@@ -2513,8 +2513,8 @@ ${mindBatchContext.promptSection ? `${mindBatchContext.promptSection}\n` : ''}Re
             }
           }
 
-          if (!/<\d+>/.test(rawSource) && plainSource && deva && isPureSantaliOutput(deva, plainSource)) {
-            santaliMind.addPair(`EXT_${Date.now()}_${origIdx}`, plainSource, deva, '', `Extension (${sourceTag})`);
+          if (!/<\d+>/.test(rawSource) && plainSource && deva) {
+            recordUnverifiedTranslation({ source: plainSource, output: deva, direction: 'hi_to_sa', engine: `extension:${sourceTag}` });
           }
 
           // Verify all original <N>...</N> tags in rawSource exist in deva; if any tag was dropped by LLM, restore it safely
@@ -3033,8 +3033,8 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
             deva = holisticDraft;
           }
         }
-        if (rawText && deva && isPureSantaliOutput(deva, rawText)) {
-          santaliMind.addPair(`WEB_${Date.now()}_${idx}`, rawText, deva, '', `WebReader (${source})`);
+        if (rawText && deva) {
+          recordUnverifiedTranslation({ source: rawText, output: deva, direction: 'hi_to_sa', engine: `web_reader:${source}` });
         }
         const olck = devanagariToOlChiki(deva);
         return { deva, olck, source };
@@ -3401,16 +3401,10 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
             trimmedText
           )
         );
-        registerBidirectionalRuntimePair(trimmedText, translatedResult);
-        localVocabReverseCache[translatedResult] = trimmedText;
-        if (isPureSantaliOutput(translatedResult, trimmedText)) {
-          santaliMind.addPair(`SRV_${Date.now()}`, trimmedText, translatedResult, '', `Server (${usedSource})`);
-        }
+        // U3: unchecked output never goes back into the lookup maps or the analogy engine
+        recordUnverifiedTranslation({ source: trimmedText, output: translatedResult, direction: 'hi_to_sa', engine: usedSource });
       } else if (isTargetHindi && translatedResult) {
-        registerBidirectionalRuntimePair(translatedResult, trimmedText);
-        if (isPureHindiOutput(translatedResult, trimmedText)) {
-          santaliMind.addPair(`SRV_REV_${Date.now()}`, translatedResult, trimmedText, '', `ServerReverse (${usedSource})`);
-        }
+        recordUnverifiedTranslation({ source: trimmedText, output: translatedResult, direction: 'sa_to_hi', engine: usedSource });
       }
 
       // Cache the result (cap cache size at 1000 items)

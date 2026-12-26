@@ -21,6 +21,7 @@ import { initialDictionary } from '../data/dictionary';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
 import modernVocabData from '../data/santali_modern_vocab_2000.json';
 import { isServablePair } from './corpusQuality';
+import { recordUnverifiedTranslation } from './unverifiedStore';
 import {
   extractAllLookupVariants,
   cleanTargetSantaliText,
@@ -956,6 +957,12 @@ export class FastTranslationMemory {
     const normText = normalizeSourceText(text);
     let cleanTrans = translation.trim();
     if (!normText || !cleanTrans) return;
+
+    // U3: only verified pairs are learned. Unchecked machine output goes to the review queue.
+    if (!verified) {
+      recordUnverifiedTranslation({ source: text, output: cleanTrans, direction, engine: 'translation_pipeline' });
+      return;
+    }
 
     if (direction === 'hi_to_sa') {
       cleanTrans = SantaliZeroErrorEngine.repairTranslation(cleanTrans, 'Santali (Devanagari)', text);

@@ -17,3 +17,7 @@ coverage/
 # SQLite write-ahead files created when the corpus database is opened
 data/*.sqlite-shm
 data/*.sqlite-wal
+
+# Python bytecode
+__pycache__/
+*.pyc
