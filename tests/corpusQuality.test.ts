@@ -38,6 +38,11 @@ describe('assessPair', () => {
     expect(assessPair('मकान निर्माण का 45वाँ उपकरण', 'ओड़ाक् बेनाव रेनाक् 45 सामान').reasons).toContain('numbered_template');
     expect(assessPair('वेरिएंट 3 - घर', 'ओड़ाक्').reasons).toContain('numbered_template');
   });
+  test('malformed Devanagari (doubled vowel signs) is suspect', () => {
+    expect(assessPair('राग', 'रााग्').reasons).toContain('malformed_text');
+    expect(assessPair('राग', 'रााग्').tier).toBe('suspect');
+    expect(assessPair('घर', 'ओड़ाक्').tier).toBe('clean');
+  });
   test('bracketed qualifiers are not judged', () => {
     expect(assessPair('मुख्य डिजिटल बस पास', 'गाड़ी पास साकाम् (मुख्य)').tier).toBe('clean');
     expect(assessPair('(नोट)', '(नोट)').tier).toBe('rejected');

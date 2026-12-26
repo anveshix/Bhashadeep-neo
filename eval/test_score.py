@@ -43,6 +43,27 @@ class Normalise(unittest.TestCase):
         self.assertEqual(score.light('ओना ᱾'), 'ओना')
 
 
+class Folded(unittest.TestCase):
+    def test_checked_stop_conventions_fold_together(self):
+        # the same word written in three conventions: visarga, halant k, final g
+        self.assertEqual(score.folded('चेदः'), score.folded('चेद्'))
+        self.assertEqual(score.folded('चेत्'), score.folded('चेद'))
+        self.assertEqual(score.folded('हिजुक् पे'), score.folded('हिजुग पे'))
+        self.assertEqual(score.folded('हिजुःपे'), score.folded('हिजुक्पे'))
+        self.assertEqual(score.folded('दुड़ुप्'), score.folded('दुड़ुब'))
+        self.assertEqual(score.folded('गितिच्'), score.folded('गितिज'))
+
+    def test_nasal_and_vowel_marks_fold(self):
+        self.assertEqual(score.folded('ताहेँ'), score.folded('ताहें'))
+        self.assertEqual(score.folded('सा़रिगे'), score.folded('सारिगे'))
+        self.assertEqual(score.folded('तुरूय'), score.folded('तुरुय'))
+        self.assertEqual(score.folded('ओड़ाक्'), score.folded('ओडाक'))
+
+    def test_different_words_stay_different(self):
+        self.assertNotEqual(score.folded('आम'), score.folded('आबो'))
+        self.assertNotEqual(score.folded('काना'), score.folded('केना'))
+
+
 class CopyLeak(unittest.TestCase):
     def test_copied(self):
         self.assertTrue(score.copied('ओना दो चेदः', 'ओना दो चेदः?'))

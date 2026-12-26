@@ -59,6 +59,7 @@ import { assertPublicUrl, safePublicFetch } from './server/ssrfGuard';
 import { backendCsvSyncEngine } from './server/csvSyncEngine';
 import { isServablePair } from './src/lib/corpusQuality';
 import { recordUnverifiedTranslation } from './src/lib/unverifiedStore';
+import { standardizeSantaliSpelling, foldSantaliSpelling } from './src/lib/santaliOrthography';
 import { createMeruBackupRouter } from './server/meruBackupSubsystem';
 
 dotenv.config();
@@ -361,7 +362,7 @@ async function startServer() {
 
   const normalizeServerText = (s: string): string => {
     if (!s) return '';
-    return s.trim().toLowerCase().replace(/[।.,!?:;"'“”‘’\(\)\[\]{}—–-]+$/g, '').replace(/\s+/g, ' ').trim();
+    return s.normalize('NFC').trim().toLowerCase().replace(/[।.,!?:;"'“”‘’\(\)\[\]{}—–-]+$/g, '').replace(/\s+/g, ' ').trim();
   };
 
   const stripServerPrefix = (text: string): string => {
@@ -424,11 +425,12 @@ async function startServer() {
       return;
     }
     masterCorpusEntries.push(item);
-    const h = (item.hindi || '').trim();
-    const s = (item.santhali_devanagari || '').trim();
+    const h = (item.hindi || '').normalize('NFC').trim();
+    const s = (item.santhali_devanagari || '').normalize('NFC').trim();
     const e = (item.english || '').trim();
 
-    const cleanS = cleanServerTarget(s);
+    // U4: every Santali answer the server hands out follows the one Sameer spelling standard
+    const cleanS = standardizeSantaliSpelling(cleanServerTarget(s)) || cleanServerTarget(s);
     const cleanH = cleanServerTarget(h);
 
     if (h && s) {
@@ -448,6 +450,9 @@ async function startServer() {
         if (!localVocabReverseCache[sv]) localVocabReverseCache[sv] = cleanH;
         if (normS && !localVocabReverseCache[normS]) localVocabReverseCache[normS] = cleanH;
         if (normS && !masterSantaliMap.has(normS)) masterSantaliMap.set(normS, item);
+        // U4: also find the row when the same Santali is written in another spelling convention
+        const foldS = foldSantaliSpelling(sv);
+        if (foldS && !localVocabReverseCache[`~f:${foldS}`]) localVocabReverseCache[`~f:${foldS}`] = cleanH;
       }
     }
 
@@ -3113,7 +3118,8 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         return res.status(400).json({ error: 'Text input string is required.' });
       }
 
-      const trimmedText = text.trim();
+      // U4: one Unicode form for lookups (precomposed and decomposed nukta letters must match)
+      const trimmedText = text.normalize('NFC').trim();
       if (!trimmedText) {
         return res.json({ translated_text: '', translatedText: '', source: 'empty', cached: true });
       }
@@ -3212,6 +3218,18 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
             translatedText: reverseMatch,
             source: 'master_expansion_corpus_reverse',
             model: 'master_expansion_corpus_reverse',
+            cached: true,
+            processing_time_ms: Date.now() - startTime
+          });
+        }
+        const foldedMatch = localVocabReverseCache[`~f:${foldSantaliSpelling(trimmedText)}`];
+        if (foldedMatch && isVerifiedPure(trimmedText, foldedMatch)) {
+          return res.json({
+            success: true,
+            translated_text: foldedMatch,
+            translatedText: foldedMatch,
+            source: 'master_expansion_corpus_reverse_folded',
+            model: 'master_expansion_corpus_reverse_folded',
             cached: true,
             processing_time_ms: Date.now() - startTime
           });

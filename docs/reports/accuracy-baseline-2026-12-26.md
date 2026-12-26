@@ -60,3 +60,14 @@ Ranked by how much each costs.
 | Corpus in-memory chrF (scoring polluted rows against themselves) | 93.3 | 36.6 |
 
 The offline score on unseen text doesn't move, because those sentences were never in the corpus. The gain is that polluted rows no longer come back as "verified" answers. The real gain shows up once the Gemini path is scored (U1 workflow).
+
+## 6. After U3 and U4 (26 Dec)
+
+| Measure | Before | After |
+|---|---|---|
+| Machine output saved as "verified" pairs | every translation | none; it goes to a review queue (U3) |
+| Same corpus sentence typed in another spelling convention, recognised | 1 of 100 | 98 of 100 (U4) |
+| IN22 unseen text, offline chrF / spelling-folded chrF | 16.9 / — | 16.9 / 19.8 |
+| Distinct Santali words in the clean corpus | — | about 1,040 |
+
+The vocabulary count is the main finding: the corpus repeats a small set of words, so open text still depends on the neural engine plus a much larger verified word and sentence list.

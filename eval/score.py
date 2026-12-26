@@ -10,6 +10,7 @@ Metrics, per direction and overall:
   exact  - share of sentences identical to the reference after light normalisation
   copied - share of outputs that are (almost) the untranslated input
   leak   - for hi_to_sa: share of output words copied unchanged from the Hindi input
+chrF_folded also folds Santali writing conventions (ः/क्/ग at a checked stop, vowel length).
 Every metric is also given on "spelling-tolerant" text (halant, nukta, visarga and
 chandrabindu dropped, ञ्/ञ unified) so spelling-convention gaps are separated from meaning errors.
 
@@ -28,6 +29,25 @@ def tolerant(s):
     s = light(s)
     s = re.sub('[\u094d\u093c\u0903\u0901\u0902]', '', s)  # halant, nukta, visarga, chandrabindu, anusvara
     return s
+
+CONS = '\u0915-\u0939\u0958-\u095f'
+STOP_FOLD = str.maketrans({'ग': 'क', 'द': 'त', 'ज': 'च', 'ब': 'प'})
+VOWEL_FOLD = str.maketrans({'ी': 'ि', 'ू': 'ु', 'ई': 'इ', 'ऊ': 'उ'})
+
+def _fold_word(w):
+    w = unicodedata.normalize('NFD', w)
+    w = re.sub('[\u093c\u0901\u0902]', '', w)          # nukta, chandrabindu, anusvara
+    w = re.sub('([%s])\u0903' % CONS, r'\1', w)         # visarga after a consonant marks a checked stop
+    w = w.replace('\u0903', 'क').replace(':', 'क')       # visarga after a vowel is the glottal k'
+    w = w.replace('\u094d', '')                          # halant
+    w = w.translate(VOWEL_FOLD)
+    # checked stops are voiced or unvoiced by convention at a word end or before a vowel letter
+    w = re.sub('([गकदतजचबप])(?=$|[\u0905-\u0914])', lambda m: m.group(1).translate(STOP_FOLD), w)
+    return unicodedata.normalize('NFC', w)
+
+def folded(s):
+    """Orthography-folded text: spellings that differ only by Santali writing convention compare equal."""
+    return ' '.join(_fold_word(w) for w in light(s).split())
 
 def ngrams(seq, n):
     return Counter(tuple(seq[i:i + n]) for i in range(len(seq) - n + 1))
@@ -89,6 +109,7 @@ def block(rows):
         'n': len(rows),
         'chrF': round(chrf(H, R), 1), 'chrF++': round(chrf(H, R, 2), 1), 'BLEU': round(bleu(H, R), 1),
         'chrF_tolerant': round(chrf(Ht, Rt), 1), 'BLEU_tolerant': round(bleu(Ht, Rt), 1),
+        'chrF_folded': round(chrf([folded(x) for x in H], [folded(x) for x in R]), 1),
         'exact_%': round(100 * sum(a == b for a, b in zip(Ht, Rt)) / len(rows), 1),
         'copied_%': round(100 * sum(copied(r['source'], r['hypothesis']) for r in rows) / len(rows), 1),
     }

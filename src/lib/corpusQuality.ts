@@ -10,7 +10,7 @@
  * Nothing is deleted. Checks are cheap enough to run at load time.
  */
 export type QualityTier = 'clean' | 'suspect' | 'rejected';
-export type QualityReason = 'empty_side' | 'identical_sides' | 'latin_in_santali' | 'numbered_template' | 'hindi_copied';
+export type QualityReason = 'empty_side' | 'identical_sides' | 'latin_in_santali' | 'numbered_template' | 'hindi_copied' | 'malformed_text';
 export interface QualityAssessment { tier: QualityTier; reasons: QualityReason[] }
 
 /** Share of Santali words copied from the Hindi side at which a multi-word pair is suspect. */
@@ -20,6 +20,9 @@ const MIN_WORDS_FOR_COPY_CHECK = 3;
 const PUNCT = /[\s।॥᱾᱿.,!?;:"'“”‘’()[\]{}—–\-/|]+/;
 const NUMBER = /^[\d०-९᱐-᱙]+(?:[.,][\d०-९᱐-᱙]+)?$/;
 const TEMPLATE = /(?:क्रमांक|संख्या|वेरिएंट|पदबंध|वाक्यांश|variant|item|phrase)\s*[\d०-९]+|[\d०-९]+\s*(?:वाँ|वां|वीं|वें)(?=\s|$)/i;
+
+// Two vowel signs in a row (e.g. "रााग्") or a halant followed by a vowel sign never occur in correct Devanagari
+const MALFORMED = /[\u093e-\u094c\u0962\u0963]{2}|\u094d[\u093e-\u094c]/;
 
 function words(s: string): string[] {
   // Bracketed qualifiers such as "(विशेष)" are stripped before a pair is served, so they are not judged.
@@ -36,6 +39,7 @@ export function assessPair(hindi: string, santali: string): QualityAssessment {
   }
   if (/[A-Za-z]/.test(santali)) reasons.push('latin_in_santali');
   if (TEMPLATE.test(hindi) || TEMPLATE.test(santali)) reasons.push('numbered_template');
+  if (MALFORMED.test(santali.normalize('NFC'))) reasons.push('malformed_text');
 
   const content = sw.filter(w => !NUMBER.test(w));
   if (content.length >= MIN_WORDS_FOR_COPY_CHECK) {
