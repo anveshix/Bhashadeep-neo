@@ -11,7 +11,8 @@ const read = (f: string) => {
 export function collectReviewSets(dir = 'data/review'): ReviewSet[] {
   const sets: Array<{ kind: ReviewKind; title: string; items: ReviewItem[] }> = [];
   const mk = (kind: ReviewKind, santali: string, hindi: string, note: string): ReviewItem =>
-  ({ id: `${kind}:${santali}|${hindi}`, kind, santali, hindi, note });
+  // the id must not change when a hint is reworded (U5c), so only a repaired row, whose Santali can repeat, adds its Hindi
+  ({ id: kind === 'repaired_row' ? `${kind}:${santali}|${hindi}` : `${kind}:${santali}`, kind, santali, hindi, note });
 
   sets.push({ kind: 'spelling_variant', title: 'एक शब्द, कई वर्तनी (spelling variants)', items: read(`${dir}/santali_spelling_variants.csv`)
   .map(r => mk('spelling_variant', r.sameer_standard || r.most_used, '', `मिली वर्तनी: ${r.spellings_found}`)) });
