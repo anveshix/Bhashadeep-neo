@@ -3,7 +3,7 @@
  * A teacher marks each candidate सही (ok), गलत (wrong) or सुधार (fix, with a correction).
  * Decisions are kept on the teacher's own device and exported as a CSV file; nothing is sent anywhere.
  */
-export type ReviewKind = 'word_form' | 'repaired_row' | 'roman_word' | 'spelling_variant';
+export type ReviewKind = 'word_form' | 'repaired_row' | 'roman_word' | 'spelling_variant' | 'word_pair';
 export type ReviewItem = { id: string; kind: ReviewKind; santali: string; hindi: string; note: string };
 export type Verdict = 'ok' | 'wrong' | 'fix';
 export type Decision = { id: string; verdict: Verdict; correction: string; teacher: string; at: string };
