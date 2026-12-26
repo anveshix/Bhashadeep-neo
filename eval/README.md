@@ -30,6 +30,9 @@ bun run eval/report_spelling_variants.ts data/review/santali_spelling_variants.c
 bun run eval/generate_word_forms.ts
 bun run eval/repair_suspect_rows.ts
 
+# U9: official sources (texts and output stay in the private project folder)
+bun run eval/ingest_sources.ts /mnt/project-files/bhashadeep-sources/raw /mnt/project-files/bhashadeep-sources/review
+
 # 4. Tests
 python3 -I -m unittest discover -s eval -p 'test_*.py'   # scorer
 bun test --coverage eval tests                            # runners and app units

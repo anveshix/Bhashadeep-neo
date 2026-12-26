@@ -48,6 +48,7 @@ translateCase(engine: 'gemini'|'bhashini'|'sarvam', c: EvalCase, deps: { fetch; 
 | U4b Ol Chiki bridge (later; Devanagari is the target) | `src/lib/santaliScriptBridge.ts` + teacher word list | `data/olchiki_gold_words.csv` |
 | U5 glossary | `data/department_glossary.csv`, post-check in router | new file |
 | U5 word formation (done; chosen by Paras) | `src/lib/wordFormation.ts`, `eval/generate_word_forms.ts`, `eval/repair_suspect_rows.ts` | none; review files in `data/review/` |
+| U9 official sources (Paras, 26 Dec) | `eval/ingest_sources.ts`, `eval/lib/sourceText.ts` | review files outside the repo |
 | U6 routing | router config, model names | none |
 | U7 gate + review | router, admin review screen | `verified_by`, `verified_at`, `provenance` |
 | U8 benchmark | `src/lib/regressionBenchmark.ts`, `BenchmarkModal.tsx` | none |

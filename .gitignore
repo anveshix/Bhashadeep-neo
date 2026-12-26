@@ -21,3 +21,6 @@ data/*.sqlite-wal
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Official source texts stay private until the department permission is confirmed (U9)
+private_sources/
