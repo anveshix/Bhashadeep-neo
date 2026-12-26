@@ -11,6 +11,7 @@
 
 import { initialDictionary } from '../data/dictionary';
 import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { isServablePair } from './corpusQuality';
 import { NCERT_BHASHA_SANGAM_CONVERSATIONS, SANTALI_GRAMMAR_PARADIGMS } from '../data/santaliGrammarContext';
 import { AUTHENTIC_HINDI_TO_SANTALI_ROOTS } from './santaliHolisticGrammarEngine';
 import { decompileSantaliWord, santaliMind } from './santaliReverseEngineeredMind';
@@ -794,7 +795,7 @@ function buildInvertedCaches() {
         const cleanSa = item.sa_dev.split('/')[0].trim();
         const cleanHi = item.hi.split('/')[0].replace(/\([^)]*\)/g, '').trim();
         const normSa = normalizeSantaliPhoneticKey(cleanSa);
-        if (normSa && cleanHi && !invertedModernVocabCache.has(normSa)) {
+        if (normSa && cleanHi && !invertedModernVocabCache.has(normSa) && isServablePair(cleanHi, cleanSa)) {
           invertedModernVocabCache.set(normSa, cleanHi);
         }
       }
