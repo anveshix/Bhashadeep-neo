@@ -42,7 +42,7 @@ translateCase(engine: 'gemini'|'bhashini'|'sarvam', c: EvalCase, deps: { fetch; 
 
 | Unit | Files touched | Data change |
 |---|---|---|
-| U2 corpus tiers (done) | `src/lib/corpusQuality.ts`, gates in `server.ts`, `indexeddb_master_loader.ts`, `translationPipeline.ts`, `santaliReverseEngine.ts`, `santaliReverseEngineeredMind.ts`; `scripts/report_corpus_tiers.ts` | none: tiers worked out at load time (see `docs/reviews/U2.md`) |
+| U2 corpus tiers (done) | `src/lib/corpusQuality.ts`, gates in `server.ts`, `indexeddb_master_loader.ts`, `translationPipeline.ts`, `santaliReverseEngine.ts`, `santaliReverseEngineeredMind.ts`; `eval/report_corpus_tiers.ts` | none: tiers worked out at load time (see `docs/reviews/U2.md`) |
 | U3 stop self-poisoning (done) | `src/lib/unverifiedStore.ts`; call sites in `server.ts`, `hybridTranslationRouter.ts`, `translationPipeline.ts` | none yet: in-memory review queue; persistent table with U7 |
 | U4 Ol Chiki bridge | `src/lib/santaliScriptBridge.ts` + teacher word list | `data/olchiki_gold_words.csv` |
 | U5 glossary | `data/department_glossary.csv`, post-check in router | new file |
