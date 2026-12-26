@@ -1,6 +1,6 @@
 /**
  * Prints corpus quality tiers per source file (U2). Read-only.
- * Usage: bun run scripts/report_corpus_tiers.ts [data/bhashadeep_corpus.sqlite]
+ * Usage: bun run eval/report_corpus_tiers.ts [data/bhashadeep_corpus.sqlite]
  */
 import { Database } from 'bun:sqlite';
 import { assessPair } from '../src/lib/corpusQuality';

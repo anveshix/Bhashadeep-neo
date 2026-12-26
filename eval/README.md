@@ -19,7 +19,7 @@ bun run eval/translate_neural.ts eval/data/heldout_in22_100.csv eval/results/neu
 python3 -I eval/score.py eval/results/in22_offline.jsonl eval/results/neural/*.jsonl
 
 # Corpus quality tiers (U2) and a check of the examples sent to Gemini
-bun run scripts/report_corpus_tiers.ts
+bun run eval/report_corpus_tiers.ts
 bun run eval/audit_prompt_examples.ts eval/data/heldout_in22_100.csv
 # pre-U2 behaviour for comparison: add --all-rows to translate_offline.ts
 
