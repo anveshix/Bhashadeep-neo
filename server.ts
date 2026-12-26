@@ -63,6 +63,7 @@ import { standardizeSantaliSpelling, foldSantaliSpelling } from './src/lib/santa
 import { lookupTeacherVerified, lookupTeacherVerifiedWord, teacherVerifiedItems } from './src/lib/teacherVerified';
 import { lookupReference, lookupReferenceWord, setReferenceEntries } from './src/lib/referenceBook';
 import { kindOfSource, knownWordShare, scoreConfidence } from './src/lib/confidence';
+import { withWordForms } from './src/lib/wordForms';
 
 // U10: a published reference book, kept out of the public repo. Loaded only where the private
 // file exists (a school or department server); the public site runs without it.
@@ -3382,15 +3383,17 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       let usedSource = 'gemini-4-hydrogen';
 
       // 4. Build Santhal Pargana RAG Context + Clitic Decoder + Mind Analogies
-      const serverExternalLookup = (normWord: string) =>
+      // U11: words no list has are read through their ending to the root
+      const serverExternalLookup = withWordForms((normWord: string) =>
         lookupSanthalParganaExact(normWord, 'hi_to_sa') ||
         localVocabCache[normWord.toLowerCase()] ||
         localVocabCache[normWord] ||
-        lookupReferenceWord(normWord, 'hi_to_sa');
-      const serverReverseLookup = (normSa: string) =>
+        lookupReferenceWord(normWord, 'hi_to_sa'), 'hi_to_sa');
+      const serverReverseLookup = withWordForms((normSa: string) =>
         lookupSanthalParganaExact(normSa, 'sa_to_hi') ||
         localVocabReverseCache[normSa] ||
-        lookupReferenceWord(normSa, 'sa_to_hi');
+        localVocabReverseCache[`~f:${foldSantaliSpelling(normSa)}`] ||
+        lookupReferenceWord(normSa, 'sa_to_hi'), 'sa_to_hi');
 
       const spRag = extractSanthalParganaRagContext(trimmedText, direction, 18, 5);
       const understandingHints = isTargetHindi ? buildSanthalParganaUnderstandingHints(trimmedText) : '';

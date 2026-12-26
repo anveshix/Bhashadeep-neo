@@ -17,6 +17,7 @@ import { fastTM } from './translationPipeline';
 import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
 import { lookupTeacherVerified, lookupTeacherVerifiedWord } from './teacherVerified';
+import { withWordForms } from './wordForms';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
 import { quotaManager } from './quotaManager';
 import { localVectorCache } from './localVectorCache';
@@ -774,11 +775,12 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
 
     if (!offlineOut) {
       if (isTargetSantali) {
-        const extLookup = (w: string) =>
+        // U11: words no list has are read through their ending to the root
+        const extLookup = withWordForms((w: string) =>
           lookupTeacherVerifiedWord(w, 'hi_to_sa') ||
           lookupSanthalParganaExact(w, 'hi_to_sa') ||
           fastTM.lookup(w, 'hi_to_sa') ||
-          santaliMind.lookupExact(w, 'hi_to_sa');
+          santaliMind.lookupExact(w, 'hi_to_sa'), 'hi_to_sa');
         const holisticOut = SantaliZeroErrorEngine.repairTranslation(
           enforceHolisticSantaliGrammar(trimmed, extLookup),
           'Santali (Devanagari)',
@@ -794,11 +796,11 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
         offlineOut = mindScore > holisticScore ? mindOut : holisticOut;
       } else {
         const srcDeva = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
-        const revLookup = (w: string) =>
+        const revLookup = withWordForms((w: string) =>
           lookupTeacherVerifiedWord(w, 'sa_to_hi') ||
           lookupSanthalParganaExact(w, 'sa_to_hi') ||
           fastTM.lookup(w, 'sa_to_hi') ||
-          santaliMind.lookupExact(w, 'sa_to_hi');
+          santaliMind.lookupExact(w, 'sa_to_hi'), 'sa_to_hi');
         const holisticRev = enforceHolisticSantaliToHindiGrammar(srcDeva, revLookup);
         const mindRev = enforceHolisticSantaliToHindiGrammar(
           translateViaReverseEngineeredMind(srcDeva, 'sa_to_hi', revLookup),

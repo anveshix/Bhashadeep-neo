@@ -24,6 +24,7 @@ export function standardizeSantaliSpelling(text: string): string {
 
 const PUNCT = /[\s।॥᱾᱿.,!?;:"'“”‘’()[\]{}—–\-/|]+/;
 const STOP_FOLD: Record<string, string> = { 'ग': 'क', 'द': 'त', 'ज': 'च', 'ब': 'प' };
+const ASPIRATE_FOLD: Record<string, string> = { 'क': 'ख', 'ग': 'घ', 'च': 'छ', 'ज': 'झ', 'ट': 'ठ', 'ड': 'ढ', 'त': 'थ', 'द': 'ध', 'प': 'फ', 'ब': 'भ' };
 const VOWEL_FOLD: Record<string, string> = { 'ी': 'ि', 'ू': 'ु', 'ई': 'इ', 'ऊ': 'उ' };
 
 function foldWord(word: string): string {
@@ -31,6 +32,8 @@ function foldWord(word: string): string {
   w = w.replace(/[\u093c\u0901\u0902]/g, '');            // nukta, chandrabindu, anusvara
   w = w.replace(/([\u0915-\u0939\u0958-\u095f])\u0903/g, '$1'); // visarga after a consonant marks a checked stop
   w = w.replace(/\u0903/g, 'क');                          // visarga after a vowel is the glottal k'
+  // U11: some sources write an aspirate as consonant + halant + ह (क्ह, ट्ह, प्ह): the same sound as ख, ठ, फ
+  w = w.replace(/([कगचजटडतदपब])\u094d\u0939/g, (_, c) => ASPIRATE_FOLD[c]);
   w = w.replace(/\u094d/g, '');                           // halant
   w = w.replace(/[ीूईऊ]/g, c => VOWEL_FOLD[c]);
   w = w.replace(/([गकदतजचबप])(?=$|[\u0905-\u0914])/g, c => STOP_FOLD[c] || c);

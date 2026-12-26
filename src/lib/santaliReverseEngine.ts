@@ -1180,7 +1180,11 @@ export function enforceHolisticSantaliToHindiGrammar(
     if (!clauseTrimmed) continue;
 
     // If this segment has already been translated to pure Hindi by the holistic phrase step, keep it!
-    if (isPureHindiOutput(clauseTrimmed)) {
+    // U11: a clause that the phrase step did not touch is still the Santali input, however Hindi it looks
+    // (Santali written in an unfamiliar spelling passed this check and was handed back untranslated).
+    const inputWords = new Set(trimmed.split(/[\s।?!;,]+/).filter(Boolean));
+    const untouched = clauseTrimmed.split(/\s+/).some(t => inputWords.has(t.replace(/[।.?!;,]+$/g, '')));
+    if (!untouched && isPureHindiOutput(clauseTrimmed)) {
       processedSegments.push(clauseTrimmed);
       continue;
     }
