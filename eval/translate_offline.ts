@@ -23,9 +23,14 @@ import { parseCsv } from './lib/csv';
 import { isServablePair } from '../src/lib/corpusQuality';
 import { standardizeSantaliSpelling, foldSantaliSpelling } from '../src/lib/santaliOrthography';
 import { lookupTeacherVerified, lookupTeacherVerifiedWord } from '../src/lib/teacherVerified';
+import { lookupReference, lookupReferenceWord, setReferenceEntries } from '../src/lib/referenceBook';
+import { kindOfSource, knownWordShare, scoreConfidence } from '../src/lib/confidence';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
+// U10: the private reference book, same as server.ts; --no-book measures without it
+const BOOK_FILE = 'data/private/reference_book.json';
+const bookLoaded = !process.argv.includes('--no-book') && existsSync(BOOK_FILE) ? setReferenceEntries(JSON.parse(readFileSync(BOOK_FILE, 'utf8'))) : 0;
 const holdIdx = process.argv.indexOf('--holdout-corpus-ids');
 const heldOut = new Set<string>(
   holdIdx > 0 && existsSync(process.argv[holdIdx + 1])
@@ -69,13 +74,15 @@ for (const r of rows) {
   if (e) for (const ev of variants(e)) { fwd[ev.toLowerCase()] ??= cs; fwd[norm(ev)] ??= cs; }
 }
 
-const extLookup = (w: string) => lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || fwd[w.toLowerCase()] || fwd[w];
-const revLookup = (w: string) => lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w];
+const extLookup = (w: string) => lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || fwd[w.toLowerCase()] || fwd[w] || lookupReferenceWord(w, 'hi_to_sa');
+const revLookup = (w: string) => lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w] || lookupReferenceWord(w, 'sa_to_hi');
 
 function translate(text: string, dir: Dir): { hyp: string; layer: string } {
   const t = NO_U4 ? text.trim() : text.normalize('NFC').trim();
   const tv = lookupTeacherVerified(t, dir); // U7b: same order as server.ts
   if (tv && tv.text !== t) return { hyp: tv.text, layer: 'teacher_verified' };
+  const rb = lookupReference(t, dir); // U10: a published reference book, after teachers
+  if (rb && rb.text !== t) return { hyp: rb.text, layer: 'reference_book' };
   const sp = lookupSanthalParganaExact(t, dir);
   if (sp && sp !== t) return { hyp: sp, layer: 'santhal_pargana_exact' };
   const exact = dir === 'hi_to_sa' ? fwd[t] || fwd[norm(t)] : rev[t] || rev[norm(t)] || (NO_U4 ? undefined : rev[`~f:${foldSantaliSpelling(t)}`]);
@@ -98,7 +105,10 @@ const lines: string[] = [];
 for (const c of cases) {
   let res: { hyp: string; layer: string };
   try { res = translate(c.source, c.direction as Dir); } catch (e: any) { res = { hyp: '', layer: 'error:' + String(e?.message || e).slice(0, 80) }; }
-  lines.push(JSON.stringify({ ...c, hypothesis: res.hyp, layer: res.layer }));
+  const dir = c.direction as Dir;
+  const share = knownWordShare(c.source, w => !!(dir === 'hi_to_sa' ? extLookup(w) : revLookup(w)));
+  const conf = scoreConfidence({ kind: kindOfSource(res.layer), source: c.source, output: res.hyp, direction: dir, knownShare: share });
+  lines.push(JSON.stringify({ ...c, hypothesis: res.hyp, layer: res.layer, confidence: conf.level, confidence_score: conf.score }));
 }
 writeFileSync(outPath, lines.join('\n') + '\n');
-console.log(`corpus rows loaded ${loaded}/${rows.length}; cases ${cases.length} -> ${outPath}`);
+console.log(`corpus rows loaded ${loaded}/${rows.length}; reference book entries ${bookLoaded}; cases ${cases.length} -> ${outPath}`);

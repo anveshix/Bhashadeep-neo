@@ -1,3 +1,4 @@
+import json
 """Unit tests for eval/score.py (standard library only).
 Run: python3 -I -m unittest discover -s eval -p 'test_*.py'
 """
@@ -111,3 +112,20 @@ class EdgeCases(unittest.TestCase):
         self.assertEqual(out['layers'], {'x': 1})
         self.assertEqual(out['hi_to_sa']['exact_%'], 100.0)
         os.unlink(f.name)
+
+class ConfidenceReportTest(unittest.TestCase):
+    def test_by_confidence(self):
+        import tempfile, io, contextlib
+        rows = [
+            {'source': 'घर', 'reference': 'ओड़ाक्', 'hypothesis': 'ओड़ाक्', 'direction': 'hi_to_sa', 'confidence': 'high'},
+            {'source': 'पानी', 'reference': 'दाक्', 'hypothesis': 'पानी', 'direction': 'hi_to_sa', 'confidence': 'low'},
+        ]
+        with tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False, encoding='utf-8') as f:
+            f.write('\n'.join(json.dumps(r, ensure_ascii=False) for r in rows))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            score.main([f.name])
+        rep = json.loads(buf.getvalue())[f.name]['by_confidence']
+        self.assertEqual(rep['high']['exact_%'], 100.0)
+        self.assertEqual(rep['low']['exact_%'], 0.0)
+        self.assertEqual(rep['high']['share_%'], 50.0)
