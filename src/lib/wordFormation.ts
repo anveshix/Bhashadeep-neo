@@ -122,13 +122,61 @@ const REFLEXIVE: Array<[string, string, string, boolean]> = [
   ['reflexive_past', 'एन्', 'स्वयं/कर्मवाच्य, बीता काल', true]
 ];
 
+// --- Hindi meaning of a verb form (U5c) ----------------------------------------
+// Only forms whose Hindi is regular are glossed: future, continuous present and the imperative.
+// Masculine is used where Hindi marks gender. Past forms (ने and gender) and reflexive forms keep
+// the grammar label, so they are not served until a teacher writes the meaning.
+const SUBJ_HI: Record<string, { pro: string; fut: [string, string]; cont: string }> = {
+  '1sg': { pro: 'मैं', fut: ['ूँगा', 'ऊँगा'], cont: 'रहा हूँ' },
+  '2sg': { pro: 'तुम', fut: ['ोगे', 'ओगे'], cont: 'रहे हो' },
+  '3sg_anim': { pro: 'वह', fut: ['ेगा', 'एगा'], cont: 'रहा है' },
+  '1pl_excl': { pro: 'हम', fut: ['ेंगे', 'एँगे'], cont: 'रहे हैं' },
+  '1pl_incl': { pro: 'हम सब', fut: ['ेंगे', 'एँगे'], cont: 'रहे हैं' },
+  '2pl': { pro: 'तुम लोग', fut: ['ोगे', 'ओगे'], cont: 'रहे हो' },
+  '3pl': { pro: 'वे', fut: ['ेंगे', 'एँगे'], cont: 'रहे हैं' }
+};
+const IMP_HI: Record<string, string> = { '2sg': 'तुम', '2du': 'तुम दोनों', '2pl': 'तुम लोग' };
+const IRREGULAR_FUT: Record<string, Record<string, string>> = {
+  दे: { '1sg': 'दूँगा', '2sg': 'दोगे', '3sg_anim': 'देगा', '1pl_excl': 'देंगे', '1pl_incl': 'देंगे', '2pl': 'दोगे', '3pl': 'देंगे' },
+  ले: { '1sg': 'लूँगा', '2sg': 'लोगे', '3sg_anim': 'लेगा', '1pl_excl': 'लेंगे', '1pl_incl': 'लेंगे', '2pl': 'लोगे', '3pl': 'लेंगे' }
+};
+
+/** Hindi for a Santali verb form, from the Hindi infinitive (मारना). '' when the Hindi is not regular. */
+export function hindiVerbGloss(infinitive: string, tense: string, subject: string): string {
+  const inf = (infinitive || '').normalize('NFC').trim();
+  if (!/ना$/.test(inf) || inf.length < 3) return '';
+  const stem = inf.slice(0, -2);
+  const last = stem.slice(-1);
+  const consonantEnd = /[\u0915-\u0939\u0958-\u095f]$/.test(stem);
+  const aaEnd = last === 'ा';
+  const lastWord = stem.split(' ').pop() || '';
+  if (tense === 'present_continuous') { const s = SUBJ_HI[subject]; return s ? `${s.pro} ${stem} ${s.cont}` : ''; }
+  if (tense === 'future') {
+    const s = SUBJ_HI[subject]; if (!s) return '';
+    const irr = IRREGULAR_FUT[lastWord]?.[subject];
+    if (irr) return `${s.pro} ${stem.slice(0, stem.length - lastWord.length)}${irr}`;
+    if (consonantEnd) return `${s.pro} ${stem}${s.fut[0]}`;
+    if (aaEnd) return `${s.pro} ${stem}${s.fut[1]}`;
+    return '';
+  }
+  if (tense === 'imperative') {
+    const p = IMP_HI[subject]; if (!p) return '';
+    if (lastWord === 'दे' || lastWord === 'ले') return `${p} ${stem.slice(0, -1)}ो`;
+    if (consonantEnd) return `${p} ${stem}ो`;
+    if (aaEnd) return `${p} ${stem}ओ`;
+    return '';
+  }
+  return '';
+}
+
 export function verbForms(entry: { root: string; hindi: string }): WordForm[] {
   const root = clean(entry.root), hi = clean(entry.hindi);
   if (!root) return [];
   const out = new Map<string, WordForm>();
   const add = (form: string, grammar: string, features: Record<string, string>, note: string) => {
     const f = std(form);
-    if (f && f !== root && !out.has(f)) out.set(f, { form: f, root, rootHindi: hi, pos: 'verb', grammar, hindiHint: `${hi} — ${grammar}`, features, note, verified: false });
+    const gloss = hindiVerbGloss(hi, features.tense, features.subject);
+    if (f && f !== root && !out.has(f)) out.set(f, { form: f, root, rootHindi: hi, pos: 'verb', grammar, hindiHint: gloss || `${hi} — ${grammar}`, features, note, verified: false });
   };
   for (const [tense, tenseHi] of TENSES) {
     const t = (SANTALI_TENSES as any)[tense];
