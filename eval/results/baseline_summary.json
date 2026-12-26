@@ -1,0 +1,128 @@
+{
+  "eval/results/in22_offline.jsonl": {
+    "all": {
+      "n": 100,
+      "chrF": 16.9,
+      "chrF++": 13.7,
+      "BLEU": 0.0,
+      "chrF_tolerant": 18.0,
+      "BLEU_tolerant": 0.0,
+      "exact_%": 0.0,
+      "copied_%": 20.0,
+      "hindi_words_left_in_santali_%": 31.3,
+      "chrF_if_copied_source": 12.4
+    },
+    "hi_to_sa": {
+      "n": 50,
+      "chrF": 18.8,
+      "chrF++": 15.1,
+      "BLEU": 0.0,
+      "chrF_tolerant": 20.6,
+      "BLEU_tolerant": 0.0,
+      "exact_%": 0.0,
+      "copied_%": 0.0,
+      "hindi_words_left_in_santali_%": 31.3,
+      "chrF_if_copied_source": 11.9
+    },
+    "sa_to_hi": {
+      "n": 50,
+      "chrF": 14.7,
+      "chrF++": 12.1,
+      "BLEU": 0.0,
+      "chrF_tolerant": 15.0,
+      "BLEU_tolerant": 0.0,
+      "exact_%": 0.0,
+      "copied_%": 40.0,
+      "chrF_if_copied_source": 12.9
+    },
+    "layers": {
+      "rule_holistic": 48,
+      "rule_holistic_reverse": 50,
+      "rule_mind": 2
+    }
+  },
+  "eval/results/corpus_holdout_offline.jsonl": {
+    "all": {
+      "n": 200,
+      "chrF": 32.3,
+      "chrF++": 30.9,
+      "BLEU": 17.3,
+      "chrF_tolerant": 31.0,
+      "BLEU_tolerant": 17.3,
+      "exact_%": 11.5,
+      "copied_%": 46.0,
+      "hindi_words_left_in_santali_%": 41.1,
+      "chrF_if_copied_source": 36.0
+    },
+    "hi_to_sa": {
+      "n": 100,
+      "chrF": 27.6,
+      "chrF++": 25.4,
+      "BLEU": 5.8,
+      "chrF_tolerant": 25.4,
+      "BLEU_tolerant": 5.8,
+      "exact_%": 2.0,
+      "copied_%": 0.0,
+      "hindi_words_left_in_santali_%": 41.1,
+      "chrF_if_copied_source": 36.6
+    },
+    "sa_to_hi": {
+      "n": 100,
+      "chrF": 37.0,
+      "chrF++": 36.3,
+      "BLEU": 27.2,
+      "chrF_tolerant": 36.7,
+      "BLEU_tolerant": 27.2,
+      "exact_%": 21.0,
+      "copied_%": 92.0,
+      "chrF_if_copied_source": 35.4
+    },
+    "layers": {
+      "rule_holistic": 98,
+      "rule_holistic_reverse": 98,
+      "corpus_exact": 4
+    }
+  },
+  "eval/results/corpus_inmemory_offline.jsonl": {
+    "all": {
+      "n": 200,
+      "chrF": 93.3,
+      "chrF++": 93.2,
+      "BLEU": 91.4,
+      "chrF_tolerant": 93.4,
+      "BLEU_tolerant": 91.4,
+      "exact_%": 84.0,
+      "copied_%": 7.5,
+      "hindi_words_left_in_santali_%": 25.1,
+      "chrF_if_copied_source": 36.0
+    },
+    "hi_to_sa": {
+      "n": 100,
+      "chrF": 91.5,
+      "chrF++": 91.1,
+      "BLEU": 86.6,
+      "chrF_tolerant": 91.5,
+      "BLEU_tolerant": 86.6,
+      "exact_%": 85.0,
+      "copied_%": 0.0,
+      "hindi_words_left_in_santali_%": 25.1,
+      "chrF_if_copied_source": 36.6
+    },
+    "sa_to_hi": {
+      "n": 100,
+      "chrF": 95.1,
+      "chrF++": 95.2,
+      "BLEU": 94.9,
+      "chrF_tolerant": 95.4,
+      "BLEU_tolerant": 94.9,
+      "exact_%": 83.0,
+      "copied_%": 15.0,
+      "chrF_if_copied_source": 35.4
+    },
+    "layers": {
+      "corpus_exact": 170,
+      "rule_holistic": 15,
+      "rule_holistic_reverse": 15
+    }
+  }
+}

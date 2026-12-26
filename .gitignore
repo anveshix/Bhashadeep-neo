@@ -13,3 +13,7 @@ coverage/
 .bhashadeep-auth-registry.json
 .bhashadeep-sheets-config.json
 .bhashadeep-admin-secret.json
+
+# SQLite write-ahead files created when the corpus database is opened
+data/*.sqlite-shm
+data/*.sqlite-wal

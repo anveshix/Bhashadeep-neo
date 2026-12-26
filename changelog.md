@@ -1,3 +1,9 @@
 # Changelog
+## Unreleased (2026-12-26)
+- Added `eval/`: frozen held-out test sets, offline translation runner and scorer (chrF, chrF++, BLEU) with tests.
+- Added the accuracy baseline report (`docs/reports/accuracy-baseline-2026-12-26.md`) and the 95% accuracy spec (`docs/specs/accuracy-95.md`), approved 26 Dec. No app code changed.
+- U1: neural engine scoring runner (`eval/translate_neural.ts`) for Gemini, Bhashini IndicTrans2 and Sarvam, with tests (25 pass), and a manual `Accuracy eval` workflow that reads keys from repo secrets.
+- Added the stage 2 design (`docs/design/accuracy-95-design.md`) and the self-review checklist (`docs/review.md`).
+
 ## 1.0.0 (2026-07-26)
 - Initial structure setup for disaster recovery/context preservation.
