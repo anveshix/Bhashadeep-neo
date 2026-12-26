@@ -24,3 +24,5 @@ __pycache__/
 
 # Official source texts stay private until the department permission is confirmed (U9)
 private_sources/
+# U7a review batches are built at deploy time from data/review/
+public/review/

@@ -33,6 +33,10 @@ bun run eval/repair_suspect_rows.ts
 # U9: official sources (texts and output stay in the private project folder)
 bun run eval/ingest_sources.ts /mnt/project-files/bhashadeep-sources/raw /mnt/project-files/bhashadeep-sources/review
 
+# U7a: teacher review page batches (built at deploy time) and importing teachers' files
+bun run eval/build_review_batches.ts
+bun run eval/import_teacher_decisions.ts data/teacher_decisions data/verified/teacher_approved.json
+
 # 4. Tests
 python3 -I -m unittest discover -s eval -p 'test_*.py'   # scorer
 bun test --coverage eval tests                            # runners and app units
