@@ -2,18 +2,19 @@
  * U10: how far to trust an answer (भरोसा स्तर), from where it came from and how much of the
  * input the app actually knew. The levels tell the person and the next engine what to do:
  *   high   (भरोसेमंद): checked by a teacher, or an exact match in a published book or the clean corpus
+ *   (U12: also corrections that two people agreed on, or a teacher's imported file; a person's own correction is medium on their device)
  *   medium (जाँच करें): built by rules from words the app mostly knows, or an AI answer (never high)
  *   low    (अनुमान, जाँच ज़रूरी): built by rules with many unknown words, Hindi left in the Santali,
  *          or the input handed back unchanged
  */
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
 export type Confidence = { level: ConfidenceLevel; score: number; label: string; basis: string };
-export type AnswerKind = 'teacher' | 'book' | 'curated' | 'cache' | 'rules' | 'neural' | 'empty';
+export type AnswerKind = 'teacher' | 'community' | 'mine' | 'book' | 'curated' | 'cache' | 'rules' | 'neural' | 'empty';
 
 const LABEL: Record<ConfidenceLevel, string> = { high: 'भरोसेमंद', medium: 'जाँच करें', low: 'अनुमान — जाँच ज़रूरी' };
-const BASE: Record<AnswerKind, number> = { teacher: 0.97, book: 0.9, curated: 0.85, cache: 0.7, neural: 0.6, rules: 0.3, empty: 0 };
+const BASE: Record<AnswerKind, number> = { teacher: 0.97, community: 0.85, mine: 0.75, book: 0.9, curated: 0.85, cache: 0.7, neural: 0.6, rules: 0.3, empty: 0 };
 const BASIS: Record<AnswerKind, string> = {
-  teacher: 'शिक्षक ने जाँचा', book: 'प्रकाशित शब्दकोश से', curated: 'जाँचे हुए कॉर्पस से', cache: 'पहले का उत्तर',
+  teacher: 'शिक्षक ने जाँचा', community: 'उपयोगकर्ताओं ने सुधारा', mine: 'आपका अपना सुधार', book: 'प्रकाशित शब्दकोश से', curated: 'जाँचे हुए कॉर्पस से', cache: 'पहले का उत्तर',
   neural: 'AI से (जाँच बाकी)', rules: 'नियमों से (जाँच बाकी)', empty: 'खाली'
 };
 
@@ -22,6 +23,8 @@ export function kindOfSource(source: string): AnswerKind {
   const s = (source || '').toLowerCase();
   if (!s || s === 'empty') return 'empty';
   if (s.includes('teacher')) return 'teacher';
+  if (s.includes('community')) return 'community';
+  if (s.includes('my_correction') || s.includes('my-correction')) return 'mine';
   if (s.includes('reference_book')) return 'book';
   if (/cache|local_tm|vector/.test(s)) return 'cache';
   if (/gemini|sarvam|bhashini|neural|llm|genai|ai_/.test(s)) return 'neural';
@@ -44,7 +47,7 @@ export function scoreConfidence(a: {
     notes.push(`${Math.round(share * 100)}% शब्द ऐप जानता है`);
   }
   if (out === src) { score = Math.min(score, 0.2); notes.push('उत्तर इनपुट जैसा ही है'); }
-  if (a.direction === 'hi_to_sa' && a.kind !== 'teacher' && a.kind !== 'book') {
+  if (a.direction === 'hi_to_sa' && !['teacher', 'book', 'community', 'mine'].includes(a.kind)) {
     const srcWords = new Set(words(src));
     const outWords = words(out);
     const left = outWords.filter(w => srcWords.has(w) && w.length > 2).length;

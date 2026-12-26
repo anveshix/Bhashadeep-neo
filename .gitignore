@@ -29,3 +29,6 @@ public/review/
 
 # U10: text from published books stays private until the publisher's permission is confirmed
 data/private/
+
+# U12: 👍/👎 feedback a server receives (people's names); import with eval/import_feedback.ts
+data/feedback/

@@ -64,6 +64,21 @@ import { lookupTeacherVerified, lookupTeacherVerifiedWord, teacherVerifiedItems 
 import { lookupReference, lookupReferenceWord, setReferenceEntries } from './src/lib/referenceBook';
 import { kindOfSource, knownWordShare, scoreConfidence } from './src/lib/confidence';
 import { withWordForms } from './src/lib/wordForms';
+import { lookupCommunityCorrection, lookupCommunityWord, setLiveCorrections } from './src/lib/communityCorrections';
+import { promoteFeedback, validateFeedback, type FeedbackRecord } from './src/lib/feedbackStore';
+
+// U12: 👍/👎 from the app. Kept in data/feedback/feedback.jsonl (git-ignored). A pair is served to
+// everyone once two different people agree on it; a role typed into the page is not trusted here.
+const FEEDBACK_FILE = path.join(process.cwd(), 'data', 'feedback', 'feedback.jsonl');
+const FEEDBACK_MAX_BYTES = 20 * 1024 * 1024;
+let feedbackRecords: FeedbackRecord[] = [];
+try {
+  if (fs.existsSync(FEEDBACK_FILE)) {
+    feedbackRecords = fs.readFileSync(FEEDBACK_FILE, 'utf8').split('\n').filter(Boolean)
+      .map(l => { try { return validateFeedback(JSON.parse(l)); } catch { return null; } }).filter(Boolean) as FeedbackRecord[];
+    console.log(`[BhashaDeep] Feedback loaded: ${feedbackRecords.length} records, ${setLiveCorrections(promoteFeedback(feedbackRecords))} shared corrections`);
+  }
+} catch (e: any) { console.warn('[BhashaDeep] Feedback not loaded:', e?.message || e); }
 
 // U10: a published reference book, kept out of the public repo. Loaded only where the private
 // file exists (a school or department server); the public site runs without it.
@@ -3142,6 +3157,23 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
     }
   });
 
+  // U12: 👍/👎 with an optional correction. Validated, size-limited, appended; never served on one person's word.
+  app.post('/api/feedback', (req, res) => {
+    const rec = validateFeedback(req.body);
+    if (!rec) return res.status(400).json({ ok: false, error: 'invalid_feedback' });
+    try {
+      fs.mkdirSync(path.dirname(FEEDBACK_FILE), { recursive: true });
+      const size = fs.existsSync(FEEDBACK_FILE) ? fs.statSync(FEEDBACK_FILE).size : 0;
+      if (size > FEEDBACK_MAX_BYTES) return res.status(507).json({ ok: false, error: 'feedback_store_full' });
+      fs.appendFileSync(FEEDBACK_FILE, JSON.stringify(rec) + '\n');
+      feedbackRecords.push(rec);
+      const shared = setLiveCorrections(promoteFeedback(feedbackRecords));
+      return res.json({ ok: true, shared_corrections: shared });
+    } catch (e: any) {
+      return res.status(500).json({ ok: false, error: 'feedback_not_saved' });
+    }
+  });
+
   app.post('/api/translate', async (req, res) => {
     const startTime = Date.now();
     try {
@@ -3206,6 +3238,16 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
         return res.json({
           success: true, translated_text: teacherHit.text, translatedText: teacherHit.text,
           source: 'teacher_verified', model: 'teacher_verified', verified_by: teacherHit.item.teachers,
+          cached: true, externalApiTokensUsed: 0, processing_time_ms: Date.now() - startTime
+        });
+      }
+
+      // 0a2 (U12). A correction that people agreed on with 👎
+      const communityHit = script !== 'olck' ? lookupCommunityCorrection(trimmedText, direction) : null;
+      if (communityHit && communityHit.text !== trimmedText) {
+        return res.json({
+          success: true, translated_text: communityHit.text, translatedText: communityHit.text,
+          source: 'community_corrected', model: 'community_corrected',
           cached: true, externalApiTokensUsed: 0, processing_time_ms: Date.now() - startTime
         });
       }
@@ -3385,11 +3427,13 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       // 4. Build Santhal Pargana RAG Context + Clitic Decoder + Mind Analogies
       // U11: words no list has are read through their ending to the root
       const serverExternalLookup = withWordForms((normWord: string) =>
+        lookupCommunityWord(normWord, 'hi_to_sa') ||
         lookupSanthalParganaExact(normWord, 'hi_to_sa') ||
         localVocabCache[normWord.toLowerCase()] ||
         localVocabCache[normWord] ||
         lookupReferenceWord(normWord, 'hi_to_sa'), 'hi_to_sa');
       const serverReverseLookup = withWordForms((normSa: string) =>
+        lookupCommunityWord(normSa, 'sa_to_hi') ||
         lookupSanthalParganaExact(normSa, 'sa_to_hi') ||
         localVocabReverseCache[normSa] ||
         localVocabReverseCache[`~f:${foldSantaliSpelling(normSa)}`] ||

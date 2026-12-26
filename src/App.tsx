@@ -21,6 +21,7 @@ import { createGeminiClient } from './lib/geminiClient';
 import { SantaliZeroErrorEngine } from './utils/santaliZeroErrorEngine';
 import { enforceHolisticSantaliGrammar, isPureSantaliOutput } from './lib/santaliHolisticGrammarEngine';
 import { routeTranslation, fastTM, getInstantLiveTranslationPreview } from './lib/hybridTranslationRouter';
+import TranslationFeedback from './components/TranslationFeedback';
 import { getPilotClientSessionId } from './lib/clientSessionId';
 import { tokenTelemetry } from './lib/tokenTelemetry';
 import { CreditsFooter } from './components/CreditsFooter';
@@ -637,6 +638,8 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [translationRating, setTranslationRating] = useState<'up' | 'down' | null>(null);
+  // U12: the input and direction of the translation on screen, for 👍/👎
+  const [feedbackSource, setFeedbackSource] = useState<{ text: string; direction: 'hi_to_sa' | 'sa_to_hi' }>({ text: '', direction: 'hi_to_sa' });
   const [liveFeed, setLiveFeed] = useState<{ id: string, source: string, result: string, timestamp: number }[]>([]);
   const lastProcessedText = useRef('');
   const lastInputMode = useRef<'text' | 'voice'>('text');
@@ -2068,6 +2071,7 @@ export default function App() {
     setTranslationProgress('Searching Local Vector Cache & Unified Pipeline...');
 
     const cleanInput = textToProcess.trim();
+    setFeedbackSource({ text: cleanInput, direction: /santali|santhali|संताली/i.test(targetLang) ? 'hi_to_sa' : 'sa_to_hi' });
 
     // Parallel Pipelined Streaming TTS Controller for this translation run
     const streamSpeechId = 'translated-text-stream-speech';
@@ -4012,6 +4016,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                      <Download className="w-4 h-4" />
                                    </button>
                                    </div>
+                                   <TranslationFeedback source={feedbackSource.text} output={translatedText} direction={feedbackSource.direction} />
                                 </div>
                             </div>
                          ) : isTranslating ? (

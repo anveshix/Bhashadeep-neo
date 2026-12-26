@@ -11,6 +11,8 @@ describe('confidence levels (U10)', () => {
     expect(kindOfSource('gemini-4-hydrogen')).toBe('neural');
     expect(kindOfSource('rule_holistic')).toBe('rules');
     expect(kindOfSource('')).toBe('empty');
+    expect(kindOfSource('community_corrected')).toBe('community');
+    expect(kindOfSource('my-correction')).toBe('mine');
   });
   test('teacher, book and curated exact answers are high', () => {
     for (const kind of ['teacher', 'book', 'curated'] as const)
@@ -23,6 +25,10 @@ describe('confidence levels (U10)', () => {
     expect(hi.level).toBe('medium');
     expect(hi.score).toBeGreaterThan(lo.score);
     expect(hi.basis).toContain('100%');
+  });
+  test('corrections: shared ones are high, a person\'s own is medium', () => {
+    expect(scoreConfidence({ kind: 'community', source: 'घर', output: 'ओड़ाक्', direction: 'hi_to_sa' }).level).toBe('high');
+    expect(scoreConfidence({ kind: 'mine', source: 'घर', output: 'ओड़ाक्', direction: 'hi_to_sa' }).level).toBe('medium');
   });
   test('neural answers are medium, never high', () => {
     expect(scoreConfidence({ kind: 'neural', source: 'घर', output: 'ओड़ाक्', direction: 'hi_to_sa' }).level).toBe('medium');
