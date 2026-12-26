@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased (2026-12-26)
+- U11: word forms at translation time (`src/lib/wordForms.ts`). Words no list has are read through their ending to the root, and the matching form is built in the other language (जाऊँगा, बैठिए, खाकर; ओड़ाक्रे, जोमेत्कानाए, मेनाञ). The reverse engine no longer hands back Santali clauses untranslated: Santali→Hindi copies of the input fell from 36% to 4% on unseen sentences. IN22 offline chrF 18.0 → 19.0, corpus holdout 32.6 → 35.1.
 - U10: a published reference book (शब्दकोश) used in both directions after teacher answers, on servers that hold the private file `data/private/reference_book.json` (git-ignored; the book's text is not in this repo). Every `/api/translate` answer now carries a confidence level (high, medium, low) with a Hindi label, and the scorer reports each level's score. With the book (2,860 entries) IN22 offline chrF goes 16.9 → 17.9.
 - Added `eval/`: frozen held-out test sets, offline translation runner and scorer (chrF, chrF++, BLEU) with tests.
 - Added the accuracy baseline report (`docs/reports/accuracy-baseline-2026-12-26.md`) and the 95% accuracy spec (`docs/specs/accuracy-95.md`), approved 26 Dec. No app code changed.

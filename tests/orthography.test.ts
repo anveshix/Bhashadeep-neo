@@ -43,3 +43,13 @@ describe('foldSantaliSpelling (U4)', () => {
     expect(foldSantaliSpelling('')).toBe('');
   });
 });
+
+describe('U11: aspirates written with halant + ह', () => {
+  test('क्ह, ट्ह, प्ह fold to ख, ठ, फ', () => {
+    expect(foldSantaliSpelling('मेनक्हान')).toBe(foldSantaliSpelling('मेनखान'));
+    expect(foldSantaliSpelling('ट्हेन')).toBe(foldSantaliSpelling('ठेन'));
+    expect(foldSantaliSpelling('प्हिलिम')).toBe(foldSantaliSpelling('फिलिम'));
+    expect(foldSantaliSpelling('क्होन')).toBe(foldSantaliSpelling('खोन'));
+    expect(foldSantaliSpelling('कहानी')).not.toBe(foldSantaliSpelling('खानी'));
+  });
+});
