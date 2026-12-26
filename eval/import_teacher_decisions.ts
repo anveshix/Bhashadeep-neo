@@ -7,7 +7,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { combine, parseDecisionsCsv, type Decision, type ReviewItem } from '../src/review/reviewStore';
+import { combine, parseCsv, parseDecisionsCsv, type Decision, type ReviewItem } from '../src/review/reviewStore';
 import { collectReviewSets } from './lib/reviewItems';
 
 const [dir = 'data/teacher_decisions', out = 'data/verified/teacher_approved.json'] = process.argv.slice(2);
@@ -17,9 +17,15 @@ const decisions: Decision[] = [];
 const files = readdirSync(dir).filter(f => f.endsWith('.csv'));
 for (const f of files) decisions.push(...parseDecisionsCsv(readFileSync(join(dir, f), 'utf8')).filter(d => items.has(d.id)));
 const outcomes = combine(decisions, items);
+// No test leakage: an item that is word for word a held-out test sentence is never served
+const heldOut = new Set<string>();
+for (const f of readdirSync('eval/data').filter(n => /^heldout_.*\.csv$/.test(n)))
+  for (const r of parseCsv(readFileSync(join('eval/data', f), 'utf8')).slice(1)) for (const c of r) heldOut.add(c.normalize('NFC').trim());
 const lastAt = new Map<string, string>();
 for (const d of decisions) if ((lastAt.get(d.id) || '') < d.at) lastAt.set(d.id, d.at);
-const verified = outcomes.filter(o => o.status === 'approved' || o.status === 'corrected').map(o => {
+let leaked = 0;
+const verified = outcomes.filter(o => o.status === 'approved' || o.status === 'corrected')
+  .filter(o => { const it = items.get(o.id)!; const bad = heldOut.has(o.santali.trim()) || heldOut.has(it.hindi.trim()); if (bad) leaked++; return !bad; }).map(o => {
   const it = items.get(o.id)!;
   return { id: o.id, kind: it.kind, santali: o.santali, hindi: it.hindi, status: o.status, teachers: o.teachers, at: lastAt.get(o.id) };
 });
@@ -29,4 +35,4 @@ const q = (x: string) => `"${String(x ?? '').replace(/"/g, '""')}"`;
 writeFileSync('data/review/teacher_disputed.csv', '\uFEFF' + ['id,santali,hindi,teachers', ...outcomes.filter(o => o.status === 'disputed')
   .map(o => [q(o.id), q(o.santali), q(items.get(o.id)!.hindi), q(o.teachers.join('; '))].join(','))].join('\n') + '\n');
 const count = (s: string) => outcomes.filter(o => o.status === s).length;
-console.log(JSON.stringify({ files: files.length, decisions: decisions.length, approved: count('approved'), corrected: count('corrected'), rejected: count('rejected'), disputed: count('disputed') }));
+console.log(JSON.stringify({ files: files.length, decisions: decisions.length, approved: count('approved'), corrected: count('corrected'), rejected: count('rejected'), disputed: count('disputed'), held_out_skipped: leaked }));

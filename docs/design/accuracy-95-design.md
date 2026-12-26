@@ -49,6 +49,7 @@ translateCase(engine: 'gemini'|'bhashini'|'sarvam', c: EvalCase, deps: { fetch; 
 | U5 glossary | `data/department_glossary.csv`, post-check in router | new file |
 | U5 word formation (done; chosen by Paras) | `src/lib/wordFormation.ts`, `eval/generate_word_forms.ts`, `eval/repair_suspect_rows.ts` | none; review files in `data/review/` |
 | U7a teacher review page | `review.html`, `src/review/*`, `eval/build_review_batches.ts`, `eval/import_teacher_decisions.ts` | batches built at deploy; `data/verified/teacher_approved.json` |
+| U7b serve teacher-approved answers | `src/lib/teacherVerified.ts`, router stage 1B2, server step 0a | reads `data/verified/teacher_approved.json` |
 | U9 official sources (Paras, 26 Dec) | `eval/ingest_sources.ts`, `eval/lib/sourceText.ts` | review files outside the repo |
 | U6 routing | router config, model names | none |  Spec: `docs/specs/offline-first-routing.md` (awaiting approval).
 | U7 gate + review | router, admin review screen | `verified_by`, `verified_at`, `provenance` |
