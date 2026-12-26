@@ -27,6 +27,7 @@ import { lookupReference, lookupReferenceWord, setReferenceEntries } from '../sr
 import { kindOfSource, knownWordShare, scoreConfidence } from '../src/lib/confidence';
 import { withWordForms } from '../src/lib/wordForms';
 import { lookupCommunityCorrection, lookupCommunityWord } from '../src/lib/communityCorrections';
+import { translateSimpleSentence } from '../src/lib/simpleSentence';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
@@ -82,6 +83,7 @@ const baseRev = (w: string) => lookupTeacherVerifiedWord(w, 'sa_to_hi') || looku
 const NO_FORMS = process.argv.includes('--no-forms');
 const extLookup = NO_FORMS ? baseExt : withWordForms(baseExt, 'hi_to_sa');
 const revLookup = NO_FORMS ? baseRev : withWordForms(baseRev, 'sa_to_hi');
+const NO_SIMPLE = process.argv.includes('--no-simple');
 
 function translate(text: string, dir: Dir): { hyp: string; layer: string } {
   const t = NO_U4 ? text.trim() : text.normalize('NFC').trim();
@@ -95,6 +97,9 @@ function translate(text: string, dir: Dir): { hyp: string; layer: string } {
   if (sp && sp !== t) return { hyp: sp, layer: 'santhal_pargana_exact' };
   const exact = dir === 'hi_to_sa' ? fwd[t] || fwd[norm(t)] : rev[t] || rev[norm(t)] || (NO_U4 ? undefined : rev[`~f:${foldSantaliSpelling(t)}`]);
   if (exact && exact !== t) return { hyp: exact, layer: 'corpus_exact' };
+  // U13: a short everyday sentence with every word known, built word by word (--no-simple measures without it)
+  const simple = NO_SIMPLE ? '' : translateSimpleSentence(t, dir, dir === 'hi_to_sa' ? extLookup : revLookup);
+  if (simple && simple !== t) return { hyp: simple, layer: 'simple_sentence' };
   if (dir === 'hi_to_sa') {
     const a = SantaliZeroErrorEngine.repairTranslation(enforceHolisticSantaliGrammar(t, extLookup), 'Santali (Devanagari)', t);
     const b = SantaliZeroErrorEngine.repairTranslation(translateViaReverseEngineeredMind(t, 'hi_to_sa', extLookup), 'Santali (Devanagari)', t);

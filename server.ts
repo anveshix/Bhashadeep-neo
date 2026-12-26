@@ -64,6 +64,7 @@ import { lookupTeacherVerified, lookupTeacherVerifiedWord, teacherVerifiedItems 
 import { lookupReference, lookupReferenceWord, setReferenceEntries } from './src/lib/referenceBook';
 import { kindOfSource, knownWordShare, scoreConfidence } from './src/lib/confidence';
 import { withWordForms } from './src/lib/wordForms';
+import { translateSimpleSentence } from './src/lib/simpleSentence';
 import { lookupCommunityCorrection, lookupCommunityWord, setLiveCorrections } from './src/lib/communityCorrections';
 import { promoteFeedback, validateFeedback, type FeedbackRecord } from './src/lib/feedbackStore';
 
@@ -3224,7 +3225,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
             const known = (w: string) => !!(direction === 'hi_to_sa'
               ? (lookupTeacherVerifiedWord(w, 'hi_to_sa') || lookupSanthalParganaExact(w, 'hi_to_sa') || localVocabCache[w] || lookupReferenceWord(w, 'hi_to_sa'))
               : (lookupTeacherVerifiedWord(w, 'sa_to_hi') || lookupSanthalParganaExact(w, 'sa_to_hi') || localVocabReverseCache[w] || localVocabReverseCache[`~f:${foldSantaliSpelling(w)}`] || lookupReferenceWord(w, 'sa_to_hi')));
-            const c = scoreConfidence({ kind: kindOfSource(src), source: trimmedText, output: String(body.translated_text ?? body.translatedText), direction, knownShare: knownWordShare(trimmedText, known) });
+            const c = scoreConfidence({ kind: kindOfSource(src), source: trimmedText, output: String(body.translated_text ?? body.translatedText), direction, knownShare: src === 'simple_sentence' ? 1 : knownWordShare(trimmedText, known) }); // U13: that builder places every word or gives up
             body = { ...body, confidence: c.level, confidence_score: c.score, confidence_label: c.label, confidence_basis: c.basis };
           }
         } catch { /* a label must never break an answer */ }
@@ -3512,6 +3513,11 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
       }
 
       // Offline emergency fallback ONLY if all neural AI engines failed
+      // U13: a short everyday sentence with every word known is built word by word first
+      if (!translatedResult) {
+        const simple = translateSimpleSentence(trimmedText, isTargetHindi ? 'sa_to_hi' : 'hi_to_sa', isTargetHindi ? serverReverseLookup : serverExternalLookup);
+        if (simple && simple !== trimmedText) { translatedResult = simple; usedSource = 'simple_sentence'; }
+      }
       if (!translatedResult) {
         if (!isTargetHindi) {
           const holisticCand = SantaliZeroErrorEngine.repairTranslation(
