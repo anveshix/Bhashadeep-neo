@@ -13,40 +13,44 @@
   },
   "santali_modern_vocab_2000.csv": {
     "rows": 2000,
-    "clean": 1824,
-    "suspect": 175,
+    "clean": 1820,
+    "suspect": 179,
     "rejected": 1,
     "identical_sides": 2,
     "hindi_copied": 78,
-    "latin_in_santali": 96
+    "latin_in_santali": 96,
+    "malformed_text": 4
   },
   "bhashadeep_expansion_2000.csv": {
     "rows": 8745,
-    "clean": 4746,
-    "suspect": 3999,
+    "clean": 4605,
+    "suspect": 4140,
     "rejected": 0,
     "hindi_copied": 1997,
     "latin_in_santali": 2003,
     "numbered_template": 3001,
-    "identical_sides": 2
+    "identical_sides": 2,
+    "malformed_text": 141
   },
   "bhashadeep_master_corpus.csv": {
     "rows": 5616,
-    "clean": 2893,
-    "suspect": 2384,
+    "clean": 2827,
+    "suspect": 2450,
     "rejected": 339,
     "identical_sides": 357,
+    "malformed_text": 66,
     "hindi_copied": 651,
     "numbered_template": 1906
   },
   "TOTAL": {
     "rows": 16473,
-    "clean": 9575,
-    "suspect": 6558,
+    "clean": 9364,
+    "suspect": 6769,
     "rejected": 340,
     "identical_sides": 361,
     "hindi_copied": 2726,
     "latin_in_santali": 2099,
+    "malformed_text": 211,
     "numbered_template": 4907
   }
 }

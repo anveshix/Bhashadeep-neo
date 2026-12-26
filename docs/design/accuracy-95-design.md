@@ -44,7 +44,8 @@ translateCase(engine: 'gemini'|'bhashini'|'sarvam', c: EvalCase, deps: { fetch; 
 |---|---|---|
 | U2 corpus tiers (done) | `src/lib/corpusQuality.ts`, gates in `server.ts`, `indexeddb_master_loader.ts`, `translationPipeline.ts`, `santaliReverseEngine.ts`, `santaliReverseEngineeredMind.ts`; `eval/report_corpus_tiers.ts` | none: tiers worked out at load time (see `docs/reviews/U2.md`) |
 | U3 stop self-poisoning (done) | `src/lib/unverifiedStore.ts`; call sites in `server.ts`, `hybridTranslationRouter.ts`, `translationPipeline.ts` | none yet: in-memory review queue; persistent table with U7 |
-| U4 Ol Chiki bridge | `src/lib/santaliScriptBridge.ts` + teacher word list | `data/olchiki_gold_words.csv` |
+| U4 Devanagari spelling standard (done; reprioritised by Paras, 26 Dec) | `src/lib/santaliOrthography.ts`, `server.ts` lookups, `corpusQuality.ts` malformed rule | none: extra folded index; `data/review/santali_spelling_variants.csv` |
+| U4b Ol Chiki bridge (later; Devanagari is the target) | `src/lib/santaliScriptBridge.ts` + teacher word list | `data/olchiki_gold_words.csv` |
 | U5 glossary | `data/department_glossary.csv`, post-check in router | new file |
 | U6 routing | router config, model names | none |
 | U7 gate + review | router, admin review screen | `verified_by`, `verified_at`, `provenance` |

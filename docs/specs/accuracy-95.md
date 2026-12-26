@@ -18,6 +18,8 @@ Automatic scores can't express "95% correct": the best published Santali system 
 
 This is reachable for recurring department content through verified translation memory and review. It is **not** reachable for any open text with the data that exists today. Getting closer on open text needs more teacher-verified pairs; a realistic aim is 5,000 to 10,000 over time.
 
+**26 Dec, Paras:** the one goal is Hindi ↔ Santali **in Devanagari** at 95%, with correct words, spelling and word formation, without breaking the app. Ol Chiki output moves after the Devanagari work (U4 becomes the spelling standard; the bridge fix becomes U4b).
+
 ## 3. Scope
 
 In: translation quality for Hindi ↔ Santali (Devanagari and Ol Chiki), the corpus, the script bridge, engine routing, the evaluation suite and the review loop.

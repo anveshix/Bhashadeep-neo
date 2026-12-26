@@ -21,6 +21,7 @@ import { applySameerSurgeonGate } from '../src/lib/domanSahuSameerUtrahiRules';
 import { lookupSanthalParganaExact } from '../src/lib/santhalParganaEngine';
 import { parseCsv } from './lib/csv';
 import { isServablePair } from '../src/lib/corpusQuality';
+import { standardizeSantaliSpelling, foldSantaliSpelling } from '../src/lib/santaliOrthography';
 
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
@@ -53,16 +54,17 @@ const rev: Record<string, string> = {};
 const db = new Database('data/bhashadeep_corpus.sqlite', { readonly: true });
 const rows = db.query('select id, hindi, santali_devanagari as s, english, is_dropin from corpus_entries').all() as any[];
 const ALL_ROWS = process.argv.includes('--all-rows'); // pre-U2 behaviour, for before/after comparison
+const NO_U4 = process.argv.includes('--no-u4'); // pre-U4 behaviour: no spelling standard, no folded lookup
 let loaded = 0;
 for (const r of rows) {
   if (heldOut.has(r.id)) continue;
   if (!ALL_ROWS && !r.is_dropin && !isServablePair(r.hindi || '', r.s || '')) continue; // same gate as server.ts (U2)
   loaded++;
-  const h = (r.hindi || '').trim(), s = (r.s || '').trim(), e = (r.english || '').trim();
+  const h = (r.hindi || '').normalize('NFC').trim(), s = (r.s || '').normalize('NFC').trim(), e = (r.english || '').trim();
   if (!h || !s) continue;
-  const cs = cleanTarget(s), ch = cleanTarget(h);
+  const cs = NO_U4 ? cleanTarget(s) : (standardizeSantaliSpelling(cleanTarget(s)) || cleanTarget(s)), ch = cleanTarget(h);
   for (const hv of variants(h)) { fwd[hv] ??= cs; fwd[hv.toLowerCase()] ??= cs; fwd[norm(hv)] ??= cs; }
-  for (const sv of variants(s)) { rev[sv] ??= ch; rev[norm(sv)] ??= ch; }
+  for (const sv of variants(s)) { rev[sv] ??= ch; rev[norm(sv)] ??= ch; if (!NO_U4) rev[`~f:${foldSantaliSpelling(sv)}`] ??= ch; }
   if (e) for (const ev of variants(e)) { fwd[ev.toLowerCase()] ??= cs; fwd[norm(ev)] ??= cs; }
 }
 
@@ -70,10 +72,10 @@ const extLookup = (w: string) => lookupSanthalParganaExact(w, 'hi_to_sa') || fwd
 const revLookup = (w: string) => lookupSanthalParganaExact(w, 'sa_to_hi') || rev[w];
 
 function translate(text: string, dir: Dir): { hyp: string; layer: string } {
-  const t = text.trim();
+  const t = NO_U4 ? text.trim() : text.normalize('NFC').trim();
   const sp = lookupSanthalParganaExact(t, dir);
   if (sp && sp !== t) return { hyp: sp, layer: 'santhal_pargana_exact' };
-  const exact = dir === 'hi_to_sa' ? fwd[t] || fwd[norm(t)] : rev[t] || rev[norm(t)];
+  const exact = dir === 'hi_to_sa' ? fwd[t] || fwd[norm(t)] : rev[t] || rev[norm(t)] || (NO_U4 ? undefined : rev[`~f:${foldSantaliSpelling(t)}`]);
   if (exact && exact !== t) return { hyp: exact, layer: 'corpus_exact' };
   if (dir === 'hi_to_sa') {
     const a = SantaliZeroErrorEngine.repairTranslation(enforceHolisticSantaliGrammar(t, extLookup), 'Santali (Devanagari)', t);

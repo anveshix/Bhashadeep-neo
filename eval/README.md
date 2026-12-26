@@ -21,7 +21,10 @@ python3 -I eval/score.py eval/results/in22_offline.jsonl eval/results/neural/*.j
 # Corpus quality tiers (U2) and a check of the examples sent to Gemini
 bun run eval/report_corpus_tiers.ts
 bun run eval/audit_prompt_examples.ts eval/data/heldout_in22_100.csv
-# pre-U2 behaviour for comparison: add --all-rows to translate_offline.ts
+# pre-U2 behaviour for comparison: add --all-rows to translate_offline.ts; pre-U4: --no-u4
+# U4: same sentences in another spelling convention, and the teacher list of spelling variants
+bun run eval/make_convention_shift.ts eval/data/convention_shift_100.csv
+bun run eval/report_spelling_variants.ts data/review/santali_spelling_variants.csv
 
 # 4. Tests
 python3 -I -m unittest discover -s eval -p 'test_*.py'   # scorer
