@@ -26,6 +26,10 @@ bun run eval/audit_prompt_examples.ts eval/data/heldout_in22_100.csv
 bun run eval/make_convention_shift.ts eval/data/convention_shift_100.csv
 bun run eval/report_spelling_variants.ts data/review/santali_spelling_variants.csv
 
+# U5: candidate word forms and repair of set-aside rows (teacher review files in data/review/)
+bun run eval/generate_word_forms.ts
+bun run eval/repair_suspect_rows.ts
+
 # 4. Tests
 python3 -I -m unittest discover -s eval -p 'test_*.py'   # scorer
 bun test --coverage eval tests                            # runners and app units
