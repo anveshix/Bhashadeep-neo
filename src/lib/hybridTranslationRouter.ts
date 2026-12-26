@@ -24,7 +24,8 @@ import {
   enforceHolisticSantaliGrammar,
   isPureSantaliOutput
 } from './santaliHolisticGrammarEngine';
-import { enforceHolisticSantaliToHindiGrammar, registerBidirectionalRuntimePair } from './santaliReverseEngine';
+import { enforceHolisticSantaliToHindiGrammar } from './santaliReverseEngine';
+import { recordUnverifiedTranslation } from './unverifiedStore';
 import {
   getDualScriptSantali,
   olChikiToDevanagari,
@@ -174,7 +175,7 @@ export function getInstantLiveTranslationPreview(
   if (cached) return cached.translatedText;
 
   const isTargetSantali = (targetLang || '').toLowerCase().includes('santali');
-  const vecHit = localVectorCache.search(isTargetSantali ? 'hi_to_sa' : 'sa_to_hi', trimmed, 0.95);
+  const vecHit = localVectorCache.search(isTargetSantali ? 'hi_to_sa' : 'sa_to_hi', trimmed, 1.0);
   return vecHit ? vecHit.entry.translatedText : '';
 }
 
@@ -332,7 +333,8 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
   // 1B. Local Semantic Vector Database Cache (IndexedDB-backed, <2ms cosine similarity hit)
   const canUseVectorCache = targetDialect === 'santhal_pargana';
   if (canUseVectorCache) {
-    const vectorHit = localVectorCache.search(vectorDirection, trimmed, 0.93);
+    // U3: exact repeats only; a near match (e.g. one word changed, a missing नहीं) must not reuse a translation
+    const vectorHit = localVectorCache.search(vectorDirection, trimmed, 1.0);
     if (vectorHit) {
       const hitDeva = vectorHit.entry.santaliDevanagari || (isTargetSantali ? vectorHit.entry.translatedText : trimmed);
       const hitDual = getDualScriptSantali(hitDeva, vectorHit.entry.santaliOlChiki || undefined);
@@ -564,15 +566,14 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
       finalOlChiki = dual.olChiki;
       finalTranslatedText = wantsOlChikiPrimary ? finalOlChiki : finalDeva;
 
-      registerBidirectionalRuntimePair(trimmed, finalDeva);
-      santaliMind.addPair(`LIVE_${Date.now()}`, trimmed, finalDeva, '', 'Verified Santhal Pargana Translation');
+      // U3: machine output is unverified until a teacher approves it
+      recordUnverifiedTranslation({ source: trimmed, output: finalDeva, direction: 'hi_to_sa', engine: 'live_router' });
     } else {
       finalTranslatedText = rawText;
       finalDeva = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
       finalOlChiki = getDualScriptSantali(finalDeva, hasOlChiki(trimmed) ? trimmed : undefined).olChiki;
 
-      registerBidirectionalRuntimePair(finalTranslatedText, finalDeva);
-      santaliMind.addPair(`LIVE_REV_${Date.now()}`, finalTranslatedText, finalDeva, '', 'Verified Reverse Translation');
+      recordUnverifiedTranslation({ source: trimmed, output: finalTranslatedText, direction: 'sa_to_hi', engine: 'live_router' });
     }
 
     if (effectiveStreamCallback) {

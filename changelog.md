@@ -4,6 +4,7 @@
 - Added the accuracy baseline report (`docs/reports/accuracy-baseline-2026-12-26.md`) and the 95% accuracy spec (`docs/specs/accuracy-95.md`), approved 26 Dec. No app code changed.
 - U1: neural engine scoring runner (`eval/translate_neural.ts`) for Gemini, Bhashini IndicTrans2 and Sarvam, with tests (25 pass), and a manual `Accuracy eval` workflow that reads keys from repo secrets.
 - U2: corpus quality tiers (`src/lib/corpusQuality.ts`). Rows with copied Hindi, English letters or numbered templates (6,898 of 16,473) are no longer served as answers, translation memory or examples. Data files unchanged. 16 new tests.
+- U3: machine output is no longer saved as a verified pair (runtime reverse memory, reverse cache, santaliMind, translation memory). It goes to a bounded review queue (`src/lib/unverifiedStore.ts`). The vector cache answers exact repeats only. 10 new tests.
 - Added the stage 2 design (`docs/design/accuracy-95-design.md`) and the self-review checklist (`docs/review.md`).
 
 ## 1.0.0 (2026-07-26)
