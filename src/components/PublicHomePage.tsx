@@ -158,7 +158,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 e.preventDefault();
                 onNavigate('/privacy-policy');
               }}
-              className="hover:text-emerald-300 transition-colors"
+              className="hover:text-[var(--bd-text)] transition-colors"
             >
               Privacy policy
             </a>
@@ -168,7 +168,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 e.preventDefault();
                 onNavigate('/terms-of-service');
               }}
-              className="hover:text-emerald-300 transition-colors"
+              className="hover:text-[var(--bd-text)] transition-colors"
             >
               Terms
             </a>
@@ -227,7 +227,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                   e.preventDefault();
                   onNavigate('/privacy-policy');
                 }}
-                className="px-4 py-3 rounded-2xl text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 text-sm font-semibold transition-all"
+                className="px-3 py-3 text-[var(--bd-sal)] hover:text-[var(--bd-text)] text-sm font-medium transition-colors"
               >
                 Read privacy policy
               </a>
@@ -388,7 +388,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 e.preventDefault();
                 onNavigate('/privacy-policy');
               }}
-              className="text-emerald-400 font-semibold hover:underline"
+              className="text-[var(--bd-mahua)] font-semibold hover:underline"
             >
               Privacy Policy
             </a>.
@@ -411,7 +411,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 e.preventDefault();
                 onNavigate('/privacy-policy');
               }}
-              className="text-emerald-400 hover:underline"
+              className="hover:text-[var(--bd-text)] hover:underline"
             >
               Privacy policy
             </a>
@@ -421,7 +421,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 e.preventDefault();
                 onNavigate('/terms-of-service');
               }}
-              className="text-emerald-400 hover:underline"
+              className="hover:text-[var(--bd-text)] hover:underline"
             >
               Terms of service
             </a>

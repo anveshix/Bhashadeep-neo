@@ -3207,7 +3207,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                title="Meru AI — Autonomous Offline & Backup Subsystem"
                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] border border-[var(--border)] rounded-xl transition-all text-xs font-bold cursor-pointer whitespace-nowrap"
              >
-               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+               <ShieldCheck className="w-3.5 h-3.5 text-laterite-500" />
                <span className="hidden lg:inline">Meru AI</span>
              </button>
 
@@ -3260,16 +3260,16 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                      </div>
                      <button
                        onClick={() => { setIsToolsDropdownOpen(false); openAdminGateway(); }}
-                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-amber-500 transition-colors cursor-pointer"
+                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-mahua-500 transition-colors cursor-pointer"
                      >
-                       <ShieldCheck className="w-4 h-4 text-amber-500" />
+                       <ShieldCheck className="w-4 h-4 text-mahua-500" />
                        <span>एडमिन पैनल व CSV सिंक (Admin Panel)</span>
                      </button>
                      <button
                        onClick={() => { setIsToolsDropdownOpen(false); setCostDashboardOpen(true); }}
                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 hover:bg-[var(--primary-subtle)] text-[var(--text)] transition-colors cursor-pointer"
                      >
-                       <Sparkles className="w-4 h-4 text-emerald-500" />
+                       <Sparkles className="w-4 h-4 text-laterite-500" />
                        <span>लागत व टेलीमेट्री (Cost Dashboard)</span>
                      </button>
                      <button
@@ -3315,7 +3315,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all text-xs font-bold shadow-2xs cursor-pointer ${
                    isAudioMuted
                      ? 'bg-rose-950/80 hover:bg-rose-900 text-rose-200 border-rose-500/70'
-                     : 'bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border-emerald-500/40'
+                     : 'bg-laterite-950/60 hover:bg-laterite-900/70 text-laterite-300 border-laterite-500/40'
                  }`}
                >
                  {isAudioMuted ? (
@@ -3325,7 +3325,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                    </>
                  ) : (
                    <>
-                     <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+                     <Volume2 className="w-3.5 h-3.5 text-laterite-400" />
                      <span className="hidden sm:inline">आवाज़ चालू</span>
                    </>
                  )}
@@ -3338,11 +3338,11 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                title={isAdmin ? 'Open Master Admin Nerve Center (Approvals, CSV Sync, Security & Settings)' : 'Admin Login & Master Control Panel'}
                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all text-xs font-bold shadow-2xs group cursor-pointer whitespace-nowrap ${
                  isAdmin
-                   ? 'bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 text-amber-600 dark:text-amber-300 border-amber-400/50'
+                   ? 'bg-gradient-to-r from-mahua-500/20 to-laterite-500/20 hover:from-mahua-500/30 hover:to-laterite-500/30 text-mahua-600 dark:text-mahua-300 border-mahua-400/50'
                    : 'bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-white text-[var(--primary)] border-[var(--border)]'
                }`}
              >
-               <ShieldCheck className={`w-3.5 h-3.5 ${isAdmin ? 'text-amber-500' : 'text-amber-500/80'} group-hover:scale-110 transition-transform`} />
+               <ShieldCheck className={`w-3.5 h-3.5 ${isAdmin ? 'text-mahua-500' : 'text-mahua-500/80'} group-hover:scale-110 transition-transform`} />
                <span className="hidden sm:inline">{isAdmin ? 'Admin Panel' : 'Admin'}</span>
              </button>
 
@@ -3403,8 +3403,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                  title="लाइव दुभाषिया (Live Duplex Voice Interpreter)"
                  className={`flex flex-col items-center justify-center w-full h-[62px] p-1 gap-1 rounded-xl border transition-all duration-200 shrink-0 cursor-pointer ${
                    activeTab === 'live-interpreter' 
-                     ? 'bg-emerald-600 text-white border-emerald-400 shadow-xs font-bold' 
-                     : 'text-[var(--text-muted)] border-transparent hover:bg-emerald-500/15 hover:text-emerald-400'
+                     ? 'bg-laterite-600 text-white border-laterite-400 shadow-xs font-bold' 
+                     : 'text-[var(--text-muted)] border-transparent hover:bg-laterite-500/15 hover:text-laterite-400'
                  }`}
                >
                  <div className="flex items-center justify-center shrink-0">
@@ -3578,7 +3578,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                           setActiveTab('live-interpreter');
                         }}
                         title="आमने-सामने रीयल-टाइम वॉइस दुभाषिया खोलें"
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-[11px] font-bold transition-all cursor-pointer shadow-xs"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-laterite-600/20 hover:bg-laterite-600 text-laterite-300 hover:text-white border border-laterite-500/40 text-[11px] font-bold transition-all cursor-pointer shadow-xs"
                       >
                         <Radio className="w-3.5 h-3.5" />
                         <span>लाइव दुभाषिया</span>
@@ -3666,7 +3666,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                           className="w-full h-full bg-transparent resize-none outline-none text-xl text-slate-100 placeholder-slate-400 placeholder:text-slate-400 caret-laterite-400 font-semibold overflow-y-auto custom-scrollbar selection:bg-laterite-500/40 pb-6"
                         />
                         {(isListening || autoListen || interimSpeechText) && (
-                          <div className="absolute bottom-2 left-4 text-xs text-laterite-300 font-mono flex items-center gap-2 z-10 bg-[#0B1E26]/90 px-2.5 py-1 rounded-full border border-laterite-500/30 shadow-xs">
+                          <div className="absolute bottom-2 left-4 text-xs text-laterite-300 font-mono flex items-center gap-2 z-10 bg-[#1C150F]/90 px-2.5 py-1 rounded-full border border-laterite-500/30 shadow-xs">
                             <span className="flex items-end gap-0.5 h-3">
                               <span
                                 className="w-1 bg-laterite-400 rounded-full transition-all duration-75"
@@ -3697,7 +3697,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                               sourceTextRef.current = converted;
                               setSourceText(converted);
                             }}
-                            className="absolute bottom-2 left-4 text-[11px] text-mahua-300 hover:text-laterite-300 font-mono flex items-center gap-1.5 z-10 bg-[#0B1E26]/90 px-2.5 py-0.5 rounded-full border border-mahua-500/30 cursor-pointer transition-colors"
+                            className="absolute bottom-2 left-4 text-[11px] text-mahua-300 hover:text-laterite-300 font-mono flex items-center gap-1.5 z-10 bg-[#1C150F]/90 px-2.5 py-0.5 rounded-full border border-mahua-500/30 cursor-pointer transition-colors"
                             title="देवनागरी में बदलें (Space दबाएँ या यहाँ क्लिक करें)"
                           >
                             <span>देवनागरी: {enforceHindiDevanagariText(sourceText, sourceLang).slice(-35)}</span>
@@ -3739,12 +3739,12 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                       <div className="flex items-center justify-center mb-2">
                         {(() => {
                           const status = speakingId 
-                            ? { label: '🔊 Speaking (बोल रहा है)', color: 'bg-amber-500/20 text-amber-300 border-amber-400/40 animate-pulse' }
+                            ? { label: '🔊 Speaking (बोल रहा है)', color: 'bg-mahua-500/20 text-mahua-300 border-mahua-400/40 animate-pulse' }
                             : isSttRequestInFlightRef.current 
-                            ? { label: '⚡ Translating (अनुवाद हो रहा है)', color: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40 animate-pulse' }
+                            ? { label: '⚡ Translating (अनुवाद हो रहा है)', color: 'bg-sal-500/20 text-sal-300 border-sal-400/40 animate-pulse' }
                             : isListening || autoListen 
-                            ? { label: '🎙️ Listening (सुन रहा है)', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 animate-pulse' }
-                            : { label: '🛡️ Ready / Duplex Mode (तैयार)', color: 'bg-slate-900/80 text-cyan-200/80 border-cyan-500/30' };
+                            ? { label: '🎙️ Listening (सुन रहा है)', color: 'bg-laterite-500/20 text-laterite-300 border-laterite-400/40 animate-pulse' }
+                            : { label: '🛡️ Ready / Duplex Mode (तैयार)', color: 'bg-slate-900/80 text-sal-200/80 border-sal-500/30' };
                           return (
                             <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border shadow-sm transition-all duration-300 ${status.color}`}>
                               {status.label}
@@ -3820,7 +3820,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    <button 
                                      onClick={() => setCostDashboardOpen(true)}
                                      title="Click to view Token Cost & Routing Telemetry"
-                                     className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0E1F29] hover:bg-[#132A38] border border-laterite-500/30 rounded-full text-xs font-mono text-laterite-300 font-bold shadow-xs transition-all cursor-pointer group"
+                                     className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#241B13] hover:bg-[#132A38] border border-laterite-500/30 rounded-full text-xs font-mono text-laterite-300 font-bold shadow-xs transition-all cursor-pointer group"
                                    >
                                      <Zap className="w-3.5 h-3.5 text-mahua-400 animate-pulse group-hover:scale-125 transition-transform" />
                                      <span>{translationSpeed}</span>
@@ -3829,8 +3829,8 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
                                  {/* Dual Script Toggle when Santali is in output */}
                                  {(outputIsSantaliText(outputLang || targetLang, translatedText)) && (
-                                   <div className="inline-flex items-center gap-1 bg-[#091720] border border-amber-500/30 rounded-xl p-1 shadow-xs">
-                                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80 px-1.5">लिपि / Script:</span>
+                                   <div className="inline-flex items-center gap-1 bg-[#1C150F] border border-mahua-500/30 rounded-xl p-1 shadow-xs">
+                                     <span className="text-[10px] font-bold uppercase tracking-wider text-mahua-300/80 px-1.5">लिपि / Script:</span>
                                      <button
                                        type="button"
                                        onClick={() => setSantaliScriptMode('both')}
@@ -3893,7 +3893,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                          </div>
                                        </div>
 
-                                       <div className="p-4 rounded-xl bg-[#071922]/90 border border-laterite-500/35 shadow-inner">
+                                       <div className="p-4 rounded-xl bg-[#17130F]/90 border border-laterite-500/35 shadow-inner">
                                          <div className="flex items-center justify-between mb-1.5">
                                            <span className="text-[10px] font-bold uppercase tracking-widest text-laterite-400 flex items-center gap-1.5">
                                              <Sparkles className="w-3.5 h-3.5 text-mahua-400" />
@@ -3939,7 +3939,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                    <div 
                                       onClick={() => speakText(activeDisplay, 'translated-text-speech')}
                                       title="Tap to pronounce in Santali (Sarvam Bulbul v3 / Ritu voice)"
-                                      className="markdown-body translation-primary-text text-slate-100 font-semibold text-2xl md:text-3xl lg:text-[2rem] leading-relaxed flex-1 cursor-pointer hover:text-emerald-300 transition-colors group relative w-full whitespace-pre-wrap"
+                                      className="markdown-body translation-primary-text text-slate-100 font-semibold text-2xl md:text-3xl lg:text-[2rem] leading-relaxed flex-1 cursor-pointer hover:text-laterite-300 transition-colors group relative w-full whitespace-pre-wrap"
                                    >
                                       <Markdown
                                         components={{
@@ -3957,7 +3957,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
 
 
 
-                               <div className="mt-6 border-t border-amber-500/20 pt-4 flex flex-wrap justify-between items-center gap-2 w-full">
+                               <div className="mt-6 border-t border-mahua-500/20 pt-4 flex flex-wrap justify-between items-center gap-2 w-full">
                                    <div className="flex flex-wrap items-center gap-2">
                                      <button
                                        type="button"
@@ -3966,11 +3966,11 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                        aria-pressed={autoSpeakResponse}
                                        className={`px-3 py-2 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
                                          autoSpeakResponse && !isAudioMuted
-                                           ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/70'
-                                           : 'bg-[#0E1F29] border-slate-600/50 text-slate-300 hover:bg-slate-800/70'
+                                           ? 'bg-laterite-950/70 border-laterite-500/50 text-laterite-300 hover:bg-laterite-900/70'
+                                           : 'bg-[#241B13] border-slate-600/50 text-slate-300 hover:bg-slate-800/70'
                                        }`}
                                      >
-                                       <Zap className={`w-3.5 h-3.5 ${autoSpeakResponse && !isAudioMuted ? 'text-amber-400' : 'text-slate-400'}`} />
+                                       <Zap className={`w-3.5 h-3.5 ${autoSpeakResponse && !isAudioMuted ? 'text-mahua-400' : 'text-slate-400'}`} />
                                        <span>ऑटो-स्ट्रीम: {autoSpeakResponse ? 'चालू' : 'बंद'}</span>
                                      </button>
                                      <button
@@ -3981,10 +3981,10 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                        className={`px-3 py-2 border rounded-xl transition-all shadow-xs flex items-center gap-1.5 text-xs font-semibold cursor-pointer ${
                                          isAudioMuted
                                            ? 'bg-rose-950/80 border-rose-500 text-rose-200 hover:bg-rose-900'
-                                           : 'bg-[#0E1F29] border-rose-500/40 text-rose-300 hover:bg-rose-950/50'
+                                           : 'bg-[#241B13] border-rose-500/40 text-rose-300 hover:bg-rose-950/50'
                                        }`}
                                      >
-                                       {isAudioMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+                                       {isAudioMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-laterite-400" />}
                                        <span>{isAudioMuted ? 'म्यूट है (Unmute)' : 'म्यूट करें'}</span>
                                      </button>
                                    </div>
@@ -4010,7 +4010,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                          speakingId === 'translated-text-speech' ||
                                          speakingId === 'translated-text-stream-speech'
                                            ? 'bg-rose-950/80 border-rose-500 text-rose-300'
-                                           : 'bg-[#0E1F29] border-emerald-500/30 text-emerald-300 hover:bg-emerald-950/50'
+                                           : 'bg-[#241B13] border-laterite-500/30 text-laterite-300 hover:bg-laterite-950/50'
                                        }`}
                                      >
                                        {speakingId === 'translated-text-speech-btn' ||
@@ -4022,28 +4022,28 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                                          </>
                                        ) : (
                                          <>
-                                           <Volume2 className="w-4 h-4 text-emerald-400" />
+                                           <Volume2 className="w-4 h-4 text-laterite-400" />
                                            <span>सुनें</span>
                                          </>
                                        )}
                                      </button>
                                    <button 
                                      onClick={copyToClipboard}
-                                     className="p-2.5 bg-[#0E1F29] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
+                                     className="p-2.5 bg-[#241B13] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="कॉपी करें"
                                    >
                                      {copied ? <CheckCircle2 className="w-4 h-4 text-laterite-400" /> : <Copy className="w-4 h-4" />}
                                    </button>
                                    <button 
                                      onClick={saveToFavorites}
-                                     className="p-2.5 bg-[#0E1F29] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
+                                     className="p-2.5 bg-[#241B13] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="पसंदीदा में जोड़ें"
                                    >
                                      <Bookmark className="w-4 h-4" />
                                    </button>
                                    <button 
                                      onClick={downloadTranslation}
-                                     className="p-2.5 bg-[#0E1F29] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
+                                     className="p-2.5 bg-[#241B13] border border-mahua-500/30 text-mahua-300 hover:bg-mahua-950/50 rounded-xl transition-all shadow-xs cursor-pointer"
                                      title="डाउनलोड करें"
                                    >
                                      <Download className="w-4 h-4" />
@@ -4063,7 +4063,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                             </div>
                          ) : (
                             <div className="flex flex-col items-center justify-center flex-1 text-center group py-6">
-                              <div className="w-16 h-16 rounded-2xl bg-[#0E1F29] border border-mahua-500/30 flex items-center justify-center mb-4 shadow-[0_0_16px_rgba(217, 164, 65,0.1)] group-hover:scale-105 group-hover:border-laterite-400/60 transition-all duration-300">
+                              <div className="w-16 h-16 rounded-2xl bg-[#241B13] border border-mahua-500/30 flex items-center justify-center mb-4 shadow-[0_0_16px_rgba(217, 164, 65,0.1)] group-hover:scale-105 group-hover:border-laterite-400/60 transition-all duration-300">
                                 <Languages className="w-8 h-8 text-laterite-400 opacity-90" />
                               </div>
                               <span className="text-laterite-300 text-lg font-bold tracking-wide">अनुवाद यहाँ प्रदर्शित होगा</span>
@@ -4082,7 +4082,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                          <div className="p-[1px] rounded-xl bg-gradient-to-r from-sal-400 via-sal-400 to-laterite-400 shadow-[0_0_14px_rgba(118, 148, 106,0.35)] hover:shadow-[0_0_22px_rgba(118, 148, 106,0.65)] transition-all">
                            <button 
                              onClick={() => fileInputRef.current?.click()}
-                             className="bg-[#1A130D] hover:bg-[#0C2230] text-sal-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                             className="bg-[#1A130D] hover:bg-[#241F16] text-sal-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                              title="फ़ाइल या दस्तावेज़ जोड़ें"
                            >
                              <FilePlus className="w-4 h-4 text-sal-400" /> ATTACH
@@ -4093,7 +4093,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                          <div className="p-[1px] rounded-xl bg-gradient-to-r from-mahua-400 via-orange-400 to-mahua-500 shadow-[0_0_14px_rgba(217, 164, 65,0.35)] hover:shadow-[0_0_22px_rgba(217, 164, 65,0.65)] transition-all">
                            <button 
                              onClick={() => ocrInputRef.current?.click()}
-                             className="bg-[#0E1B16] hover:bg-[#152B23] text-mahua-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                             className="bg-[#1C150F] hover:bg-[#2A2416] text-mahua-300 flex items-center gap-2 px-4 py-2 rounded-[11px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
                              title="Unlimited-OCR: Scan & Extract Textbook Content"
                            >
                              <Scan className="w-4 h-4 text-mahua-400" /> SCAN TEXTBOOK

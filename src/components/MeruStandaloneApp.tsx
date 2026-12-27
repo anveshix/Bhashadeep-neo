@@ -216,7 +216,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
           <button
             type="button"
             onClick={onReturnToPrimary}
-            className="min-h-[40px] px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+            className="min-h-[40px] px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-laterite-600 dark:hover:bg-laterite-500 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>BHASHA DEEP:Neo</span>
@@ -226,9 +226,9 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
 
       {/* Failover Context Notice (Shown only when primary degradation triggered Meru) */}
       {(failoverTriggered || !primaryHealthy) && (
-        <div className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-900 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
+        <div className="bg-mahua-50 dark:bg-mahua-950/50 border-b border-mahua-200 dark:border-mahua-900 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-mahua-900 dark:text-mahua-200">
           <div className="flex items-center gap-2">
-            <WifiOff className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <WifiOff className="w-4 h-4 shrink-0 text-mahua-600 dark:text-mahua-400" />
             <span>
               <strong>Autonomous Continuity Active:</strong>{' '}
               {heartbeat.reason || 'Primary cloud dependencies degraded. Meru AI is handling Santali–Hindi translation and speech locally.'}
@@ -238,7 +238,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
             type="button"
             onClick={handleManualHealthCheck}
             disabled={checkingHealth}
-            className="px-3 py-1.5 rounded-md border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 font-semibold flex items-center gap-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/40 cursor-pointer"
+            className="px-3 py-1.5 rounded-md border border-mahua-300 dark:border-mahua-700 bg-white dark:bg-slate-900 text-mahua-900 dark:text-mahua-200 font-semibold flex items-center gap-1.5 hover:bg-mahua-100 dark:hover:bg-mahua-900/40 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
             <span>Re-check Primary</span>
@@ -301,7 +301,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                   }
                 }}
                 placeholder="हिंदी, अंग्रेजी या संथाली (देवनागरी / ᱚᱞ ᱪᱤᱠᱤ) लिखें... उदाहरण: विद्यालय में आपका स्वागत है"
-                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500 resize-y"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-laterite-500 resize-y"
               />
             </div>
 
@@ -327,7 +327,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                   type="button"
                   onClick={() => void handleTranslate()}
                   disabled={translating || !inputText.trim()}
-                  className="min-h-[42px] px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                  className="min-h-[42px] px-5 rounded-lg bg-laterite-600 hover:bg-laterite-700 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <ArrowRightLeft className="w-4 h-4" />
                   <span>{translating ? 'Translating...' : 'Translate Locally'}</span>
@@ -342,7 +342,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                   <span>
                     Source: {result.matchSource} · Mode: {result.executionMode} · {result.processingTimeMs} ms · Confidence: {Math.round(result.confidence * 100)}%
                   </span>
-                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                  <span className="text-laterite-700 dark:text-laterite-400 font-semibold">
                     0 External API Tokens
                   </span>
                 </div>
@@ -367,7 +367,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                         onClick={() => handleCopy('deva', result.translatedDevanagari)}
                         className="min-h-[34px] px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"
                       >
-                        {copiedField === 'deva' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedField === 'deva' ? <Check className="w-3.5 h-3.5 text-laterite-600" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copiedField === 'deva' ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
@@ -483,8 +483,8 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                           <span
                             className={
                               f.schemaStatus === 'valid'
-                                ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                                : 'text-amber-700 dark:text-amber-400 font-semibold'
+                                ? 'text-laterite-700 dark:text-laterite-400 font-semibold'
+                                : 'text-mahua-700 dark:text-mahua-400 font-semibold'
                             }
                           >
                             {f.schemaStatus}
@@ -530,7 +530,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
               value={searchQuery}
               onChange={e => handleSearchChange(e.target.value)}
               placeholder="Search Hindi, Santali, Ol Chiki, Roman, English..."
-              className="w-full min-h-[42px] pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500"
+              className="w-full min-h-[42px] pl-9 pr-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-laterite-500"
             />
           </div>
 
@@ -557,7 +557,7 @@ export const MeruStandaloneApp: React.FC<MeruStandaloneAppProps> = ({
                     <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                       {entry.hindi || entry.english}
                     </div>
-                    <div className="text-sm text-emerald-700 dark:text-emerald-400 font-medium mt-0.5 break-words">
+                    <div className="text-sm text-laterite-700 dark:text-laterite-400 font-medium mt-0.5 break-words">
                       {entry.santaliDevanagari}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">

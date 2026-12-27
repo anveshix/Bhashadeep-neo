@@ -423,7 +423,7 @@ export function AdminDashboard() {
             <button
               onClick={() => setActiveTab('csv')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                activeTab === 'csv' ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-cyan-300'
+                activeTab === 'csv' ? 'bg-sal-500 text-slate-950 shadow-md shadow-sal-500/20' : 'text-slate-400 hover:bg-slate-800/80 hover:text-sal-300'
               }`}
             >
               <FileSpreadsheet className="w-5 h-5" />

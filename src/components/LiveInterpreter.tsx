@@ -45,37 +45,37 @@ const STATUS_META: Record<
   connecting: {
     labelHi: 'जुड़ रहा है...',
     labelEn: 'Connecting',
-    toneClass: 'text-amber-300',
+    toneClass: 'text-mahua-300',
     isLivePulse: true,
   },
   listening: {
     labelHi: 'सुन रहा है',
     labelEn: 'Listening',
-    toneClass: 'text-emerald-300',
+    toneClass: 'text-laterite-300',
     isLivePulse: true,
   },
   transcribing: {
     labelHi: 'आवाज़ समझ रहा है',
     labelEn: 'Transcribing',
-    toneClass: 'text-cyan-300',
+    toneClass: 'text-sal-300',
     isLivePulse: true,
   },
   translating: {
     labelHi: 'अनुवाद हो रहा है',
     labelEn: 'Translating',
-    toneClass: 'text-amber-300',
+    toneClass: 'text-mahua-300',
     isLivePulse: true,
   },
   speaking: {
     labelHi: 'बोल रहा है',
     labelEn: 'Speaking',
-    toneClass: 'text-emerald-300',
+    toneClass: 'text-laterite-300',
     isLivePulse: true,
   },
   fallback: {
     labelHi: 'सिंगल-कॉल स्ट्रीम (Fallback)',
     labelEn: 'Fallback',
-    toneClass: 'text-amber-300',
+    toneClass: 'text-mahua-300',
     isLivePulse: true,
   },
   offline: {
@@ -359,13 +359,13 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
   return (
     <div className="glass-gold-container w-full max-w-6xl mx-auto flex-1 flex flex-col rounded-2xl overflow-hidden shadow-xl">
       {/* Top Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-amber-500/20 bg-[#0A161E]/95">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-mahua-500/20 bg-[#1C150F]/95">
         <div className="flex items-center gap-3 min-w-0">
           {onBackToTranslate && (
             <button
               type="button"
               onClick={onBackToTranslate}
-              className="flex items-center justify-center w-10 h-10 rounded-xl border border-amber-500/30 bg-[#081720] text-amber-300 hover:bg-amber-500/15 transition-colors cursor-pointer shrink-0"
+              className="flex items-center justify-center w-10 h-10 rounded-xl border border-mahua-500/30 bg-[#1A130D] text-mahua-300 hover:bg-mahua-500/15 transition-colors cursor-pointer shrink-0"
               title="अनुवाद स्टूडियो में वापस जाएँ"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -390,7 +390,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
             className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               showStopButton
                 ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400/70 shadow-sm'
-                : 'bg-[#081720] text-slate-500 border-slate-700/60 cursor-not-allowed'
+                : 'bg-[#1A130D] text-slate-500 border-slate-700/60 cursor-not-allowed'
             }`}
             title="बोलता हुआ ऑडियो तुरंत रोकें"
           >
@@ -405,7 +405,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
             className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               isMuted
                 ? 'bg-rose-950/80 hover:bg-rose-900 text-rose-200 border-rose-500/70'
-                : 'bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-300 border-emerald-500/40'
+                : 'bg-laterite-950/70 hover:bg-laterite-900/80 text-laterite-300 border-laterite-500/40'
             }`}
           >
             {isMuted ? (
@@ -415,7 +415,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
               </>
             ) : (
               <>
-                <Volume2 className="w-4 h-4 text-emerald-400" />
+                <Volume2 className="w-4 h-4 text-laterite-400" />
                 <span>आवाज़ चालू</span>
               </>
             )}
@@ -426,13 +426,13 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
       {/* Main 2-Column Live Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4 p-4 sm:p-5 overflow-y-auto custom-scrollbar">
         {/* Left Column: Live Controls & Acoustic Modes */}
-        <section className="flex flex-col gap-4 bg-[#081418] border border-amber-500/20 rounded-2xl p-4 sm:p-5 h-fit">
+        <section className="flex flex-col gap-4 bg-[#17130F] border border-mahua-500/20 rounded-2xl p-4 sm:p-5 h-fit">
           {/* Language Direction Segmented Control */}
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
               बातचीत की दिशा (Direction)
             </div>
-            <div className="grid grid-cols-3 gap-1.5 bg-[#050D11] p-1 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-3 gap-1.5 bg-[#140F0A] p-1 rounded-xl border border-slate-800">
               {(
                 [
                   { id: 'auto', label: 'ऑटो ⇄' },
@@ -446,7 +446,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                   onClick={() => handleDirectionChange(item.id)}
                   className={`min-h-[42px] px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     direction === item.id
-                      ? 'bg-emerald-600 text-white shadow-xs'
+                      ? 'bg-laterite-600 text-white shadow-xs'
                       : 'text-slate-300 hover:bg-slate-800/80'
                   }`}
                 >
@@ -465,7 +465,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                 className={`w-full min-h-[64px] rounded-2xl border font-bold text-sm sm:text-base flex items-center justify-center gap-3 transition-all cursor-pointer shadow-md ${
                   isSessionRunning
                     ? 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400/70'
-                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border-emerald-400/50'
+                    : 'bg-gradient-to-r from-laterite-600 to-sal-600 hover:from-laterite-500 hover:to-sal-500 text-white border-laterite-400/50'
                 }`}
               >
                 {isSessionRunning ? (
@@ -490,8 +490,8 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                   onPointerCancel={handlePttPressEnd}
                   className={`w-full min-h-[58px] rounded-2xl border font-bold text-sm flex items-center justify-center gap-2.5 select-none touch-none transition-all cursor-pointer ${
                     pttHoldingDir === 'hi_to_sa'
-                      ? 'bg-emerald-500 text-slate-950 border-emerald-300 scale-[0.99]'
-                      : 'bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-200 border-emerald-500/40'
+                      ? 'bg-laterite-500 text-slate-950 border-laterite-300 scale-[0.99]'
+                      : 'bg-laterite-950/70 hover:bg-laterite-900/70 text-laterite-200 border-laterite-500/40'
                   }`}
                 >
                   <Hand className="w-4 h-4" />
@@ -505,8 +505,8 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                   onPointerCancel={handlePttPressEnd}
                   className={`w-full min-h-[58px] rounded-2xl border font-bold text-sm flex items-center justify-center gap-2.5 select-none touch-none transition-all cursor-pointer ${
                     pttHoldingDir === 'sa_to_hi'
-                      ? 'bg-amber-400 text-slate-950 border-amber-200 scale-[0.99]'
-                      : 'bg-amber-950/60 hover:bg-amber-900/60 text-amber-200 border-amber-500/40'
+                      ? 'bg-mahua-400 text-slate-950 border-mahua-200 scale-[0.99]'
+                      : 'bg-mahua-950/60 hover:bg-mahua-900/60 text-mahua-200 border-mahua-500/40'
                   }`}
                 >
                   <Hand className="w-4 h-4" />
@@ -516,11 +516,11 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
             )}
 
             {/* Isolated Real-Time Vocal Level Meter */}
-            <div className="bg-[#050D11] border border-slate-800/90 rounded-xl px-3.5 py-3">
+            <div className="bg-[#140F0A] border border-slate-800/90 rounded-xl px-3.5 py-3">
               <div className="flex items-center justify-between text-xs mb-2">
                 <span className="flex items-center gap-2 font-semibold">
                   {statusMeta.isLivePulse ? (
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-laterite-400 animate-pulse" />
                   ) : status === 'offline' ? (
                     <WifiOff className="w-3.5 h-3.5 text-rose-400" />
                   ) : (
@@ -536,7 +536,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
               </div>
               <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 transition-all duration-75"
+                  className="h-full bg-gradient-to-r from-laterite-500 via-sal-400 to-mahua-400 transition-all duration-75"
                   style={{ width: `${Math.max(isSessionRunning ? 6 : 0, micVolume)}%` }}
                 />
               </div>
@@ -552,13 +552,13 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                 माइक नियंत्रण (Mic Mode)
               </div>
-              <div className="grid grid-cols-2 gap-1.5 bg-[#050D11] p-1 rounded-xl border border-slate-800">
+              <div className="grid grid-cols-2 gap-1.5 bg-[#140F0A] p-1 rounded-xl border border-slate-800">
                 <button
                   type="button"
                   onClick={() => handleCaptureModeChange(false)}
                   className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     !pushToTalk
-                      ? 'bg-slate-800 text-emerald-300 border border-emerald-500/30'
+                      ? 'bg-slate-800 text-laterite-300 border border-laterite-500/30'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -570,7 +570,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                   onClick={() => handleCaptureModeChange(true)}
                   className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     pushToTalk
-                      ? 'bg-slate-800 text-amber-300 border border-amber-500/30'
+                      ? 'bg-slate-800 text-mahua-300 border border-mahua-500/30'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -585,13 +585,13 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                 ऑडियो सुरक्षा (Echo / Barge-In)
               </div>
-              <div className="grid grid-cols-2 gap-1.5 bg-[#050D11] p-1 rounded-xl border border-slate-800">
+              <div className="grid grid-cols-2 gap-1.5 bg-[#140F0A] p-1 rounded-xl border border-slate-800">
                 <button
                   type="button"
                   onClick={() => handleEnvironmentChange('speaker_safe')}
                   className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     environment === 'speaker_safe'
-                      ? 'bg-slate-800 text-emerald-300 border border-emerald-500/30'
+                      ? 'bg-slate-800 text-laterite-300 border border-laterite-500/30'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -603,7 +603,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                   onClick={() => handleEnvironmentChange('headphones_duplex')}
                   className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     environment === 'headphones_duplex'
-                      ? 'bg-slate-800 text-cyan-300 border border-cyan-500/30'
+                      ? 'bg-slate-800 text-sal-300 border border-sal-500/30'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -619,13 +619,13 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                   लाइव इंजन (Streaming Engine)
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 bg-[#050D11] p-1 rounded-xl border border-slate-800">
+                <div className="grid grid-cols-2 gap-1.5 bg-[#140F0A] p-1 rounded-xl border border-slate-800">
                   <button
                     type="button"
                     onClick={() => handleTransportSelect('gemini_live_ws')}
                     className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                       preferredTransport === 'gemini_live_ws'
-                        ? 'bg-slate-800 text-emerald-300 border border-emerald-500/30'
+                        ? 'bg-slate-800 text-laterite-300 border border-laterite-500/30'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -637,7 +637,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                     onClick={() => handleTransportSelect('single_call_sse')}
                     className={`min-h-[42px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                       preferredTransport === 'single_call_sse'
-                        ? 'bg-slate-800 text-amber-300 border border-amber-500/30'
+                        ? 'bg-slate-800 text-mahua-300 border border-mahua-500/30'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -651,9 +651,9 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
         </section>
 
         {/* Right Column: Turn-by-Turn Bilingual Interpreter Conversation Feed */}
-        <section className="flex flex-col bg-[#081418] border border-amber-500/20 rounded-2xl overflow-hidden min-h-[440px]">
+        <section className="flex flex-col bg-[#17130F] border border-mahua-500/20 rounded-2xl overflow-hidden min-h-[440px]">
           {/* Clean Unboxed Status Metadata Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-800/90 bg-[#061015]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-800/90 bg-[#161109]">
             <div className="text-xs text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className={`font-bold ${statusMeta.toneClass}`}>
                 {statusMeta.labelHi}
@@ -696,14 +696,14 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
 
           {/* Live Captions (Streaming In-Progress Turn) */}
           {(liveInputCaption || liveOutputCaption) && (
-            <div className="mx-4 mt-3 p-3.5 rounded-xl bg-emerald-950/35 border border-emerald-500/30 space-y-1.5">
+            <div className="mx-4 mt-3 p-3.5 rounded-xl bg-laterite-950/35 border border-laterite-500/30 space-y-1.5">
               {liveInputCaption && (
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   {liveInputCaption}
                 </p>
               )}
               {liveOutputCaption && (
-                <p className="text-base sm:text-lg font-bold text-emerald-200 leading-relaxed">
+                <p className="text-base sm:text-lg font-bold text-laterite-200 leading-relaxed">
                   {liveOutputCaption}
                 </p>
               )}
@@ -714,8 +714,8 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
           <div className="flex-1 p-4 sm:p-5 space-y-3.5 overflow-y-auto custom-scrollbar">
             {turns.length === 0 ? (
               <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center px-4 py-8">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
-                  <Radio className="w-6 h-6 text-emerald-400" />
+                <div className="w-12 h-12 rounded-2xl bg-laterite-500/10 border border-laterite-500/30 flex items-center justify-center mb-4">
+                  <Radio className="w-6 h-6 text-laterite-400" />
                 </div>
                 <h3 className="text-base font-bold text-slate-100">
                   रीयल-टाइम हिंदी ⇄ संथाली बातचीत शुरू करें
@@ -724,25 +724,25 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                   बोलें और बिना रुके तुरंत अनुवाद व आवाज़ सुनें। स्पीकर मोड में खुद की आवाज़ का इको अपने-आप रुकता है, और हेडफ़ोन मोड में आप बीच में बोलकर तुरंत रोक सकते हैं।
                 </p>
                 <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-lg text-left">
-                  <div className="p-3 rounded-xl bg-[#050D11] border border-slate-800">
-                    <div className="text-[11px] font-semibold text-emerald-400">
+                  <div className="p-3 rounded-xl bg-[#140F0A] border border-slate-800">
+                    <div className="text-[11px] font-semibold text-laterite-400">
                       हिंदी बोलें
                     </div>
                     <div className="text-xs text-slate-200 mt-1">
                       “नमस्ते, आपका नाम क्या है?”
                     </div>
-                    <div className="text-xs text-amber-300 mt-1 font-medium">
+                    <div className="text-xs text-mahua-300 mt-1 font-medium">
                       जोहार, आमाः ञुतुम चेत् काना?
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#050D11] border border-slate-800">
-                    <div className="text-[11px] font-semibold text-amber-400">
+                  <div className="p-3 rounded-xl bg-[#140F0A] border border-slate-800">
+                    <div className="text-[11px] font-semibold text-mahua-400">
                       संथाली बोलें
                     </div>
                     <div className="text-xs text-slate-200 mt-1">
                       “इञ् दो दुमका रेञ् ताहेँना।”
                     </div>
-                    <div className="text-xs text-emerald-300 mt-1 font-medium">
+                    <div className="text-xs text-laterite-300 mt-1 font-medium">
                       मैं दुमका में रहता हूँ।
                     </div>
                   </div>
@@ -758,7 +758,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                 return (
                   <article
                     key={turn.id}
-                    className="rounded-2xl bg-[#0B1B22] border border-slate-800/90 p-4 space-y-2.5"
+                    className="rounded-2xl bg-[#1E170F] border border-slate-800/90 p-4 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                       <span>
@@ -775,7 +775,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                           className={`min-h-[34px] px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                             isReplaying
                               ? 'bg-rose-600/20 text-rose-300 border-rose-500/40'
-                              : 'bg-[#061015] text-emerald-300 border-slate-700 hover:border-emerald-500/50'
+                              : 'bg-[#161109] text-laterite-300 border-slate-700 hover:border-laterite-500/50'
                           }`}
                           title="दोबारा सुनें"
                         >
@@ -795,12 +795,12 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                           type="button"
                           onClick={() => handleCopyTurn(turn)}
                           disabled={!turn.translatedText}
-                          className="min-h-[34px] px-2.5 rounded-lg border border-slate-700 bg-[#061015] text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                          className="min-h-[34px] px-2.5 rounded-lg border border-slate-700 bg-[#161109] text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                           title="अनुवाद कॉपी करें"
                         >
                           {copiedTurnId === turn.id ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-laterite-400" />
                               <span>कॉपी</span>
                             </>
                           ) : (
@@ -826,7 +826,7 @@ export const LiveInterpreter: React.FC<LiveInterpreterProps> = ({
                     )}
 
                     {turn.santaliOlChiki && (
-                      <p className="text-base text-amber-300/95 leading-relaxed pt-1 border-t border-slate-800/80">
+                      <p className="text-base text-mahua-300/95 leading-relaxed pt-1 border-t border-slate-800/80">
                         {turn.santaliOlChiki}
                       </p>
                     )}

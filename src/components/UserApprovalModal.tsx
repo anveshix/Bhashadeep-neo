@@ -631,7 +631,7 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
           <span>कुल उपयोगकर्ता: <strong className="text-white">{users.length}</strong> (Approved TRUE: <strong className="text-laterite-300">{approvedCount}</strong>)</span>
           <a
             href={toBrowserPath('/admin-secure-gateway')}
-            className="text-cyan-400 hover:underline font-semibold"
+            className="text-sal-400 hover:underline font-semibold"
           >
             पूर्ण एडमिन डैशबोर्ड खोलें &rarr;
           </a>

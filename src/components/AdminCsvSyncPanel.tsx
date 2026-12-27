@@ -268,30 +268,30 @@ export const AdminCsvSyncPanel: React.FC = () => {
     <div className="space-y-6">
       {/* Live Corpus Sync Summary Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900/70 border border-cyan-500/20 rounded-2xl p-4">
+        <div className="bg-slate-900/70 border border-sal-500/20 rounded-2xl p-4">
           <div className="text-xs text-slate-400">SQLite WAL Corpus Entries</div>
           <div className="text-2xl font-bold text-white font-mono tabular-nums mt-1">
             {status ? status.totalCorpusEntries.toLocaleString() : '—'}
           </div>
-          <div className="text-[11px] text-emerald-400 mt-1">0% external API tokens on hit</div>
+          <div className="text-[11px] text-laterite-400 mt-1">0% external API tokens on hit</div>
         </div>
-        <div className="bg-slate-900/70 border border-cyan-500/20 rounded-2xl p-4">
+        <div className="bg-slate-900/70 border border-sal-500/20 rounded-2xl p-4">
           <div className="text-xs text-slate-400">Admin Drop-in Templates</div>
-          <div className="text-2xl font-bold text-cyan-300 font-mono tabular-nums mt-1">
+          <div className="text-2xl font-bold text-sal-300 font-mono tabular-nums mt-1">
             {status ? status.dropinTemplateEntries.toLocaleString() : '—'}
           </div>
           <div className="text-[11px] text-slate-400 mt-1">Directory: data/csv_sync/</div>
         </div>
-        <div className="bg-slate-900/70 border border-cyan-500/20 rounded-2xl p-4">
+        <div className="bg-slate-900/70 border border-sal-500/20 rounded-2xl p-4">
           <div className="text-xs text-slate-400">Live File Watcher</div>
-          <div className="text-lg font-bold text-emerald-400 mt-1">
+          <div className="text-lg font-bold text-laterite-400 mt-1">
             {status?.watcherActive ? 'Active (Real-Time)' : 'Idle'}
           </div>
           <div className="text-[11px] text-slate-400 font-mono tabular-nums mt-1">
             Sync Version: v{status?.syncVersion ?? 0}
           </div>
         </div>
-        <div className="bg-slate-900/70 border border-cyan-500/20 rounded-2xl p-4">
+        <div className="bg-slate-900/70 border border-sal-500/20 rounded-2xl p-4">
           <div className="text-xs text-slate-400">Synced CSV Sources</div>
           <div className="text-2xl font-bold text-white font-mono tabular-nums mt-1">
             {status ? status.syncedFilesCount : '—'}
@@ -318,12 +318,12 @@ export const AdminCsvSyncPanel: React.FC = () => {
       )}
 
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs flex items-start gap-2.5">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-laterite-500/15 border border-laterite-500/40 text-laterite-200 text-xs flex items-start gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-laterite-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <div className="font-bold">{successMsg}</div>
             {lastReport && lastReport.rejectedRows > 0 && (
-              <div className="text-[11px] text-amber-300">
+              <div className="text-[11px] text-mahua-300">
                 Note: {lastReport.rejectedRows} malformed row(s) were automatically skipped during schema validation.
               </div>
             )}
@@ -333,10 +333,10 @@ export const AdminCsvSyncPanel: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Upload / Paste CSV File Box (7 cols) */}
-        <div className="lg:col-span-7 bg-slate-900/70 border border-cyan-500/25 rounded-2xl p-6 space-y-4">
+        <div className="lg:col-span-7 bg-slate-900/70 border border-sal-500/25 rounded-2xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <FileSpreadsheet className="w-5 h-5 text-cyan-400" />
+              <FileSpreadsheet className="w-5 h-5 text-sal-400" />
               <div>
                 <h3 className="text-base font-bold text-white">Upload or Paste Structured CSV</h3>
                 <p className="text-xs text-slate-400">
@@ -347,7 +347,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
             <button
               type="button"
               onClick={handleDownloadSample}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sal-300 flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Sample CSV</span>
@@ -360,7 +360,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
               value={uploadFilename}
               onChange={e => setUploadFilename(e.target.value)}
               placeholder="filename.csv"
-              className="flex-1 bg-slate-950 border border-cyan-500/30 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-cyan-400"
+              className="flex-1 bg-slate-950 border border-sal-500/30 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-sal-400"
             />
             <input
               ref={fileInputRef}
@@ -372,7 +372,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-xs font-bold text-cyan-200 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sal-500/30 text-xs font-bold text-sal-200 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <Upload className="w-4 h-4" />
               <span>Choose .CSV File</span>
@@ -384,7 +384,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
             value={csvText}
             onChange={e => setCsvText(e.target.value)}
             placeholder={`id,hindi,santhali_devanagari,santali_ol_chiki,sa_rom,english,pos,category\nSCH_01,विद्यालय में आपका स्वागत है,आसड़ा रे आम सागुन दाराम,,asra re am sagun daram,Welcome to school,Template,School`}
-            className="w-full bg-slate-950 border border-cyan-500/30 rounded-xl p-3.5 text-xs text-slate-100 font-mono placeholder:text-slate-600 outline-none focus:border-cyan-400 resize-y"
+            className="w-full bg-slate-950 border border-sal-500/30 rounded-xl p-3.5 text-xs text-slate-100 font-mono placeholder:text-slate-600 outline-none focus:border-sal-400 resize-y"
           />
 
           <div className="flex items-center justify-between gap-3">
@@ -395,7 +395,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
               type="button"
               disabled={busy || !csvText.trim()}
               onClick={handleUploadCsv}
-              className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-sal-500 hover:bg-sal-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Upload className="w-4 h-4" />
               <span>{busy ? 'Validating & Syncing...' : 'Validate & Sync CSV Now'}</span>
@@ -406,10 +406,10 @@ export const AdminCsvSyncPanel: React.FC = () => {
         {/* Quick Single Bilingual Entry Form (5 cols) */}
         <form
           onSubmit={handleQuickAddRow}
-          className="lg:col-span-5 bg-slate-900/70 border border-emerald-500/25 rounded-2xl p-6 space-y-3.5"
+          className="lg:col-span-5 bg-slate-900/70 border border-laterite-500/25 rounded-2xl p-6 space-y-3.5"
         >
           <div className="flex items-center gap-2">
-            <Plus className="w-5 h-5 text-emerald-400" />
+            <Plus className="w-5 h-5 text-laterite-400" />
             <div>
               <h3 className="text-base font-bold text-white">Quick-Add Curated Entry</h3>
               <p className="text-xs text-slate-400">Add a single verified phrase directly to live CSV sync.</p>
@@ -425,7 +425,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
                 value={quickHindi}
                 onChange={e => setQuickHindi(e.target.value)}
                 placeholder="उदाहरण: आज विद्यालय खुला है"
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-laterite-400"
               />
             </div>
 
@@ -437,7 +437,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
                 value={quickSantaliDeva}
                 onChange={e => setQuickSantaliDeva(e.target.value)}
                 placeholder="उदाहरण: तेहेंञ आसड़ा झिच् मेनाक् आ"
-                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-laterite-400"
               />
             </div>
 
@@ -449,7 +449,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
                   value={quickSantaliOlck}
                   onChange={e => setQuickSantaliOlck(e.target.value)}
                   placeholder="Auto-generated"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-laterite-400"
                 />
               </div>
               <div>
@@ -459,7 +459,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
                   value={quickRoman}
                   onChange={e => setQuickRoman(e.target.value)}
                   placeholder="Auto-generated"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-laterite-400"
                 />
               </div>
             </div>
@@ -472,7 +472,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
                   value={quickEnglish}
                   onChange={e => setQuickEnglish(e.target.value)}
                   placeholder="School is open today"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-laterite-400"
                 />
               </div>
               <div>
@@ -482,7 +482,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
                   value={quickCategory}
                   onChange={e => setQuickCategory(e.target.value)}
                   placeholder="School Administration"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-emerald-400"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-laterite-400"
                 />
               </div>
             </div>
@@ -491,7 +491,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
           <button
             type="submit"
             disabled={busy || !quickHindi.trim() || !quickSantaliDeva.trim()}
-            className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className="w-full py-2.5 rounded-xl bg-laterite-500 hover:bg-laterite-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>{busy ? 'Saving...' : 'Commit Entry to Live Corpus'}</span>
@@ -500,17 +500,17 @@ export const AdminCsvSyncPanel: React.FC = () => {
       </div>
 
       {/* Synchronized CSV Manifest Table */}
-      <div className="bg-slate-900/70 border border-cyan-500/20 rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between gap-3">
+      <div className="bg-slate-900/70 border border-sal-500/20 rounded-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-sal-500/20 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Database className="w-4 h-4 text-cyan-400" />
+            <Database className="w-4 h-4 text-sal-400" />
             <h3 className="text-sm font-bold text-white">Active Synchronized CSV Datasets</h3>
           </div>
           <button
             type="button"
             onClick={() => void loadStatus()}
             disabled={loading}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sal-300 flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -519,7 +519,7 @@ export const AdminCsvSyncPanel: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950 text-cyan-300 uppercase text-[10px] tracking-wider border-b border-slate-800">
+            <thead className="bg-slate-950 text-sal-300 uppercase text-[10px] tracking-wider border-b border-slate-800">
               <tr>
                 <th className="p-3.5">CSV File</th>
                 <th className="p-3.5">Tier</th>
@@ -548,8 +548,8 @@ export const AdminCsvSyncPanel: React.FC = () => {
                       <span
                         className={
                           file.schemaStatus === 'valid'
-                            ? 'text-emerald-400 font-semibold'
-                            : 'text-amber-400 font-semibold'
+                            ? 'text-laterite-400 font-semibold'
+                            : 'text-mahua-400 font-semibold'
                         }
                       >
                         {file.schemaStatus}
