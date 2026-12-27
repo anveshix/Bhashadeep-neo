@@ -18,6 +18,9 @@ A real-time bidirectional translation and education platform for Santali and Hin
 ## Word forms (U11)
 - When no word list has a word, `src/lib/wordForms.ts` reads it as root + ending and builds the form in the other language. Server, in-app router and eval use the same `withWordForms` lookup. Built answers are rule answers: their confidence level is never high. See `docs/specs/word-forms-runtime.md`.
 
+## Miru without a server (U15)
+- Miru understands "X का संथाली क्या है", "X का मतलब", "X का वाक्य में प्रयोग", greetings and bare Santali sentences, and answers from the app's own assets (`src/lib/miruOffline.ts`). See `docs/specs/miru-offline.md`.
+
 ## Dictionary book in the app (U14)
 - The 2,860 book entries are in `data/reference/reference_book.json` and are used in the phone app and on servers. Rebuild after correcting a page: `bun run eval/build_reference_book.ts <dir>`. See `docs/specs/reference-book-in-app.md`.
 

@@ -23,6 +23,11 @@ import {
 import { SohraiRobot } from './SohraiRobot';
 import { searchFullSantaliDatabase } from '../data/santaliGrammarContext';
 import { offlineCorpusIndex } from '../data/offlineCorpus';
+import { miruOfflineReply, miruServerUnavailableReply, type MiruReply, type MiruTools } from '../lib/miruOffline';
+import { routeTranslation, fastTM } from '../lib/hybridTranslationRouter';
+import { lookupReferenceWord, referenceExamples } from '../lib/referenceBook';
+import { loadReferenceBook } from '../lib/referenceBookLoader';
+import { cleanAnswer } from '../lib/wordForms';
 import { miruRewardSystem } from '../lib/miruRewardSystem';
 import { auth } from '../firebase';
 
@@ -273,6 +278,33 @@ export const MiruBot: React.FC<MiruBotProps> = ({
     }
   };
 
+  // U15: the app's own language assets as Miru's tools, so Miru can answer with no server
+  const miruTools: MiruTools = {
+    translate: async (text, to) => {
+      const result = await routeTranslation({
+        text,
+        sourceLang: to === 'hindi' ? 'Santali (Devanagari)' : to === 'santali' ? 'Hindi' : 'Auto Detect',
+        targetLang: to === 'hindi' ? 'Hindi' : 'Santali (Devanagari)',
+        mode: 'fast',
+        getAI
+      } as any);
+      const out = (result?.translatedText || '').trim();
+      const toSantali = String(result?.effectiveTargetLang || (to === 'hindi' ? 'Hindi' : 'Santali')).toLowerCase().includes('santali');
+      return { text: out, to: toSantali ? 'santali' : 'hindi', fromBook: result?.model === 'reference_book' };
+    },
+    wordMeaning: (word) => ({
+      santali: cleanAnswer(lookupReferenceWord(word, 'hi_to_sa') || fastTM.lookup(word, 'hi_to_sa')) || undefined,
+      hindi: cleanAnswer(lookupReferenceWord(word, 'sa_to_hi') || fastTM.lookup(word, 'sa_to_hi')) || undefined
+    }),
+    examples: (word) => referenceExamples(word, 3)
+  };
+
+  const pushMiruReply = (reply: MiruReply) => {
+    const aiMsgId = `ai-local-${Date.now()}`;
+    setMessages(prev => [...prev, { id: aiMsgId, role: 'ai', text: reply.text, followUps: reply.followUps }]);
+    if (autoSpeakResponse) onSpeak(reply.text, aiMsgId);
+  };
+
   // Submit Handler for Super-Intelligent Gemini Bot
   const handleUserSubmit = async (queryText?: string) => {
     const textToSend = queryText || input.trim();
@@ -305,6 +337,15 @@ export const MiruBot: React.FC<MiruBotProps> = ({
         onOpenModal('benchmark');
       } else if (lower.includes('सेटिंग्स') || lower.includes('settings')) {
         onOpenModal('settings');
+      }
+
+      // U15: greetings, translations, meanings and examples are answered from the app itself (0 API calls)
+      await loadReferenceBook();
+      const localReply = await miruOfflineReply(textToSend, miruTools).catch(() => null);
+      if (localReply) {
+        if (localReply.intent === 'translate') miruRewardSystem.recordInteraction('translate');
+        pushMiruReply(localReply);
+        return;
       }
 
       // Check Zero-Token Offline Corpus
@@ -355,8 +396,13 @@ export const MiruBot: React.FC<MiruBotProps> = ({
         })
       });
 
-      const data = await res.json();
-      let responseText = data.text || 'क्षमा करें, उत्तर तैयार करने में समस्या आई।';
+      const data = await res.json().catch(() => ({} as any));
+      // U15: with no server (the live site) or a failed answer, say what still works offline
+      if (!res.ok || !data?.text) {
+        pushMiruReply(miruServerUnavailableReply());
+        return;
+      }
+      let responseText = data.text;
       let actionCard: MiruMessage['actionCard'] = undefined;
 
       // Check & Execute <nav> tag
@@ -469,19 +515,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
       }
     } catch (error: any) {
       console.error('Miru Bot error:', error);
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `ai-err-${Date.now()}`,
-          role: 'ai',
-          text: 'सर्वर से संपर्क करने में समस्या आई। आप सीधे नीचे दिए गए एक्शन बटन से ऐप के फीचर्स चला सकते हैं!',
-          followUps: [
-            'नमस्ते का संथाली अनुवाद क्या है?',
-            'संथाली में 1 से 5 तक गिनती बताएं',
-            'डिक्शनरी टैब खोलें'
-          ]
-        }
-      ]);
+      pushMiruReply(miruServerUnavailableReply());
     } finally {
       setIsThinking(false);
     }
