@@ -1,3 +1,4 @@
+import { assetUrl } from './basePath';
 import JSZip from 'jszip';
 
 /**
@@ -31,7 +32,7 @@ export async function downloadBhashaDeepExtensionZip(): Promise<boolean> {
   await Promise.all(
     textFiles.map(async (filePath) => {
       try {
-        const res = await fetch(`/extension/${filePath}`);
+        const res = await fetch(`${assetUrl('/extension/')}${filePath}`);
         if (res.ok) {
           let text = await res.text();
           if (filePath === 'background.js' || filePath === 'popup.js' || filePath === 'popup.html') {
@@ -51,7 +52,7 @@ export async function downloadBhashaDeepExtensionZip(): Promise<boolean> {
   await Promise.all(
     binaryFiles.map(async (filePath) => {
       try {
-        const res = await fetch(`/extension/${filePath}`);
+        const res = await fetch(`${assetUrl('/extension/')}${filePath}`);
         if (res.ok) {
           const blob = await res.blob();
           zip.file(filePath, blob);

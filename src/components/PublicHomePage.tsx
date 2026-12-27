@@ -1,3 +1,4 @@
+import { toBrowserPath, assetUrl } from '../lib/basePath';
 import React, { useState } from 'react';
 import {
   Languages,
@@ -132,7 +133,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-full ring-1 ring-[var(--bd-mahua)]/70 overflow-hidden bg-[var(--bd-panel)] shrink-0 flex items-center justify-center">
               <img
-                src="/jharkhand-govt-logo.png"
+                src={assetUrl('/jharkhand-govt-logo.png')}
                 alt="Government of Jharkhand Emblem"
                 className="w-full h-full object-cover"
               />
@@ -152,16 +153,22 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
             <a href="#preview" className="hover:text-[var(--bd-text)] transition-colors">Language engine</a>
             <a href="#google-data" className="hover:text-[var(--bd-text)] transition-colors">Data &amp; privacy</a>
             <a
-              href="/privacy-policy"
-              onClick={(e) => { e.preventDefault(); onNavigate('/privacy-policy'); }}
-              className="hover:text-[var(--bd-text)] transition-colors"
+              href={toBrowserPath('/privacy-policy')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/privacy-policy');
+              }}
+              className="hover:text-emerald-300 transition-colors"
             >
               Privacy policy
             </a>
             <a
-              href="/terms-of-service"
-              onClick={(e) => { e.preventDefault(); onNavigate('/terms-of-service'); }}
-              className="hover:text-[var(--bd-text)] transition-colors"
+              href={toBrowserPath('/terms-of-service')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/terms-of-service');
+              }}
+              className="hover:text-emerald-300 transition-colors"
             >
               Terms
             </a>
@@ -215,9 +222,12 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
                 New user registration
               </button>
               <a
-                href="/privacy-policy"
-                onClick={(e) => { e.preventDefault(); onNavigate('/privacy-policy'); }}
-                className="px-3 py-3 text-[var(--bd-sal)] hover:text-[var(--bd-text)] text-sm font-medium transition-colors"
+                href={toBrowserPath('/privacy-policy')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/privacy-policy');
+                }}
+                className="px-4 py-3 rounded-2xl text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10 text-sm font-semibold transition-all"
               >
                 Read privacy policy
               </a>
@@ -373,9 +383,12 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
             </a>
             , including the Limited Use requirements. We never sell user data or use Google Workspace data to train generalized AI models. Read full details in our{' '}
             <a
-              href="/privacy-policy"
-              onClick={(e) => { e.preventDefault(); onNavigate('/privacy-policy'); }}
-              className="text-[var(--bd-mahua)] font-semibold hover:underline"
+              href={toBrowserPath('/privacy-policy')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/privacy-policy');
+              }}
+              className="text-emerald-400 font-semibold hover:underline"
             >
               Privacy Policy
             </a>.
@@ -393,16 +406,22 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onOpenLogin, onN
 
           <div className="flex flex-wrap items-center justify-center gap-4 font-medium">
             <a
-              href="/privacy-policy"
-              onClick={(e) => { e.preventDefault(); onNavigate('/privacy-policy'); }}
-              className="hover:text-[var(--bd-text)] hover:underline"
+              href={toBrowserPath('/privacy-policy')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/privacy-policy');
+              }}
+              className="text-emerald-400 hover:underline"
             >
               Privacy policy
             </a>
             <a
-              href="/terms-of-service"
-              onClick={(e) => { e.preventDefault(); onNavigate('/terms-of-service'); }}
-              className="hover:text-[var(--bd-text)] hover:underline"
+              href={toBrowserPath('/terms-of-service')}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/terms-of-service');
+              }}
+              className="text-emerald-400 hover:underline"
             >
               Terms of service
             </a>

@@ -1,3 +1,4 @@
+import { assetUrl } from '../lib/basePath';
 import React, { useState, useEffect } from 'react';
 import {
   X,
@@ -55,7 +56,7 @@ export const BrowserExtensionModal: React.FC<BrowserExtensionModalProps> = ({ is
   useEffect(() => {
     if (isOpen && activeSection === 'code') {
       setCodePreview('Loading file content...');
-      fetch(`/extension/${selectedCodeFile}`)
+      fetch(`${assetUrl('/extension/')}${selectedCodeFile}`)
         .then((res) => res.text())
         .then((txt) => setCodePreview(txt))
         .catch(() => setCodePreview('// Could not load file preview'));

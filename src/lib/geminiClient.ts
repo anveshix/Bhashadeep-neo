@@ -1,4 +1,4 @@
-import { attachUserIdentityHeaders } from './currentUserIdentity';
+import { getPilotClientSessionId } from './clientSessionId';
 
 export interface GenerateContentParams {
   model?: string;
@@ -24,7 +24,7 @@ export interface GeminiResponse {
 export interface GeminiClient {
   models: {
     generateContent: (params: GenerateContentParams, signal?: AbortSignal) => Promise<GeminiResponse>;
-    generateContentStream: (params: GenerateContentParams) => AsyncGenerator<GeminiResponse, void, unknown>;
+    generateContentStream: (params: GenerateContentParams, signal?: AbortSignal) => AsyncGenerator<GeminiResponse, void, unknown>;
   };
 }
 
@@ -35,11 +35,11 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
         const customKey = getCustomKey ? getCustomKey() : '';
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
+          'x-client-session-id': getPilotClientSessionId(),
         };
         if (customKey) {
           headers['x-custom-gemini-key'] = customKey;
         }
-        attachUserIdentityHeaders(headers);
 
         const res = await fetch('/api/gemini/generate', {
           method: 'POST',
@@ -63,20 +63,21 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
         return { text: data.text || '', usage: data.usage, usageMetadata: data.usage };
       },
 
-      generateContentStream: async function* (params: GenerateContentParams) {
+      generateContentStream: async function* (params: GenerateContentParams, signal?: AbortSignal) {
         const customKey = getCustomKey ? getCustomKey() : '';
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
+          'x-client-session-id': getPilotClientSessionId(),
         };
         if (customKey) {
           headers['x-custom-gemini-key'] = customKey;
         }
-        attachUserIdentityHeaders(headers);
 
         const res = await fetch('/api/gemini/stream', {
           method: 'POST',
           headers,
           body: JSON.stringify(params),
+          signal,
         });
 
         if (!res.ok) {

@@ -27,6 +27,7 @@
  *      and semantic anchors across both Hi->Sa and Sa->Hi outputs.
  */
 
+import { isServablePair } from './corpusQuality';
 import { initialDictionary } from '../data/dictionary';
 import { OFFLINE_CORPUS_ENTRIES } from '../data/offlineCorpus';
 import { optimizedVocabData } from '../data/santali_vocab_optimized';
@@ -549,6 +550,8 @@ export class SemanticCorpusMind {
 
     const firstHi = hindi.split('/')[0].replace(/\([^)]*\)/g, '').trim() || hindi;
     const firstSa = santaliDeva.split('/')[0].replace(/\([^)]*\)/g, '').trim() || santaliDeva;
+    // U2: never learn analogies from suspect pairs (copied Hindi, English letters, numbered templates)
+    if (!isServablePair(firstHi, firstSa)) return;
 
     const pairKey = `${normalizeMindKey(firstHi)}||${normalizeMindKey(firstSa)}`;
     if (!pairKey || pairKey === '||' || this.seenPairKeys.has(pairKey)) return;

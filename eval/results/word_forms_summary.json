@@ -1,0 +1,108 @@
+{
+  "roots": {
+    "total": 362,
+    "nouns": 206,
+    "verbs": 156,
+    "by_source": {
+      "dictionary": 49,
+      "santhal_pargana_lexicon": 156,
+      "corpus": 157
+    }
+  },
+  "forms": 12929,
+  "attested": 84,
+  "attested_pct": 0.6,
+  "by_pos": {
+    "verb": {
+      "forms": 8191,
+      "attested": 57
+    },
+    "noun": {
+      "forms": 4738,
+      "attested": 27
+    }
+  },
+  "by_type": {
+    "verb:imperative": {
+      "forms": 467,
+      "attested": 34
+    },
+    "verb:future": {
+      "forms": 1014,
+      "attested": 14
+    },
+    "noun:Genitive Animate": {
+      "forms": 206,
+      "attested": 2
+    },
+    "verb:reflexive_imperative": {
+      "forms": 438,
+      "attested": 1
+    },
+    "noun:Locative": {
+      "forms": 206,
+      "attested": 6
+    },
+    "noun:Ablative": {
+      "forms": 206,
+      "attested": 3
+    },
+    "noun:Instrumental": {
+      "forms": 206,
+      "attested": 5
+    },
+    "noun:Dative / Allative": {
+      "forms": 206,
+      "attested": 3
+    },
+    "noun:Plural": {
+      "forms": 206,
+      "attested": 7
+    },
+    "verb:recent_past": {
+      "forms": 1092,
+      "attested": 2
+    },
+    "verb:anterior_past": {
+      "forms": 1092,
+      "attested": 2
+    },
+    "verb:present_indefinite": {
+      "forms": 1022,
+      "attested": 1
+    },
+    "verb:present_continuous": {
+      "forms": 1022,
+      "attested": 2
+    },
+    "verb:reflexive_future": {
+      "forms": 1022,
+      "attested": 1
+    },
+    "noun:Dual": {
+      "forms": 206,
+      "attested": 1
+    },
+    "verb:reflexive_past": {
+      "forms": 1022,
+      "attested": 0
+    },
+    "noun:Genitive Inanimate": {
+      "forms": 412,
+      "attested": 0
+    },
+    "noun:Dual+case": {
+      "forms": 1442,
+      "attested": 0
+    },
+    "noun:Plural+case": {
+      "forms": 1442,
+      "attested": 0
+    }
+  },
+  "coverage_of_corpus_inflected_words": {
+    "seen": 201,
+    "generated": 61,
+    "pct": 30.3
+  }
+}

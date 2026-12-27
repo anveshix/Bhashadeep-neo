@@ -1,3 +1,4 @@
+import { toBrowserPath } from '../lib/basePath';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Shield, Lock, Clock, AlertTriangle, LogOut,
@@ -768,7 +769,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
           <div>सुरक्षा नियंत्रण: सुपर एडमिन (pranav19.inteal5@gmail.com)</div>
           <div className="flex items-center justify-center gap-3 text-[11px]">
             <a
-              href="/privacy-policy"
+              href={toBrowserPath('/privacy-policy')}
               onClick={(e) => {
                 if (onNavigate) {
                   e.preventDefault();
@@ -781,7 +782,7 @@ export const AuthGatekeeper: React.FC<AuthGatekeeperProps> = ({
             </a>
             <span>&bull;</span>
             <a
-              href="/terms-of-service"
+              href={toBrowserPath('/terms-of-service')}
               onClick={(e) => {
                 if (onNavigate) {
                   e.preventDefault();

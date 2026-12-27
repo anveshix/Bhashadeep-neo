@@ -19,6 +19,7 @@ import {
 } from '../data/santaliGrammarContext';
 import vocabV3Data from '../data/santali_vocab_optimized_v3.json';
 import modernVocabData from '../data/santali_modern_vocab_2000.json';
+import { isServablePair } from './corpusQuality';
 
 export interface MasterCorpusEntry {
   id: string;
@@ -351,7 +352,8 @@ export async function ensureMasterCorpusLoaded(): Promise<MasterCorpusEntry[]> {
       });
 
       const modernDict = ((modernVocabData as any).default?.dictionary || (modernVocabData as any).dictionary || []) as any[];
-      modernDict.forEach((item: any, idx: number) => {
+      // U2: only clean rows from the bulk corpora are loaded for lookups (see src/lib/corpusQuality.ts)
+      modernDict.filter((item: any) => isServablePair(item.hi || '', item.sa_dev || '')).forEach((item: any, idx: number) => {
         pushUniqueMasterEntry({
           id: item.id || `MOD_${idx + 1}`,
           hindi: item.hi || '',
@@ -364,10 +366,10 @@ export async function ensureMasterCorpusLoaded(): Promise<MasterCorpusEntry[]> {
       });
 
       const masterEntries = ((masterMod as any).default?.entries || (masterMod as any).entries || []) as MasterCorpusEntry[];
-      masterEntries.forEach(item => pushUniqueMasterEntry(item));
+      masterEntries.filter(item => isServablePair(item.hindi || '', item.santhali_devanagari || '')).forEach(item => pushUniqueMasterEntry(item));
 
       const expansionEntries = ((expansionMod as any).default?.entries || (expansionMod as any).entries || []) as MasterCorpusEntry[];
-      expansionEntries.forEach(item => pushUniqueMasterEntry(item));
+      expansionEntries.filter(item => isServablePair(item.hindi || '', item.santhali_devanagari || '')).forEach(item => pushUniqueMasterEntry(item));
 
       if (unifiedMasterAndExpansionList.length > 0) {
         ingestMasterAndExpansionCorpus(unifiedMasterAndExpansionList);

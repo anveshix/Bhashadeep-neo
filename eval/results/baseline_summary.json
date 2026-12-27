@@ -1,0 +1,167 @@
+{
+  "eval/results/in22_offline.jsonl": {
+    "all": {
+      "n": 100,
+      "chrF": 16.9,
+      "chrF++": 13.7,
+      "BLEU": 0.0,
+      "chrF_tolerant": 18.0,
+      "BLEU_tolerant": 0.0,
+      "chrF_folded": 19.8,
+      "exact_%": 0.0,
+      "copied_%": 20.0,
+      "hindi_words_left_in_santali_%": 31.0,
+      "chrF_if_copied_source": 12.4
+    },
+    "hi_to_sa": {
+      "n": 50,
+      "chrF": 18.9,
+      "chrF++": 15.2,
+      "BLEU": 0.0,
+      "chrF_tolerant": 20.6,
+      "BLEU_tolerant": 0.0,
+      "chrF_folded": 22.8,
+      "exact_%": 0.0,
+      "copied_%": 0.0,
+      "hindi_words_left_in_santali_%": 31.0,
+      "chrF_if_copied_source": 11.9
+    },
+    "sa_to_hi": {
+      "n": 50,
+      "chrF": 14.7,
+      "chrF++": 12.1,
+      "BLEU": 0.0,
+      "chrF_tolerant": 15.0,
+      "BLEU_tolerant": 0.0,
+      "chrF_folded": 16.4,
+      "exact_%": 0.0,
+      "copied_%": 40.0,
+      "chrF_if_copied_source": 12.9
+    },
+    "layers": {
+      "rule_holistic": 49,
+      "rule_holistic_reverse": 50,
+      "rule_mind": 1
+    }
+  },
+  "eval/results/corpus_holdout_offline.jsonl": {
+    "all": {
+      "n": 200,
+      "chrF": 32.4,
+      "chrF++": 31.0,
+      "BLEU": 17.6,
+      "chrF_tolerant": 31.1,
+      "BLEU_tolerant": 17.7,
+      "chrF_folded": 31.7,
+      "exact_%": 11.5,
+      "copied_%": 46.5,
+      "hindi_words_left_in_santali_%": 42.7,
+      "chrF_if_copied_source": 36.0
+    },
+    "hi_to_sa": {
+      "n": 100,
+      "chrF": 27.8,
+      "chrF++": 25.6,
+      "BLEU": 6.1,
+      "chrF_tolerant": 25.6,
+      "BLEU_tolerant": 6.1,
+      "chrF_folded": 26.7,
+      "exact_%": 2.0,
+      "copied_%": 1.0,
+      "hindi_words_left_in_santali_%": 42.7,
+      "chrF_if_copied_source": 36.6
+    },
+    "sa_to_hi": {
+      "n": 100,
+      "chrF": 37.0,
+      "chrF++": 36.3,
+      "BLEU": 27.2,
+      "chrF_tolerant": 36.7,
+      "BLEU_tolerant": 27.2,
+      "chrF_folded": 36.9,
+      "exact_%": 21.0,
+      "copied_%": 92.0,
+      "chrF_if_copied_source": 35.4
+    },
+    "layers": {
+      "rule_holistic": 98,
+      "rule_holistic_reverse": 98,
+      "corpus_exact": 4
+    }
+  },
+  "eval/results/corpus_inmemory_offline.jsonl": {
+    "all": {
+      "n": 200,
+      "chrF": 36.6,
+      "chrF++": 35.4,
+      "BLEU": 23.0,
+      "chrF_tolerant": 35.3,
+      "BLEU_tolerant": 23.1,
+      "chrF_folded": 35.7,
+      "exact_%": 22.5,
+      "copied_%": 43.0,
+      "hindi_words_left_in_santali_%": 42.4,
+      "chrF_if_copied_source": 36.0
+    },
+    "hi_to_sa": {
+      "n": 100,
+      "chrF": 32.3,
+      "chrF++": 30.4,
+      "BLEU": 12.9,
+      "chrF_tolerant": 30.2,
+      "BLEU_tolerant": 13.1,
+      "chrF_folded": 30.7,
+      "exact_%": 15.0,
+      "copied_%": 1.0,
+      "hindi_words_left_in_santali_%": 42.4,
+      "chrF_if_copied_source": 36.6
+    },
+    "sa_to_hi": {
+      "n": 100,
+      "chrF": 40.9,
+      "chrF++": 40.4,
+      "BLEU": 31.4,
+      "chrF_tolerant": 40.7,
+      "BLEU_tolerant": 31.4,
+      "chrF_folded": 40.8,
+      "exact_%": 30.0,
+      "copied_%": 85.0,
+      "chrF_if_copied_source": 35.4
+    },
+    "layers": {
+      "rule_holistic": 85,
+      "rule_holistic_reverse": 85,
+      "corpus_exact": 30
+    }
+  },
+  "eval/results/convention_shift_offline.jsonl": {
+    "all": {
+      "n": 100,
+      "chrF": 98.3,
+      "chrF++": 98.2,
+      "BLEU": 97.5,
+      "chrF_tolerant": 98.3,
+      "BLEU_tolerant": 97.5,
+      "chrF_folded": 98.3,
+      "exact_%": 98.0,
+      "copied_%": 1.0,
+      "chrF_if_copied_source": 15.6
+    },
+    "sa_to_hi": {
+      "n": 100,
+      "chrF": 98.3,
+      "chrF++": 98.2,
+      "BLEU": 97.5,
+      "chrF_tolerant": 98.3,
+      "BLEU_tolerant": 97.5,
+      "chrF_folded": 98.3,
+      "exact_%": 98.0,
+      "copied_%": 1.0,
+      "chrF_if_copied_source": 15.6
+    },
+    "layers": {
+      "corpus_exact": 98,
+      "rule_holistic_reverse": 2
+    }
+  }
+}

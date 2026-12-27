@@ -1,3 +1,4 @@
+import { toBrowserPath } from '../lib/basePath';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
@@ -68,13 +69,13 @@ export const CreditsFooter: React.FC<CreditsFooterProps> = ({ isSidebarCollapsed
       {/* Right side: Legal links + Right-aligned collapsible trigger */}
       <div className="relative shrink-0 flex items-center gap-2 sm:gap-3">
         <a
-          href="/privacy-policy"
+          href={toBrowserPath('/privacy-policy')}
           className="text-[11px] sm:text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors hidden sm:inline"
         >
           Privacy Policy
         </a>
         <a
-          href="/terms-of-service"
+          href={toBrowserPath('/terms-of-service')}
           className="text-[11px] sm:text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors hidden md:inline"
         >
           Terms
