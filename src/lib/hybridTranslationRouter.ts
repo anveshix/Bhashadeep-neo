@@ -13,6 +13,7 @@
  * Fallback: Bhashini ULCA NMT -> `/api/translate` -> Local Offline Grammar/Corpus Engine (only on failure/offline).
  */
 
+import { getAuthHeaders } from './authSession';
 import { fastTM } from './translationPipeline';
 import { buildMinimalContextPrompt } from './minimalContextRetriever';
 import { fetchBhashiniNmtDraft } from './bhashiniService';
@@ -753,7 +754,7 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
       try {
         const backupRes = await fetch('/api/translate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
           body: JSON.stringify({
             text: trimmed,
             sourceLang: effectiveSourceLang,

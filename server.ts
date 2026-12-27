@@ -214,6 +214,15 @@ async function startServer() {
 
   app.use('/api/', apiRateLimiter);
 
+  // Forward reference: the real approved-user guard is implemented further below (it needs
+  // authUsersMap/verifyFirebaseIdToken, which are declared near the /api/auth/* routes), but it
+  // must be attachable to paid routes declared earlier in this file. Route registration order is
+  // execution order in Express, so this placeholder is reassigned before app.listen() runs — by
+  // the time any real request arrives, every synchronous setup statement below has already run.
+  let requireApprovedUserImpl: express.RequestHandler = (_req, res) =>
+    res.status(503).json({ error: 'Server still starting up.', code: 'STARTING_UP' });
+  const requireApprovedUser: express.RequestHandler = (req, res, next) => requireApprovedUserImpl(req, res, next);
+
   // Autonomous Decoupled "Meru AI" Backup Subsystem (Zero external cloud dependency)
   app.use('/api/meru', createMeruBackupRouter());
 
@@ -953,7 +962,7 @@ async function startServer() {
   };
 
   // Gemini Generate Content Endpoint
-  app.post('/api/gemini/generate', async (req, res) => {
+  app.post('/api/gemini/generate', requireApprovedUser, async (req, res) => {
     const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
     const { model, contents, config } = req.body;
 
@@ -1197,7 +1206,7 @@ async function startServer() {
   // =========================================================================
   // Super-Intelligent Miru Chatbot Endpoint with Google Search Grounding & Tool Execution
   // =========================================================================
-  app.post('/api/miru/chat', async (req, res) => {
+  app.post('/api/miru/chat', requireApprovedUser, async (req, res) => {
     const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
     const {
       message,
@@ -1427,7 +1436,7 @@ ${getDomanSahuSameerPromptDirectives()}`;
 
   // High-Reliability Speech-to-Text (STT) Endpoint (Audio -> Hindi Devanagari / Santali)
   // High-Reliability Native Speech-to-Text (STT) Engine (Sarvam Saaras + Bhashini ASR + Gemini Flash)
-  app.post('/api/stt', async (req, res) => {
+  app.post('/api/stt', requireApprovedUser, async (req, res) => {
     const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
     const customSarvamKey = req.headers['x-sarvam-key'] as string | undefined;
     const sarvamKey = customSarvamKey || process.env.SARVAM_API_KEY;
@@ -1605,7 +1614,7 @@ CRITICAL RULES FOR SPEECH RECOGNITION:
   // SINGLE-CALL MULTIMODAL AUDIO-TO-TRANSLATION STREAMING ENDPOINT (SSE)
   // Eliminates the extra STT -> Client -> Translate round-trip (~800-1200ms saved)
   // ============================================================================
-  app.post('/api/live-voice-translate', async (req, res) => {
+  app.post('/api/live-voice-translate', requireApprovedUser, async (req, res) => {
     const startedAt = Date.now();
     const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
     const {
@@ -1835,7 +1844,7 @@ TRANSLATION: <direct final translation in target language; leave empty if silenc
   });
 
   // Gemini Generate Content Stream Endpoint (SSE) with In-Band Confidence Stripping & Async Write-Only Logging
-  app.post('/api/gemini/stream', async (req, res) => {
+  app.post('/api/gemini/stream', requireApprovedUser, async (req, res) => {
     const streamStartedAt = Date.now();
     const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
     const { model, contents, config } = req.body;
@@ -2119,7 +2128,7 @@ TRANSLATION: <direct final translation in target language; leave empty if silenc
 
   // Translation endpoint for Browser Extension & Web Clients
   // Stage-2 Bhashini ULCA NMT Proxy (hi <-> sat: hin_Deva <-> sat_Olck / sat_Deva)
-  app.post('/api/bhashini-translate', async (req, res) => {
+  app.post('/api/bhashini-translate', requireApprovedUser, async (req, res) => {
     try {
       const { text, sourceLang, targetLang, sourceScriptCode, targetScriptCode } = req.body || {};
       const udyatKey = ((req.headers['x-bhashini-udyat-key'] as string) || (req.headers['x-udyat-key'] as string) || process.env.BHASHINI_UDYAT_KEY || '').trim();
@@ -3175,7 +3184,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
     }
   });
 
-  app.post('/api/translate', async (req, res) => {
+  app.post('/api/translate', requireApprovedUser, async (req, res) => {
     const startTime = Date.now();
     try {
       const {
@@ -3593,7 +3602,7 @@ ${mindReaderContext.promptSection ? `${mindReaderContext.promptSection}\n` : ''}
   // =========================================================================
   // Parallel Miru Bot Linguistic Intelligence Endpoint for Translation & Dictionary
   // =========================================================================
-  app.post('/api/miru/lexicon-insight', async (req, res) => {
+  app.post('/api/miru/lexicon-insight', requireApprovedUser, async (req, res) => {
     const customKey = req.headers['x-custom-gemini-key'] as string | undefined;
     const { text, sourceLang = 'Hindi', targetLang = 'Santali (Devanagari)', context = 'translation' } = req.body;
 
@@ -3769,7 +3778,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   });
 
   // Sarvam AI Text-to-Speech Endpoint with 1,000-Entry Server-Side LRU Audio Caching
-  app.post('/api/sarvam-tts', async (req, res) => {
+  app.post('/api/sarvam-tts', requireApprovedUser, async (req, res) => {
     try {
       const customKey = req.headers['x-sarvam-key'] as string | undefined;
       const apiKey = customKey || process.env.SARVAM_API_KEY;
@@ -3856,7 +3865,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
   });
 
   // Bhashini ULCA Regional Text-to-Speech Endpoint
-  app.post('/api/bhashini-tts', async (req, res) => {
+  app.post('/api/bhashini-tts', requireApprovedUser, async (req, res) => {
     try {
       const udyatKey = (req.headers['x-udyat-key'] || req.headers['x-bhashini-udyat-key'] || req.body?.udyatKey || process.env.BHASHINI_UDYAT_KEY) as string | undefined;
       const inferenceKey = (req.headers['x-inference-key'] || req.headers['x-bhashini-inference-key'] || req.body?.inferenceKey || process.env.BHASHINI_INFERENCE_KEY) as string | undefined;
@@ -4275,6 +4284,75 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
       }
     }
     return undefined;
+  };
+
+  // Cryptographic HMAC-SHA256 session tokens for ANY approved user (EVV/PIN login), distinct
+  // from issueAdminSessionToken (which is Super-Admin-only). Short-lived; live status is
+  // re-checked against authUsersMap on every request rather than trusted from the token payload,
+  // so a later suspension/rejection takes effect immediately without waiting for expiry.
+  const USER_SESSION_SECRET = process.env.USER_SESSION_SECRET || process.env.ADMIN_SECRET_KEY || crypto.randomBytes(32).toString('hex');
+
+  const issueUserSessionToken = (uid: string, email: string): string => {
+    const exp = Date.now() + 12 * 60 * 60 * 1000; // 12 hours
+    const payload = Buffer.from(JSON.stringify({ uid, email: email.toLowerCase().trim(), exp })).toString('base64url');
+    const sig = crypto.createHmac('sha256', USER_SESSION_SECRET).update(payload).digest('base64url');
+    return `${payload}.${sig}`;
+  };
+
+  const verifyUserSessionToken = (token: string | undefined): { uid: string; email: string } | null => {
+    if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+    try {
+      const [payload, sig] = token.split('.');
+      if (!payload || !sig) return null;
+      const expectedSig = crypto.createHmac('sha256', USER_SESSION_SECRET).update(payload).digest('base64url');
+      const sigBuf = Buffer.from(sig);
+      const expBuf = Buffer.from(expectedSig);
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+      const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+      if (!parsed?.exp || Date.now() > parsed.exp) return null;
+      return { uid: String(parsed.uid || ''), email: String(parsed.email || '').toLowerCase().trim() };
+    } catch {
+      return null;
+    }
+  };
+
+  // Gate for paid AI endpoints (translation/TTS/STT/Gemini/Miru): requires either a verified
+  // Firebase ID token (Google sign-in) or a valid EVV/PIN session token, and in both cases the
+  // account must currently be 'approved' (or a Super Admin email) at request time. Everything
+  // else in the app (browsing, offline dictionary/corpus lookups, cached translations) stays open
+  // without login — this only protects the routes that spend real API budget.
+  requireApprovedUserImpl = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const authHeader = req.headers['authorization'] as string | undefined;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const idToken = authHeader.slice(7).trim();
+      const decoded = await verifyFirebaseIdToken(idToken);
+      if (decoded && decoded.emailVerified) {
+        if (SUPER_ADMIN_EMAILS_SERVER.includes(decoded.email)) {
+          (req as any).verifiedUser = { uid: decoded.uid, email: decoded.email, role: 'admin' };
+          return next();
+        }
+        const account = findServerUserByIdentifier(decoded.email);
+        if (account && account.status === 'approved') {
+          (req as any).verifiedUser = { uid: account.uid, email: account.email, role: account.role };
+          return next();
+        }
+      }
+    }
+
+    const sessionHeader = req.headers['x-user-session'] as string | undefined;
+    const verifiedSession = verifyUserSessionToken(sessionHeader);
+    if (verifiedSession) {
+      const account = authUsersMap.get(verifiedSession.uid) || findServerUserByIdentifier(verifiedSession.email);
+      if (account && account.status === 'approved') {
+        (req as any).verifiedUser = { uid: account.uid, email: account.email, role: account.role };
+        return next();
+      }
+    }
+
+    return res.status(401).json({
+      error: 'Sign in with an approved account to use AI translation, voice and dictionary enrichment features.',
+      code: 'LOGIN_REQUIRED'
+    });
   };
 
   // --- Google Sheets Authoritative TRUE/FALSE User Approval Config & Live Reader/Webhook ---
@@ -5057,6 +5135,7 @@ Language Context: ${sourceLang} ➔ ${targetLang}`;
         code: 'OK',
         message: 'प्रमाणीकरण सफल।',
         user: sanitizeServerUser(user),
+        sessionToken: issueUserSessionToken(user.uid, user.email),
         ...(isSuperAdminAccount ? { adminSessionToken: issueAdminSessionToken(user.uid, user.email) } : {})
       });
     } catch (err: any) {

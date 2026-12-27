@@ -1,4 +1,5 @@
 import { isOlChiki, olChikiToDevanagari } from './santaliScriptBridge';
+import { getAuthHeaders } from './authSession';
 import { getPilotClientSessionId } from './clientSessionId';
 
 /**
@@ -699,6 +700,7 @@ class SantaliTTSService {
       if (userSarvamKey) {
         headers['x-sarvam-key'] = userSarvamKey.trim();
       }
+      Object.assign(headers, await getAuthHeaders());
 
       let res: Response;
       const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
@@ -787,6 +789,7 @@ class SantaliTTSService {
       };
       if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
       if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+      Object.assign(headers, await getAuthHeaders());
 
       let res: Response;
       const timeoutTimer = setTimeout(() => abortController.abort(), 10000);
@@ -972,6 +975,7 @@ class SantaliTTSService {
         };
         const userSarvamKey = typeof window !== 'undefined' ? localStorage.getItem('sarvam_api_key') : null;
         if (userSarvamKey) headers['x-sarvam-key'] = userSarvamKey.trim();
+        Object.assign(headers, await getAuthHeaders());
 
         const res = await fetch('/api/sarvam-tts', {
           method: 'POST',
@@ -1037,6 +1041,7 @@ class SantaliTTSService {
         const inferenceKey = typeof window !== 'undefined' ? localStorage.getItem('bhashini_inference_key') : null;
         if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
         if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+        Object.assign(headers, await getAuthHeaders());
 
         const res = await fetch('/api/bhashini-tts', {
           method: 'POST',

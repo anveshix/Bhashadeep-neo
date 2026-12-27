@@ -1,4 +1,5 @@
 import { getPilotClientSessionId } from './clientSessionId';
+import { getAuthHeaders } from './authSession';
 
 export interface GenerateContentParams {
   model?: string;
@@ -41,6 +42,7 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
           headers['x-custom-gemini-key'] = customKey;
         }
 
+        Object.assign(headers, await getAuthHeaders());
         const res = await fetch('/api/gemini/generate', {
           method: 'POST',
           headers,
@@ -50,12 +52,15 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
 
         if (!res.ok) {
           let errorMsg = `Server error ${res.status}`;
+          let errorCode: string | undefined;
           try {
             const errData = await res.json();
             errorMsg = errData.error || errorMsg;
+            errorCode = errData.code;
           } catch {}
           const errorObj = new Error(errorMsg);
           (errorObj as any).status = res.status;
+          (errorObj as any).code = errorCode;
           throw errorObj;
         }
 
@@ -73,6 +78,7 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
           headers['x-custom-gemini-key'] = customKey;
         }
 
+        Object.assign(headers, await getAuthHeaders());
         const res = await fetch('/api/gemini/stream', {
           method: 'POST',
           headers,
@@ -82,12 +88,15 @@ export function createGeminiClient(getCustomKey?: () => string): GeminiClient {
 
         if (!res.ok) {
           let errorMsg = `Server error ${res.status}`;
+          let errorCode: string | undefined;
           try {
             const errData = await res.json();
             errorMsg = errData.error || errorMsg;
+            errorCode = errData.code;
           } catch {}
           const errorObj = new Error(errorMsg);
           (errorObj as any).status = res.status;
+          (errorObj as any).code = errorCode;
           throw errorObj;
         }
 

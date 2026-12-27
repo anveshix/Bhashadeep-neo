@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getAuthHeaders } from '../lib/authSession';
 import { 
   Sparkles, 
   Volume2, 
@@ -76,7 +77,8 @@ export const MiruParallelInsight: React.FC<MiruParallelInsightProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-custom-gemini-key': localStorage.getItem('custom_gemini_key') || ''
+          'x-custom-gemini-key': localStorage.getItem('custom_gemini_key') || '',
+          ...(await getAuthHeaders())
         },
         body: JSON.stringify({
           text: targetTextToAnalyze,

@@ -2,6 +2,7 @@
 // Master Architect Edition - Google Sheets TRUE/FALSE Checkbox Registry & Cryptographic Security
 
 import { securitySandbox } from './securitySandbox';
+import { getUserSessionToken, setUserSessionToken as setUserSessionTokenShared } from './authSession';
 import { auth } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { googleSheetsSync } from './googleSheetsUserSync';
@@ -55,6 +56,7 @@ export interface AuthDiagnosticResult {
   lockoutRemainingSec?: number;
   user?: UserAccount;
   adminSessionToken?: string;
+  sessionToken?: string;
 }
 
 const STORAGE_USERS_KEY = 'bhashadeep_users_registry_v3';
@@ -193,6 +195,28 @@ class QuotaManager {
 
   constructor() {
     this.init();
+  }
+
+  public setUserSessionToken(token: string | null) {
+    setUserSessionTokenShared(token);
+  }
+
+  /**
+   * Auth headers to send on paid AI endpoints (translate/TTS/STT/Gemini/Miru). Prefers a verified
+   * Firebase ID token (Google sign-in); falls back to the EVV/PIN session token from login.
+   * Returns {} when signed out — the server then answers 401 LOGIN_REQUIRED, which the caller
+   * should surface as a prompt to sign in rather than a silent failure.
+   */
+  public async getAuthHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {};
+    const bearer = await this.getAuthBearerToken();
+    if (bearer) {
+      headers['Authorization'] = `Bearer ${bearer}`;
+      return headers;
+    }
+    const userSession = getUserSessionToken();
+    if (userSession) headers['x-user-session'] = userSession;
+    return headers;
   }
 
   public init() {
@@ -926,6 +950,9 @@ class QuotaManager {
           if (data && data.code) {
             if (data.adminSessionToken) {
               this.setAdminSessionToken(data.adminSessionToken);
+            }
+            if (data.sessionToken) {
+              this.setUserSessionToken(data.sessionToken);
             }
             if (data.user) {
               const idx = this.users.findIndex(u => u.uid === data.user!.uid || u.email.toLowerCase() === data.user!.email.toLowerCase());

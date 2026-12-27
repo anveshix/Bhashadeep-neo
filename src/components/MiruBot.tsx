@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Markdown from 'react-markdown';
 import { enforceHindiDevanagariText, enforceLiveTypingHindiRule } from '../lib/devanagariRuleEngine';
+import { getAuthHeaders } from '../lib/authSession';
 import { 
   X, 
   Send, 
@@ -243,7 +244,7 @@ export const MiruBot: React.FC<MiruBotProps> = ({
           try {
             const resp = await fetch('/api/stt', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
               body: JSON.stringify({ audioBase64: base64Audio, mimeType: resolvedMime, lang: 'hi-IN', enforceHindi: true })
             });
             const data = await resp.json();
@@ -343,7 +344,8 @@ export const MiruBot: React.FC<MiruBotProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(customKey ? { 'x-custom-gemini-key': customKey } : {})
+          ...(customKey ? { 'x-custom-gemini-key': customKey } : {}),
+          ...(await getAuthHeaders())
         },
         body: JSON.stringify({
           message: textToSend,

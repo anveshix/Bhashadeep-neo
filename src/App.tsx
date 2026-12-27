@@ -7,6 +7,9 @@ import { DictionaryEntry } from './types';
 import { initialDictionary } from './data/dictionary';
 import { validatePhoneticSantali, normalizeDialect, ValidationResult } from './lib/phoneticValidator';
 import { santaliTTS, SARVAM_SPEAKERS, TTSEngineType } from './lib/santaliTTSEngine';
+import { quotaManager, UserAccount } from './lib/quotaManager';
+import { AuthGatekeeper } from './components/AuthGatekeeper';
+import { getAuthHeaders } from './lib/authSession';
 import { getDualScriptSantali, isOlChiki, devanagariToOlChiki, olChikiToDevanagari } from './lib/santaliScriptBridge';
 import { outputIsSantaliText } from './lib/outputLanguage';
 import { checkSpeechSupport, requestMicPermission, cleanupSpeechRecognition, MicState } from './lib/voiceManager';
@@ -1077,6 +1080,32 @@ export default function App() {
     return () => unsubAuth();
   }, []);
 
+  // Sign-in overlay for paid AI features (translate/TTS/STT/Gemini/Miru). The rest of the app
+  // (browsing, offline dictionary/corpus) stays open without login; only those endpoints require
+  // an approved account server-side (see requireApprovedUser in server.ts).
+  const [showLoginOverlay, setShowLoginOverlay] = useState(false);
+  const [loginInitialTab, setLoginInitialTab] = useState<'google' | 'evv_login' | 'register'>('evv_login');
+  const [evvAccount, setEvvAccount] = useState<UserAccount | null>(() => {
+    try {
+      const uid = localStorage.getItem('bhashadeep_active_evv_uid') || '';
+      if (!uid) return null;
+      return quotaManager.getUsers().find(u => u.uid === uid) || null;
+    } catch {
+      return null;
+    }
+  });
+
+  const openLoginOverlay = (tab: 'google' | 'evv_login' | 'register' = 'evv_login') => {
+    setLoginInitialTab(tab);
+    setShowLoginOverlay(true);
+  };
+
+  const handleEvvLogout = () => {
+    try { localStorage.removeItem('bhashadeep_active_evv_uid'); } catch {}
+    quotaManager.setUserSessionToken(null);
+    setEvvAccount(null);
+  };
+
   const openAdminGateway = () => {
     if (typeof window !== 'undefined') {
       try {
@@ -1097,6 +1126,7 @@ export default function App() {
     };
   }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const hasNudgedSignInRef = useRef(false);
 
   const showToast = (message: string, type: 'error' | 'warning' | 'info' | 'success' = 'error') => {
     const id = Date.now() + Math.random();
@@ -1506,6 +1536,7 @@ export default function App() {
           if (udyatKey) headers['x-udyat-key'] = udyatKey.trim();
           const inferenceKey = localStorage.getItem('bhashini_inference_key');
           if (inferenceKey) headers['x-inference-key'] = inferenceKey.trim();
+          Object.assign(headers, await getAuthHeaders());
 
           const resp = await fetch('/api/stt', {
             method: 'POST',
@@ -2235,6 +2266,14 @@ export default function App() {
               : `⚡ ${(result.latencyMs / 1000).toFixed(2)}s (${autoDirTag}Unified Stream Pipeline • 1 API Call)`;
             setTranslationSpeed(speedLabel);
 
+            // AI translation/TTS/STT need an approved sign-in (server-enforced); a signed-out
+            // visitor still gets free offline/local-cache results, so nudge them once rather
+            // than failing silently.
+            if (!user && !evvAccount && result.source === 'local_tm' && !hasNudgedSignInRef.current) {
+              hasNudgedSignInRef.current = true;
+              showToast('यह अनुवाद केवल ऑफ़लाइन डेटाबेस से मिला। बेहतर AI अनुवाद, आवाज़ और Miru AI सुविधाओं के लिए साइन इन करें।', 'info');
+            }
+
             setLiveFeed(prev => [{
               id: Date.now().toString(),
               source: textToProcess,
@@ -2807,7 +2846,7 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
         try {
           const res = await fetch('/api/gemini/generate', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
             body: JSON.stringify({
               model: 'gemini-4-hydrogen',
               contents: [{ role: 'user', parts: [{
@@ -3332,6 +3371,18 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
                </button>
              </div>
 
+             {!isAdmin && (
+               <button
+                 type="button"
+                 onClick={() => evvAccount || user ? handleEvvLogout() : openLoginOverlay('evv_login')}
+                 title={evvAccount || user ? 'साइन आउट करें (Sign out)' : 'साइन इन करें ताकि अनुवाद, आवाज़ और Miru AI सुविधाएँ उपयोग कर सकें'}
+                 className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--primary-subtle)] hover:bg-sal-500/20 text-[var(--text)] transition-all text-xs font-bold shadow-2xs cursor-pointer whitespace-nowrap"
+               >
+                 <User className="w-3.5 h-3.5 text-sal-500" />
+                 <span className="hidden sm:inline">{evvAccount || user ? (evvAccount?.fullName || user?.email || 'Sign out') : 'Sign in'}</span>
+               </button>
+             )}
+
              <button
                type="button"
                onClick={openAdminGateway}
@@ -3349,6 +3400,38 @@ STRICT MANDATE: Provide solely the direct, accurate, and meaning-preserving tran
           </div>
         </div>
       </header>
+
+      {/* Sign-in overlay for paid AI features — rendered over the app, not a full-page redirect */}
+      {showLoginOverlay && (
+        <div className="fixed inset-0 z-[9998] overflow-y-auto">
+          <button
+            type="button"
+            onClick={() => setShowLoginOverlay(false)}
+            title="बंद करें (Close)"
+            className="fixed top-4 right-4 z-[9999] w-9 h-9 rounded-full bg-slate-800/90 hover:bg-slate-700 text-white flex items-center justify-center cursor-pointer shadow-xl"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <AuthGatekeeper
+            user={user}
+            userAccount={evvAccount}
+            initialAuthMode={loginInitialTab}
+            onBackToHome={() => setShowLoginOverlay(false)}
+            onRefreshStatus={() => {}}
+            onEvvLoginSuccess={(acc) => {
+              try { localStorage.setItem('bhashadeep_active_evv_uid', acc.uid); } catch {}
+              setEvvAccount(acc);
+              setShowLoginOverlay(false);
+              showToast('सफलतापूर्वक साइन इन हुए। अब AI अनुवाद/आवाज़ सुविधाएँ सक्रिय हैं।', 'success');
+            }}
+            onEvvLogout={() => {
+              handleEvvLogout();
+              setShowLoginOverlay(false);
+            }}
+            showToast={showToast}
+          />
+        </div>
+      )}
 
       {/* Main Content */}
       <main className={`flex-1 w-full max-w-[1780px] mx-auto p-1.5 sm:p-2.5 lg:p-3 pr-2.5 sm:pr-4 lg:pr-5 flex flex-col gap-2 relative z-10 min-h-[calc(100vh-64px)] overflow-y-auto overflow-x-hidden custom-scrollbar transition-all duration-300 ${

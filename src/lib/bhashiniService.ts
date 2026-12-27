@@ -6,6 +6,7 @@
  * Automatically bridges Ol Chiki (sat_Olck) <-> Santali Devanagari (sat_Deva) via santaliScriptBridge.
  */
 
+import { getAuthHeaders } from './authSession';
 import {
   devanagariToOlChiki,
   olChikiToDevanagari,
@@ -59,7 +60,8 @@ export async function fetchBhashiniNmtDraft(
       headers: {
         'Content-Type': 'application/json',
         ...(storedUdyat ? { 'x-bhashini-udyat-key': storedUdyat } : {}),
-        ...(storedInference ? { 'x-bhashini-inference-key': storedInference } : {})
+        ...(storedInference ? { 'x-bhashini-inference-key': storedInference } : {}),
+        ...(await getAuthHeaders())
       },
       body: JSON.stringify({
         text: preparedInput,

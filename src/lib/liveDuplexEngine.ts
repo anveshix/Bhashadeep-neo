@@ -19,6 +19,7 @@ import { getDualScriptSantali } from './santaliScriptBridge';
 import { localVectorCache } from './localVectorCache';
 import { getPilotClientSessionId } from './clientSessionId';
 import { API_BASE } from './basePath';
+import { getAuthHeaders } from './authSession';
 
 export type DuplexAcousticState =
   | 'IDLE'
@@ -995,6 +996,7 @@ export class LiveDuplexController {
       };
       const customKey = typeof window !== 'undefined' ? localStorage.getItem('custom_gemini_key') : null;
       if (customKey) headers['x-custom-gemini-key'] = customKey.trim();
+      Object.assign(headers, await getAuthHeaders());
 
       const res = await fetch('/api/live-voice-translate', {
         method: 'POST',

@@ -6,6 +6,7 @@
  */
 
 import { DictionaryEntry } from '../types';
+import { getAuthHeaders } from './authSession';
 import { SantaliZeroErrorEngine } from '../utils/santaliZeroErrorEngine';
 import { fastTM } from './translationPipeline';
 import { getAuthenticDictionaryExamples } from './authenticExampleResolver';
@@ -214,6 +215,7 @@ export async function fetchVocabularyTerm(
             'Content-Type': 'application/json',
             'x-bhashini-udyat-key': uKey.trim(),
             'x-bhashini-inference-key': infKey.trim(),
+            ...(await getAuthHeaders())
           },
           body: JSON.stringify({
             text: cleanTerm,
@@ -260,7 +262,7 @@ STRICT RULES:
 
     const res = await fetch('/api/gemini/generate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
       body: JSON.stringify({
         model: 'gemini-4-hydrogen',
         contents: [{ role: 'user', parts: [{ text: aiPrompt }] }],
