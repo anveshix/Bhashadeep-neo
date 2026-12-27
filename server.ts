@@ -83,7 +83,8 @@ try {
 
 // U10: a published reference book, kept out of the public repo. Loaded only where the private
 // file exists (a school or department server); the public site runs without it.
-const REFERENCE_BOOK_FILE = process.env.BHASHADEEP_REFERENCE_BOOK || path.join(process.cwd(), 'data', 'private', 'reference_book.json');
+// U14: the book is public in data/reference since 27 Dec (Paras's decision); a private copy still wins if present
+const REFERENCE_BOOK_FILE = process.env.BHASHADEEP_REFERENCE_BOOK || [path.join(process.cwd(), 'data', 'private', 'reference_book.json'), path.join(process.cwd(), 'data', 'reference', 'reference_book.json')].find(p => fs.existsSync(p)) || path.join(process.cwd(), 'data', 'reference', 'reference_book.json');
 let referenceBookEntries: any[] = [];
 try {
   if (fs.existsSync(REFERENCE_BOOK_FILE)) {

@@ -1,13 +1,14 @@
 /**
  * U10: turn the hand-transcribed pages of a reference book (TSV: page, Hindi, Santali) into
- * data/private/reference_book.json, which is git-ignored. Run again after correcting a page.
- * Usage: bun run eval/build_reference_book.ts [transcribedDir] [data/private/reference_book.json]
+ * data/reference/reference_book.json (public since 27 Dec, U14, so the phone app can use it).
+ * Run again after correcting a page.
+ * Usage: bun run eval/build_reference_book.ts [transcribedDir] [data/reference/reference_book.json]
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fixBookSpelling, type ReferenceEntry } from '../src/lib/referenceBook';
 
-const [dir = '/mnt/project-files/bhashadeep-sources/transcribed', out = 'data/private/reference_book.json'] = process.argv.slice(2);
+const [dir = '/mnt/project-files/bhashadeep-sources/transcribed', out = 'data/reference/reference_book.json'] = process.argv.slice(2);
 const BOOK = 'संताली भाषा व्याकरण एवं साहित्य (शिवांगन पब्लिकेशन)';
 const kindOf = (file: string, hindi: string): ReferenceEntry['kind'] =>
   /^(anuvad|vakya)\d*_/.test(file) ? 'sentence' : /\s/.test(hindi.replace(/\([^)]*\)/g, '').trim()) ? 'phrase' : 'word';
