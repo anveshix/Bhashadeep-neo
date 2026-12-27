@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased (2026-12-26)
+- U16: grammar from the dictionary book's own sentences: the subject marker on the word before the verb (ओकाम सेनोक् काना), चेत् for yes/no questions, possessives (इञाक्, आमाक्, उनियाक्), kin with the plain pronoun, negation with the subject (बाञ), feminine Hindi verbs for a woman as the subject. Book sentences without the book: chrF 28.4 → 29.1.
 - U15: Miru (मि़रु) answers without a server. Greetings, translations in either direction, word meanings and a word used in a sentence are answered from the app's own translator, book and word lists, with 0 API calls. When a question needs the online model and it is not there, Miru says what it can still do.
 - U14: the dictionary book (2,860 entries from the two PDFs) now works in the phone app, not only on a server. It is public in `data/reference/reference_book.json`, loads in the background as its own small file, and answers after corrections and before any cache; its answers show "📖 शब्दकोश से".
 - Fix: the live build failed after the Sohrai redesign (PR 22) because `package-lock.json` no longer matched `package.json` (qs) and a merge left `src/lib/santaliTTSEngine.ts` half-merged. The lock file is back in sync, the voice engine is the working version with its `prefetch` restored, and the deploy builds again.
