@@ -18,6 +18,9 @@ A real-time bidirectional translation and education platform for Santali and Hin
 ## Word forms (U11)
 - When no word list has a word, `src/lib/wordForms.ts` reads it as root + ending and builds the form in the other language. Server, in-app router and eval use the same `withWordForms` lookup. Built answers are rule answers: their confidence level is never high. See `docs/specs/word-forms-runtime.md`.
 
+## Dictionary book in the app (U14)
+- The 2,860 book entries are in `data/reference/reference_book.json` and are used in the phone app and on servers. Rebuild after correcting a page: `bun run eval/build_reference_book.ts <dir>`. See `docs/specs/reference-book-in-app.md`.
+
 ## Short everyday sentences (U13)
 - With no API, a short sentence like "मैं तो स्कूल जा रहा हूँ" or "इञ दो इस्कुल चालाक् काना" is built word by word (`src/lib/simpleSentence.ts`) before the rule engines, only when every word is known. Its confidence stays at "जाँच करें". See `docs/specs/simple-sentences.md`.
 

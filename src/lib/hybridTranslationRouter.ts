@@ -19,6 +19,11 @@ import { fetchBhashiniNmtDraft } from './bhashiniService';
 import { lookupTeacherVerified, lookupTeacherVerifiedWord } from './teacherVerified';
 import { withWordForms } from './wordForms';
 import { translateSimpleSentence } from './simpleSentence';
+import { lookupReference, lookupReferenceWord } from './referenceBook';
+import { loadReferenceBook } from './referenceBookLoader';
+
+// U14: start loading the dictionary book as soon as the translator loads
+if (typeof window !== 'undefined') void loadReferenceBook();
 import { lookupCorrection, lookupCommunityWord } from './communityCorrections';
 import { tokenTelemetry, TranslationSource } from './tokenTelemetry';
 import { quotaManager } from './quotaManager';
@@ -313,6 +318,29 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
       return {
         translatedText: finalCorr, santaliDevanagari: dual.deva, santaliOlChiki: dual.olChiki,
         detectedSourceLang: effectiveSourceLang, effectiveTargetLang, source: 'local_tm', model,
+        inputTokens: 0, outputTokens: 0, thinkingTokens: 0, bhashiniDraftUsed: false, glossaryCount: 1, latencyMs,
+        costSavedInr: 0.05, fromCache: true, vectorCacheHit: false
+      };
+    }
+  }
+
+  // 1A1 (U14). The dictionary book, after agreed corrections and before any cache, so an earlier
+  // machine answer never hides it. A teacher's answer for the same text still wins (stage 1B2).
+  if (!effectiveSourceLang.toLowerCase().includes('english') && !lookupTeacherVerified(trimmed, direction)) {
+    const bookSource = hasOlChiki(trimmed) ? olChikiToDevanagari(trimmed) : trimmed;
+    const bookHit = lookupReference(bookSource, direction);
+    if (bookHit && bookHit.text && bookHit.text !== bookSource) {
+      const dual = isTargetSantali ? getDualScriptSantali(bookHit.text) : getDualScriptSantali(trimmed);
+      const finalBook = isTargetSantali && wantsOlChikiPrimary ? dual.olChiki : bookHit.text;
+      if (effectiveStreamCallback) effectiveStreamCallback(finalBook);
+      const latencyMs = Math.max(1, Math.round(performance.now() - startTime));
+      tokenTelemetry.record({
+        sourceText: trimmed, translatedText: finalBook, sourceLang: effectiveSourceLang, targetLang: effectiveTargetLang,
+        translationSource: 'local_tm', cacheHit: true, inputTokens: 0, outputTokens: 0, thinkingTokens: 0, latencyMs, model: 'reference_book'
+      });
+      return {
+        translatedText: finalBook, santaliDevanagari: dual.deva, santaliOlChiki: dual.olChiki,
+        detectedSourceLang: effectiveSourceLang, effectiveTargetLang, source: 'local_tm', model: 'reference_book',
         inputTokens: 0, outputTokens: 0, thinkingTokens: 0, bhashiniDraftUsed: false, glossaryCount: 1, latencyMs,
         costSavedInr: 0.05, fromCache: true, vectorCacheHit: false
       };
@@ -806,7 +834,8 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
           lookupCommunityWord(w, 'hi_to_sa') ||
           lookupSanthalParganaExact(w, 'hi_to_sa') ||
           fastTM.lookup(w, 'hi_to_sa') ||
-          santaliMind.lookupExact(w, 'hi_to_sa'), 'hi_to_sa');
+          santaliMind.lookupExact(w, 'hi_to_sa') ||
+          lookupReferenceWord(w, 'hi_to_sa'), 'hi_to_sa');
         // U13: a short everyday sentence with every word known is built word by word first
         const simpleOut = translateSimpleSentence(trimmed, 'hi_to_sa', extLookup);
         const holisticOut = simpleOut ? '' : SantaliZeroErrorEngine.repairTranslation(
@@ -832,7 +861,8 @@ export async function routeTranslation(options: RouteTranslationOptions): Promis
           lookupCommunityWord(w, 'sa_to_hi') ||
           lookupSanthalParganaExact(w, 'sa_to_hi') ||
           fastTM.lookup(w, 'sa_to_hi') ||
-          santaliMind.lookupExact(w, 'sa_to_hi'), 'sa_to_hi');
+          santaliMind.lookupExact(w, 'sa_to_hi') ||
+          lookupReferenceWord(w, 'sa_to_hi'), 'sa_to_hi');
         const simpleRev = translateSimpleSentence(srcDeva, 'sa_to_hi', revLookup); // U13
         if (simpleRev) offlineOut = simpleRev;
         else {

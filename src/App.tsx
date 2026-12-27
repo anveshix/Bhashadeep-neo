@@ -2224,6 +2224,8 @@ export default function App() {
               ? '✓ आपका सुधार (Your correction)'
               : result.model === 'community-corrected'
               ? '✓ सबका माना हुआ सुधार (Agreed correction)'
+              : result.model === 'reference_book'
+              ? '📖 शब्दकोश से (From the dictionary)'
               : result.vectorCacheHit
               ? `⚡ ${result.latencyMs}ms (${autoDirTag}Local Vector Cache • 0 API Calls)`
               : result.fromCache

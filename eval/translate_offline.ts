@@ -32,7 +32,7 @@ import { translateSimpleSentence } from '../src/lib/simpleSentence';
 type Dir = 'hi_to_sa' | 'sa_to_hi';
 const [testPath, outPath] = process.argv.slice(2);
 // U10: the private reference book, same as server.ts; --no-book measures without it
-const BOOK_FILE = 'data/private/reference_book.json';
+const BOOK_FILE = existsSync('data/private/reference_book.json') ? 'data/private/reference_book.json' : 'data/reference/reference_book.json';
 const bookLoaded = !process.argv.includes('--no-book') && existsSync(BOOK_FILE) ? setReferenceEntries(JSON.parse(readFileSync(BOOK_FILE, 'utf8'))) : 0;
 const holdIdx = process.argv.indexOf('--holdout-corpus-ids');
 const heldOut = new Set<string>(
