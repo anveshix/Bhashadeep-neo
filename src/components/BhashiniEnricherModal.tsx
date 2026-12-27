@@ -194,8 +194,8 @@ export const BhashiniEnricherModal: React.FC<BhashiniEnricherModalProps> = ({
             {/* API Status Banner */}
             <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs ${
               hasBhashiniKeys
-                ? 'bg-laterite-950/30 border-laterite-500/30 text-laterite-200'
-                : 'bg-neel-950/30 border-neel-500/30 text-neel-200'
+                ? 'bg-laterite-950 border-laterite-500/30 text-laterite-200'
+                : 'bg-neel-950 border-neel-500/30 text-neel-200'
             }`}>
               <div className="flex items-center gap-3">
                 <ShieldCheck className={`w-5 h-5 ${hasBhashiniKeys ? 'text-laterite-400' : 'text-neel-400'}`} />
